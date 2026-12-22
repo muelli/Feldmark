@@ -105,6 +105,7 @@ tasks.configureEach {
 }
 
 dependencies {
+    implementation(project(":log"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -121,4 +122,5 @@ dependencies {
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.truth)
 }
