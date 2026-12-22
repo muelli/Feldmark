@@ -46,6 +46,7 @@ class EngineSession(private val host: Host) {
 
     /** Waits for the end of the running command. */
     private var waiting: CompletableDeferred<CommandResult?>? = null
+    private var onLine: (String) -> Unit = {}
 
     /** The address to connect to as soon as there is an engine. */
     private var wanted: String? = null
@@ -122,12 +123,16 @@ class EngineSession(private val host: Host) {
         return true
     }
 
-    /** Runs a command to its end. Null if it did not start, or if the engine ended first. */
-    suspend fun run(command: String): CommandResult? {
+    /**
+     * Runs a command to its end. Null if it did not start, or if the engine ended first. [onLine] gets each line
+     * at once and in order, on any thread. It must not block.
+     */
+    suspend fun run(command: String, onLine: (String) -> Unit = {}): CommandResult? {
         val result = CompletableDeferred<CommandResult?>()
         synchronized(this) {
             if (!execute(command)) return null
             waiting = result
+            this.onLine = onLine
         }
         return result.await()
     }
@@ -136,6 +141,7 @@ class EngineSession(private val host: Host) {
     private fun reportEnd(result: CommandResult?) {
         val command = waiting
         waiting = null
+        onLine = {}
         command?.complete(result)
     }
 
@@ -148,7 +154,9 @@ class EngineSession(private val host: Host) {
 
     @Synchronized
     private fun output(id: Long, line: String) {
-        if (id == running) _state.update { it.copy(lines = (it.lines + line).takeLast(MAX_LINES)) }
+        if (id != running) return
+        _state.update { it.copy(lines = (it.lines + line).takeLast(MAX_LINES)) }
+        onLine(line)
     }
 
     /** The first call asks the command to end. The second ends the engine process. */

@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.Family
+import io.github.muelli.feldmark.parser.FoundKey
+import io.github.muelli.feldmark.parser.KeyType
 import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.store.Card
 import io.github.muelli.feldmark.store.CardStore
@@ -17,7 +19,6 @@ import io.github.muelli.feldmark.store.MifareClassicDump
 import io.github.muelli.feldmark.store.SectorKeys
 import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,7 +26,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [keys] are those of the newest complete MIFARE Classic dump. */
 data class OpenCard(val card: Card, val dumps: List<Dump> = emptyList(), val keys: List<SectorKeys> = emptyList())
 
 enum class LibraryMessage { EXPORTED, FAILED, NO_KEYS }
@@ -43,23 +43,28 @@ class LibraryViewModel(
     private val cards: CardStore,
     private val dictionaries: DictionaryStore,
     private val files: UserFiles,
+    private val work: CardWork,
     private val clientDictionaries: () -> List<Dictionary>,
-    // One thread, so that changes reach the disk in their order.
-    private val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    /** The one of [work]. */
+    private val io: CoroutineDispatcher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = _state.asStateFlow()
+    val workState: StateFlow<WorkState?> = work.state
 
     init {
-        work {
+        file {
             refresh()
             val shipped = clientDictionaries()
             _state.update { it.copy(clientDictionaries = shipped) }
         }
+        viewModelScope.launch {
+            work.changed.collect { id -> file { _state.value.open?.card?.takeIf { it.id == id }?.let(::showFilesOf) } }
+        }
     }
 
     /** Runs on [io]. A failure becomes a message, never a crash: files can fail in many ways. */
-    private fun work(what: () -> Unit) {
+    private fun file(what: () -> Unit) {
         viewModelScope.launch {
             withContext(io) {
                 try {
@@ -85,7 +90,7 @@ class LibraryViewModel(
     fun saved(tag: Tag, cards: List<Card>): Card? = Card.idOf(tag)?.let { id -> cards.firstOrNull { it.id == id } }
 
     /** Opens the card for [tag], and saves it first if it is new. */
-    fun save(tag: Tag) = work {
+    fun save(tag: Tag) = file {
         val existing = Card.idOf(tag)?.let(cards::load)
         // The search may know more by now, for example how the card can be rewritten.
         val card = existing?.copy(type = tag.name, magic = tag.magic.ifEmpty { existing.magic }) ?: Card.of(tag, Instant.now())
@@ -94,16 +99,18 @@ class LibraryViewModel(
         show(card)
     }
 
-    fun open(id: String) = work { cards.load(id)?.let(::show) ?: refresh() }
+    fun open(id: String) = file { cards.load(id)?.let(::show) ?: refresh() }
+
+    fun start(kind: WorkKind) {
+        _state.value.open?.card?.let { work.start(it, kind) }
+    }
 
     fun close() = _state.update { it.copy(open = null) }
 
     private fun show(card: Card) {
-        val dumps = cards.dumps(card.id)
-        val keys = if (card.family != Family.MIFARE_CLASSIC) emptyList() else {
-            dumps.firstNotNullOfOrNull { MifareClassicDump.keys(cards.readDump(card.id, it.name)).ifEmpty { null } }.orEmpty()
-        }
-        _state.update { it.copy(open = OpenCard(card, dumps, keys)) }
+        work.collect(card)
+        val open = OpenCard(card, cards.dumps(card.id), cards.keys(card.id))
+        _state.update { it.copy(open = open) }
     }
 
     /** Shows the change at once and saves it. */
@@ -113,12 +120,12 @@ class LibraryViewModel(
         _state.update { state ->
             state.copy(open = open.copy(card = card), cards = state.cards.map { if (it.id == card.id) card else it })
         }
-        work { cards.save(card) }
+        file { cards.save(card) }
     }
 
     private fun withOpenCard(what: (Card) -> Unit) {
         val card = _state.value.open?.card ?: return
-        work { what(card) }
+        file { what(card) }
     }
 
     fun deleteCard() = withOpenCard { card ->
@@ -135,6 +142,13 @@ class LibraryViewModel(
     fun importDump(source: Uri) = withOpenCard { card ->
         val file = files.read(source)
         cards.addDump(card.id, file.name, file.content)
+        if (card.family == Family.MIFARE_CLASSIC) {
+            // All zeros stand for a key that the card did not give away. Known keys stay.
+            val keys = MifareClassicDump.keys(file.content).flatMap { (sector, a, b) ->
+                listOfNotNull(a?.let { FoundKey(sector, KeyType.A, it) }, b?.let { FoundKey(sector, KeyType.B, it) })
+            }
+            cards.addKeys(card.id, keys.filter { it.key != "000000000000" }, replace = false)
+        }
         showFilesOf(card)
     }
 
@@ -143,23 +157,28 @@ class LibraryViewModel(
         show(LibraryMessage.EXPORTED)
     }
 
+    fun deleteKeys() = withOpenCard { card ->
+        cards.deleteKeys(card.id)
+        showFilesOf(card)
+    }
+
     fun deleteDump(name: String) = withOpenCard { card ->
         cards.deleteDump(card.id, name)
         showFilesOf(card)
     }
 
-    fun importDictionary(source: Uri) = work {
+    fun importDictionary(source: Uri) = file {
         val file = files.read(source)
         if (dictionaries.add(file.name, file.content) == null) show(LibraryMessage.NO_KEYS)
         refresh()
     }
 
-    fun exportDictionary(name: String, target: Uri) = work {
+    fun exportDictionary(name: String, target: Uri) = file {
         files.write(target, dictionaries.read(name))
         show(LibraryMessage.EXPORTED)
     }
 
-    fun deleteDictionary(name: String) = work {
+    fun deleteDictionary(name: String) = file {
         dictionaries.delete(name)
         refresh()
     }

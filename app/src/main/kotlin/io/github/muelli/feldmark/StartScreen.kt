@@ -87,7 +87,7 @@ fun StartScreen(
     var settingPasskey by rememberSaveable { mutableStateOf(false) }
     val library by libraryViewModel.state.collectAsState()
     if (library.open != null) {
-        CardScreen(libraryViewModel)
+        CardScreen(libraryViewModel, engine, viewModel::stop)
         return
     }
     val searching = found != null
@@ -180,7 +180,7 @@ private fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) = NavigationBar {
 }
 
 @Composable
-private fun StopButton(engine: EngineState, onStop: () -> Unit) = Button(
+fun StopButton(engine: EngineState, onStop: () -> Unit) = Button(
     onClick = onStop,
     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),

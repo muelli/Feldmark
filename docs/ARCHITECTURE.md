@@ -46,9 +46,17 @@ A module arrives with the work package that fills it.
 
 - A card is a folder in `files/cards/` with `card.txt`, `notes.txt` and `dumps/`. Its name comes from the tag's family and number, so the same tag opens the same card. Own dictionaries are in `files/dictionaries/`.
 - Nothing is saved without a tap on Save card. Dumps and dictionaries are never replaced; a second file of the same name gets a number.
-- The keys on the card screen come from the newest complete MIFARE Classic dump (`.bin`, `.mfd`, `.eml` or `.json` of the client).
+- The known keys of a MIFARE Classic card are in `keys.txt` in its folder. An imported dump (`.bin`, `.mfd`, `.eml` or `.json` of the client) adds its keys.
 - The client's own dictionaries are assets, taken from the submodule without the 28 MB of extra word lists. The engine copies them to where the client looks for them, once after each installation.
 - Import and export go through Android's file dialog. The app asks for no storage permission.
+
+## Work on a card
+
+- `CardWork` belongs to the app and not to a screen. It runs `hf mf autopwn`, `hf mf dump` or `hf mf sim -x`, reads each line of the output, and saves each key at once.
+- Before it reads a card, it compares the ID on the antenna with the saved card. Keys of another card would end up in the wrong folder.
+- autopwn gets one dictionary: the known keys of the card, the user's own dictionaries, and the client's. So a second run is quick, and keys from a reader help with the card.
+- For a reader, the Proxmark gets the card's contents with the known keys. Unknown keys are zeros, so a login fails and its key can be worked out.
+- The client writes its files to its own folder. The app moves dumps to the card and deletes the rest, because key files are secret. This also happens when a card is opened, for work that outlived the UI.
 
 ## Replayed Proxmark
 

@@ -62,7 +62,14 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as FeldmarkApplication
-                LibraryViewModel(app.cards, app.dictionaries, AndroidUserFiles(app.contentResolver), ClientDictionaries(app)::list)
+                LibraryViewModel(
+                    app.cards,
+                    app.dictionaries,
+                    AndroidUserFiles(app.contentResolver),
+                    app.work,
+                    ClientDictionaries(app)::list,
+                    app.io,
+                )
             }
         }
     }

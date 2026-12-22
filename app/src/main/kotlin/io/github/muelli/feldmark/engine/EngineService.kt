@@ -41,7 +41,7 @@ import kotlin.concurrent.thread
 class EngineService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val client by lazy {
-        val home = File(noBackupFilesDir, "client")
+        val home = clientHome
         try {
             ClientDictionaries(this).install(home)
         } catch (e: IOException) {
@@ -239,6 +239,9 @@ class EngineService : Service() {
         /** The Bluetooth address in [address], or null if it is a network address. */
         fun bluetoothAddress(address: String?): String? =
             if (address != null && address.startsWith(BLUETOOTH)) address.removePrefix(BLUETOOTH) else null
+
+        /** The client keeps its settings here, and writes its files here. The UI process fetches them. */
+        val Context.clientHome get() = File(noBackupFilesDir, "client")
 
         fun intent(context: Context) = Intent(context, EngineService::class.java)
     }

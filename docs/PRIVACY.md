@@ -19,4 +19,6 @@ It keeps a log on the phone, at most 10 MB per process, with the oldest entries 
 
 Cards that you save, their notes, dumps and your key dictionaries stay in the app's own storage. They are not encrypted beyond Android's own encryption of the phone, and not in any backup: export what you want to keep. Uninstalling the app deletes them.
 
+Keys that the Proxmark finds are saved with their card, unencrypted like the rest. Files that you make by typing client commands stay in the client's folder inside the app, until you open the saved card that they belong to.
+
 This document grows with each feature.

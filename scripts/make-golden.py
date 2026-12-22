@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RRG = ROOT / "third_party/proxmark3"
@@ -35,7 +36,8 @@ CAPTURES = {
 CARDS = {
     "mifare-classic-1k": [], "mifare-classic-4k": [], "mifare-classic-gen1a": [], "mifare-classic-gen4": ["hf mf ginfo"],
     "ntag215": [], "desfire-ev2": [], "seos": [], "iso15693-em": ["hf 15 info"], "iso15693-slix": ["hf 15 info"],
-    "iso15693-plain": ["hf 15 info"], "iclass-legacy": ["hf iclass info"], "iclass-se": ["hf iclass info"], "none": [],
+    "iso15693-plain": ["hf 15 info"], "iclass-legacy": ["hf iclass info"], "iclass-se": ["hf iclass info"],
+    "none": ["hf 14a reader"], "mifare-classic-keys": ["hf 14a reader", "hf mf autopwn -v"],
 }
 KEY = re.compile(r"(Key\.+ )[0-9A-Fa-f ]+")
 # The header of the output, not of this file. REUSE-IgnoreStart
@@ -57,11 +59,15 @@ def lines(output, command):
         yield last.rstrip()
 
 
-def run(client, home, options, command, last):
-    done = subprocess.run(
+def run(client, home, options, command, last, stop_after=None):
+    """[stop_after]: press Enter after so many seconds, for a command that has no end of its own."""
+    process = subprocess.Popen(
         [client, *options, "-c", command], cwd=RRG, env={**os.environ, "HOME": home, "LC_ALL": "C"},
-        stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=False)
-    found = list(lines(done.stdout.decode(), last))
+        stdin=subprocess.PIPE if stop_after else subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if stop_after:
+        time.sleep(stop_after)
+    output = process.communicate(b"\n" if stop_after else None, timeout=60)[0]
+    found = [line.replace(home, "~") for line in lines(output.decode(), last)]
     while found and not found[-1]:
         found.pop()
     return found
@@ -81,11 +87,11 @@ def read_card(client, home, device, name):
                 yield f"{info.replace(' ', '-')}-real-{name}", info, [KEY.sub(r"\1--", line) for line in output]
 
 
-def simulated(client, home, port, card, command):
+def simulated(client, home, port, card, command, stop_after=None):
     simulator = subprocess.Popen([sys.executable, SIMULATOR, *card, "--port", str(port), "--ready"], stdout=subprocess.PIPE)
     try:
         simulator.stdout.readline()
-        return run(client, home, ["-p", f"tcp:127.0.0.1:{port}"], command, command)
+        return run(client, home, ["-p", f"tcp:127.0.0.1:{port}"], command, command, stop_after)
     finally:
         simulator.kill()
         simulator.communicate()
@@ -125,8 +131,11 @@ def main():
                        (["none", "--page1", str(RRG / "traces/lf_ATA5577_page1_trace.pm3")], "lf search", "t5577"),
                        *(([card], command, card) for card, more in CARDS.items() for command in ["hf search", *more])]
         for port, (card, command, name) in enumerate(simulations, args.port):
-            file = f"{command.replace(' ', '-')}-{name}"
+            file = f"{command.removesuffix(' -v').replace(' ', '-')}-{name}"
             jobs[file] = command, f"simulated, {name}", pool.submit(simulated, client, home, port, card, command)
+        command = "hf mf sim --1k -u 9A3B5C7D -i -x -e"
+        jobs["hf-mf-sim-reader"] = command, "simulated reader", pool.submit(
+            simulated, client, home, port + 1, ["mifare-classic-keys", "--reader"], command, 6)
         for name, (command, card, job) in jobs.items():
             write(name, commit, command, card, job.result())
     print(f"{len(jobs)} files in {OUT.relative_to(ROOT)}")
