@@ -182,13 +182,9 @@ jobs:
           # repo so the F-Droid client shows a proper listing instead of stubs.
           APPID="io.github.muelli.feldmark"
           FASTLANE="fastlane/metadata/android/en-US"
-          mkdir -p "site/fdroid/metadata/$APPID/en-US/images"
-          cp "$FASTLANE/title.txt"             "site/fdroid/metadata/$APPID/en-US/title.txt"
-          cp "$FASTLANE/short_description.txt" "site/fdroid/metadata/$APPID/en-US/short_description.txt"
-          cp "$FASTLANE/full_description.txt"  "site/fdroid/metadata/$APPID/en-US/full_description.txt"
-          cp "$FASTLANE/images/icon.png"       "site/fdroid/metadata/$APPID/en-US/images/icon.png"
-          cp -r "$FASTLANE/images/phoneScreenshots" "site/fdroid/metadata/$APPID/en-US/images/" 2>/dev/null || true
-          cp -r "$FASTLANE/changelogs"         "site/fdroid/metadata/$APPID/en-US/" 2>/dev/null || true
+          mkdir -p "site/fdroid/metadata/$APPID"
+          # Every language with its texts, pictures and release notes.
+          cp -r fastlane/metadata/android/* "site/fdroid/metadata/$APPID/"
 
           # Repository icon source: fdroid update reads config's repo_icon relative
           # to the fdroid dir and installs it into repo/icons/ itself. (Copying

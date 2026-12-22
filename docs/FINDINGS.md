@@ -61,3 +61,6 @@ Results for the assumptions in the build plan. Checked on 2026-12-22 in the sour
 | Are the answers of a real wireless module as in the tests? | The status of a real one is. The answers of the `pm5 bwm` commands come from the client's code and the simulator. [I] | `scripts/simulate-card.py`, class `Module` |
 | Do the screenshots need an emulator or a library? | No. Robolectric draws Compose screens on the JVM with native graphics. | `ScreenshotTest` |
 | Does right-to-left layout suit the app? | No. On an Arabic phone, the bytes `04 00` appeared as `00 04`. The app now always runs from left to right. | screenshot with the pseudo-locale `ar-XB` |
+| Does F-Droid's scanner accept the source code? | With `scandelete` only. It finds 53 binaries in the submodules `proxmark3` and `lz4`. The app contains none of them, and the APK without them is identical. | `fdroid scanner` 2.4.6 on commit 8828106, two builds with SHA-256 d1b62e87... |
+| When can the app go to f-droid.org? | As soon as there is a release. The policy asks for 6 months of public development, but not from authors who already maintain an app there, such as KabelWacht. | `_docs/Inclusion_Policy.md` in fdroid/fdroid-website |
+| Does F-Droid's build server build the app? | Not tested. The network of the build machine blocked its image. [U] | `scripts/fdroid-build-check.sh` |
