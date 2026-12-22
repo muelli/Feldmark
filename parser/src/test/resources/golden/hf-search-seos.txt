@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf search. Card: simulated, seos.
+[\]
+[|] Searching for ThinFilm tag...
+[/]
+[-] Searching for Topaz tag...
+[\]
+[|] Searching for LTO-CM tag...
+[/]
+[-] Searching for ISO14443-A tag...
+[=] ---------- ISO14443-A Information ----------
+[+]  UID: 08 A1 B2 C3   ( RID - random ID )
+[+] ATQA: 00 01
+[+]  SAK: 20 [1]
+[+] Possible types:
+[+]    HID SEOS (smartmx / javacard)
+[=] -------------------------- ATS ----------------------------------
+[+] ATS: 05 78 77 80 02 [ 9C 3A ]
+[=]      05...............  TL    length is 5 bytes
+[=]      ...78............  T0    TA1 is present, TB1 is present, TC1 is present, FSCI is 8 (FSC = 256)
+[=]      ......77.........  TA1   different divisors are supported, DR: [2, 4, 8], DS: [2, 4, 8]
+[=]      .........80......  TB1   SFGI = 0 (SFGT = (not needed) 0/fc), FWI = 8 (FWT = 1048576/fc)
+[=]      ............02...  TC1   NAD is NOT supported, CID is supported
+
+[?] Hint: Try `hf seos info`
+
+
+[+] Valid ISO 14443-A tag found
+
+[!] No ISO14443-B Card in field
+[=] Testing ISO14443-B... ( fail )
+[\]
+[|] Searching for LEGIC tag...
+[/]
+[-] Searching for TEXKOM tag...
+[\]
+[|] Searching for Fuji/Xerox tag...
+[/]
+[-] Searching for ISO14443-B tag...
+[\]
+[|] Searching for ISO15693 tag...
+[/]
+[-] Searching for iCLASS / PicoPass tag...
+[\]
+[|] Searching for FeliCa tag...
+[/]

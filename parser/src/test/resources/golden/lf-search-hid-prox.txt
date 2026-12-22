@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_HID-proxCardII-05512-11432784-1 of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] [H10301  ] HID H10301 26-bit                FC: 113  CN: 5512  parity ( ok )
+[+] [ind26   ] Indala 26-bit                    FC: 1809  CN: 1416  parity ( ok )
+[+] [Tecom26 ] Tecom 26-bit                     FC: 113  CN: 5512  parity ( ok )
+[=] found 3 matching 26-bit formats
+
+[=] Trying with a preamble bit...
+[+] [ind27   ] Indala 27-bit                    FC: 7048  CN: 11025
+[+] [indasc27] Indala ASC 27-bit                FC: 6913  CN: 15688
+[+] [Tecom27 ] Tecom 27-bit                     FC: 1122  CN: 60547
+[=] found 3 matching 27-bit formats
+
+[=] raw: 000000000000002006e22b11
+
+[+] Valid HID Prox ID found!

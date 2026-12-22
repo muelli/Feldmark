@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search. Card: simulated, none.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[=] Searching for auth LF and special cases...
+[=] Couldn't identify a chipset
+[\] Searching for MOTOROLA tag...
+[|] Searching for COTAG tag...
+[=] Press <Enter> to exit
+[/] Received 500000 / 500000 bytes  (100%)
+[-] Received 500000 / 500000 bytes  (100%)
+[+] Got 500000 samples
+[=] signal looks like noise
+
+[?] Hint: try `hf search` - since tag might not be LF

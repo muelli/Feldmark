@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_ATA5577_keri of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] KERI - Internal ID: 112233, Raw: E00000008001B669
+[+] Descrambled MS - FC: 1 Card: 3151296
+
+[+] Valid KERI ID found!

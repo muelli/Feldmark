@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_ATA5577_hid_48 of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] [C1k48s  ] HID Corporate 1000 48-bit std    FC: 118  CN: 1603  parity ( ok )
+[=] found 1 matching 48-bit format
+
+[=] Trying with a preamble bit...
+[=] raw: 09e000000001400076000c86
+
+[+] Valid HID Prox ID found!

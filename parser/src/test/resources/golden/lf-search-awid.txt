@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_AWID-15-259 of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] AWID - len: 26 FC: 15 Card: 259 - Wiegand: 1e0206, Raw: 011d817d1181711111111111
+
+[+] Valid AWID ID found!

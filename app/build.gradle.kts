@@ -114,6 +114,7 @@ tasks.configureEach {
 
 dependencies {
     implementation(project(":log"))
+    implementation(project(":parser"))
     implementation(project(":pm3native"))
     implementation(project(":transport"))
     implementation(libs.androidx.core)
