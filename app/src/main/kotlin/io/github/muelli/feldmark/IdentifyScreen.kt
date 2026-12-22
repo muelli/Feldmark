@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -28,9 +29,19 @@ import androidx.compose.ui.unit.dp
 import io.github.muelli.feldmark.parser.Field
 import io.github.muelli.feldmark.parser.Tag
 
-/** The result cards. [enabled] is false while a command runs. [onCommand] shows the output of a command. */
+/**
+ * The result cards. [enabled] is false while a command runs. [onCommand] shows the output of a command.
+ * [onSave] opens the saved card of a tag, or saves a new one.
+ */
 @Composable
-fun IdentifyResults(state: IdentifyState, enabled: Boolean, modifier: Modifier, onCommand: (String) -> Unit) {
+fun IdentifyResults(
+    state: IdentifyState,
+    enabled: Boolean,
+    modifier: Modifier,
+    isSaved: (Tag) -> Boolean,
+    onSave: (Tag) -> Unit,
+    onCommand: (String) -> Unit,
+) {
     LazyColumn(
         modifier,
         // Room for the button that floats above the list.
@@ -44,7 +55,7 @@ fun IdentifyResults(state: IdentifyState, enabled: Boolean, modifier: Modifier, 
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        items(state.tags) { TagCard(it, enabled, onCommand) }
+        items(state.tags) { TagCard(it, enabled, isSaved(it), { onSave(it) }, onCommand) }
     }
 }
 
@@ -60,7 +71,7 @@ private fun statusText(state: IdentifyState): Int = when (state.status) {
 }
 
 @Composable
-private fun TagCard(tag: Tag, enabled: Boolean, onCommand: (String) -> Unit) {
+private fun TagCard(tag: Tag, enabled: Boolean, saved: Boolean, onSave: () -> Unit, onCommand: (String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tag.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
@@ -77,6 +88,9 @@ private fun TagCard(tag: Tag, enabled: Boolean, onCommand: (String) -> Unit) {
                         Text(value, Modifier.weight(3f), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+            }
+            Button(onSave, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(if (saved) R.string.card_open else R.string.card_save))
             }
             tag.family.infoCommand?.let {
                 FilledTonalButton({ onCommand(it) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) {

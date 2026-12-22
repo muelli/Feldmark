@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -55,6 +56,15 @@ class MainActivity : ComponentActivity() {
 
     private val identifyViewModel: IdentifyViewModel by viewModels {
         viewModelFactory { initializer { IdentifyViewModel((application as FeldmarkApplication).engine.session) } }
+    }
+
+    private val libraryViewModel: LibraryViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as FeldmarkApplication
+                LibraryViewModel(app.cards, app.dictionaries, AndroidUserFiles(app.contentResolver), ClientDictionaries(app)::list)
+            }
+        }
     }
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -138,17 +148,22 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screens() {
         var screen by rememberSaveable { mutableStateOf(Screen.START) }
+        // Keeps the tab while another screen is open.
+        val states = rememberSaveableStateHolder()
         LaunchedEffect(screen) { Log.trace("Navigation") { "show $screen" } }
         BackHandler(enabled = screen != Screen.START) { screen = Screen.START }
         when (screen) {
-            Screen.START -> StartScreen(
-                connectViewModel,
-                identifyViewModel,
-                onOpenLog = { screen = Screen.LOG },
-                onConnect = ::askForNotifications,
-                onSearch = ::search,
-                onUsb = ::connectUsb,
-            )
+            Screen.START -> states.SaveableStateProvider(Screen.START) {
+                StartScreen(
+                    connectViewModel,
+                    identifyViewModel,
+                    libraryViewModel,
+                    onOpenLog = { screen = Screen.LOG },
+                    onConnect = ::askForNotifications,
+                    onSearch = ::search,
+                    onUsb = ::connectUsb,
+                )
+            }
             Screen.LOG -> LogScreen(logViewModel, onBack = { screen = Screen.START })
         }
     }

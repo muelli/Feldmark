@@ -51,8 +51,14 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The client's key dictionaries as they are. The extras are word lists of 28 MB.
+    sourceSets["main"].assets.directories.add("../third_party/proxmark3/client/dictionaries")
+
     // Generates the per-app language list (Android 13 and later) from the translated resource folders.
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        ignoreAssetsPatterns += "!extras"
+    }
 
     buildTypes {
         debug {
@@ -116,6 +122,7 @@ dependencies {
     implementation(project(":log"))
     implementation(project(":parser"))
     implementation(project(":pm3native"))
+    implementation(project(":store"))
     implementation(project(":transport"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)

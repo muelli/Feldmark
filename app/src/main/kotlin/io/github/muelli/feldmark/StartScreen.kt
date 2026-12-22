@@ -31,6 +31,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,7 +58,8 @@ import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.transport.FoundProxmark
 
 private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
-    IDENTIFY(R.string.tab_identify, R.drawable.ic_symbol_contactless),
+    SCAN(R.string.tab_scan, R.drawable.ic_symbol_contactless),
+    LIBRARY(R.string.tab_library, R.drawable.ic_symbol_folder_open),
     COMMANDS(R.string.tab_commands, R.drawable.ic_symbol_terminal),
 }
 
@@ -68,6 +71,7 @@ private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
 fun StartScreen(
     viewModel: ConnectViewModel,
     identifyViewModel: IdentifyViewModel,
+    libraryViewModel: LibraryViewModel,
     onOpenLog: () -> Unit,
     onConnect: () -> Unit = {},
     onSearch: () -> Unit = {},
@@ -79,11 +83,21 @@ fun StartScreen(
         onConnect()
         viewModel.connect()
     }
-    var tab by rememberSaveable { mutableStateOf(Tab.IDENTIFY) }
+    var tab by rememberSaveable { mutableStateOf(Tab.SCAN) }
     var settingPasskey by rememberSaveable { mutableStateOf(false) }
-    val connected = found == null && engine.link == Link.CONNECTED
-    val identifying = connected && tab == Tab.IDENTIFY
+    val library by libraryViewModel.state.collectAsState()
+    if (library.open != null) {
+        CardScreen(libraryViewModel)
+        return
+    }
+    val searching = found != null
+    val inLibrary = !searching && tab == Tab.LIBRARY
+    val connected = !searching && engine.link == Link.CONNECTED
+    val identifying = connected && tab == Tab.SCAN
+    val snackbar = remember { SnackbarHostState() }
+    LibraryMessages(libraryViewModel, library, snackbar)
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             if (identifying && !engine.running) {
@@ -97,25 +111,26 @@ fun StartScreen(
         bottomBar = {
             Column(Modifier.imePadding()) {
                 Column(
-                    modifier = (if (connected) Modifier else Modifier.navigationBarsPadding()).padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = (if (searching) Modifier.navigationBarsPadding() else Modifier).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     when {
-                        found != null -> WideTonalButton(R.string.cancel, viewModel::endSearch)
+                        searching -> WideTonalButton(R.string.cancel, viewModel::endSearch)
+                        inLibrary -> ImportDictionaryButton(libraryViewModel)
                         identifying -> if (engine.running) StopButton(engine, viewModel::stop)
                         connected -> CommandControls(viewModel, engine, settingPasskey) { settingPasskey = it }
                         else -> ConnectControls(viewModel, engine, connect, onSearch, onUsb)
                     }
-                    if (!identifying) WideTonalButton(R.string.open_log, onOpenLog)
+                    if (!identifying && !inLibrary) WideTonalButton(R.string.open_log, onOpenLog)
                 }
-                if (connected) Tabs(tab) { tab = it }
+                if (!searching) Tabs(tab) { tab = it }
             }
         },
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-            Text(if (found == null) statusText(engine) else stringResource(R.string.bluetooth_searching), style = MaterialTheme.typography.bodyLarge)
-            if (found != null || engine.running || engine.link == Link.CONNECTING || engine.link == Link.RECONNECTING) {
+            Text(if (searching) stringResource(R.string.bluetooth_searching) else statusText(engine), style = MaterialTheme.typography.bodyLarge)
+            if (searching || engine.running || engine.link == Link.CONNECTING || engine.link == Link.RECONNECTING) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             }
             val list = found
@@ -124,6 +139,7 @@ fun StartScreen(
                     onConnect()
                     viewModel.connect(it)
                 }
+                inLibrary -> Library(libraryViewModel, library, Modifier.fillMaxWidth().weight(1f))
                 identifying -> {
                     if (remember(engine.address, engine.running) { viewModel.isOpenToAll() }) {
                         Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
@@ -133,7 +149,13 @@ fun StartScreen(
                         }) { Text(stringResource(R.string.pairing_set)) }
                     }
                     val state by identifyViewModel.state.collectAsState()
-                    IdentifyResults(state, !engine.running, Modifier.fillMaxWidth().weight(1f)) { command ->
+                    IdentifyResults(
+                        state,
+                        enabled = !engine.running,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        isSaved = { libraryViewModel.saved(it, library.cards) != null },
+                        onSave = libraryViewModel::save,
+                    ) { command ->
                         viewModel.setCommand(command)
                         viewModel.run()
                         tab = Tab.COMMANDS
@@ -296,9 +318,9 @@ private fun Output(lines: List<String>, modifier: Modifier) {
 }
 
 @Composable
-private fun WideButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean) =
+fun WideButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean) =
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) { Text(stringResource(text)) }
 
 @Composable
-private fun WideTonalButton(@StringRes text: Int, onClick: () -> Unit) =
+fun WideTonalButton(@StringRes text: Int, onClick: () -> Unit) =
     FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(text)) }
