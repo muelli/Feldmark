@@ -51,7 +51,7 @@ class EngineTest {
         engine.addListener(object : IEngineListener.Stub() {
             override fun onLine(id: Long, line: String) { lines += line }
             override fun onFinished(id: Long, code: Int, connected: Boolean) { codes += code }
-            override fun onShutdown() = Unit
+            override fun onShutdown(lost: Boolean) = Unit
         })
         return engine
     }

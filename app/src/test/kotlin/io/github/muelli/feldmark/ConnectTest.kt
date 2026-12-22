@@ -11,8 +11,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.engine.FakeHost
+import io.github.muelli.feldmark.transport.FoundProxmark
+import io.github.muelli.feldmark.transport.ProxmarkScanner
+import java.io.Closeable
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -32,8 +36,21 @@ class ConnectTest {
     private val preferences =
         RuntimeEnvironment.getApplication().getSharedPreferences("test", Context.MODE_PRIVATE)
 
-    private fun show() = compose.setContent {
-        MaterialTheme { StartScreen(ConnectViewModel(host.session, preferences), onOpenLog = {}) }
+    private var paired = false
+    private var searching = false
+    private lateinit var find: (FoundProxmark) -> Unit
+    private val scanner = ProxmarkScanner { onFound ->
+        searching = true
+        find = onFound
+        Closeable { searching = false }
+    }
+
+    private fun viewModel() = ConnectViewModel(host.session, preferences, scanner) { paired }
+
+    private fun show() = viewModel().let { model ->
+        compose.setContent {
+            MaterialTheme { StartScreen(model, onOpenLog = {}, onSearch = { model.search() }) }
+        }
     }
 
     @Before
@@ -50,7 +67,7 @@ class ConnectTest {
         host.engine.finish()
         compose.onNodeWithText("BigBuf_size", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Connected").assertIsDisplayed()
-        assertThat(ConnectViewModel(host.session, preferences).address.value).isEqualTo("192.168.43.17")
+        assertThat(viewModel().address.value).isEqualTo("192.168.43.17")
     }
 
     @Test
@@ -62,6 +79,59 @@ class ConnectTest {
         host.die()
         compose.onNodeWithText("Connection failed", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Connect").assertIsEnabled()
+    }
+
+    @Test
+    fun aProxmarkInRangeIsOneTapAway() {
+        show()
+        compose.onNodeWithText("Search over Bluetooth").performClick()
+        compose.onNodeWithText("Searching for Proxmarks nearby").assertIsDisplayed()
+        find(FoundProxmark("58:2A:BD:34:F1:82", ""))
+        compose.onNodeWithText("58:2A:BD:34:F1:82").assertIsDisplayed()
+        find(FoundProxmark("58:2A:BD:34:F1:82", "Proxmark5"))
+        find(FoundProxmark("58:2A:BD:34:F1:82", ""))
+        compose.onNodeWithText("Proxmark5").performClick()
+        assertThat(host.engine.calls).containsExactly("connect ble:58:2A:BD:34:F1:82")
+        assertThat(searching).isFalse()
+        compose.onNodeWithText("Connecting").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSearchCanBeCancelled() {
+        show()
+        compose.onNodeWithText("Search over Bluetooth").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertThat(searching).isFalse()
+        compose.onNodeWithText("Search over Bluetooth").assertIsDisplayed()
+    }
+
+    @Test
+    fun anOpenProxmarkAsksForAPasskey() {
+        host.connected("ble:58:2A:BD:34:F1:82")
+        show()
+        compose.onNodeWithText("Anyone nearby can use this Proxmark. Set a passkey.").assertIsDisplayed()
+        compose.onNodeWithText("Set passkey").performClick()
+        compose.onNodeWithText("Passkey").performTextInput("123456")
+        compose.onNodeWithText("Require passkey").assertIsNotEnabled()
+        compose.onNodeWithText("Passkey").performTextReplacement("482913")
+        compose.onNodeWithText("Require passkey").performClick()
+        assertThat(host.engine.calls.last()).isEqualTo("pm5 bwm ble pairing --on -k 482913")
+    }
+
+    @Test
+    fun aPairedProxmarkShowsNoWarning() {
+        paired = true
+        host.connected("ble:58:2A:BD:34:F1:82")
+        show()
+        compose.onNodeWithText("Anyone nearby", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Set passkey").assertIsDisplayed()
+    }
+
+    @Test
+    fun overWiFiThereIsNoPasskey() {
+        host.connected()
+        show()
+        compose.onNodeWithText("Set passkey").assertDoesNotExist()
     }
 
     @Test

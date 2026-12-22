@@ -3,6 +3,7 @@
 package io.github.muelli.feldmark.pm3
 
 import com.google.common.truth.Truth.assertThat
+import java.io.File
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -11,6 +12,14 @@ class AddressTest {
     fun hostNamesAndIpv4AddressesWithOrWithoutPort() {
         for (address in listOf("192.168.43.17", "192.168.43.17:18888", "pm5.local", "pm5-lab")) {
             assertThat(Pm3Client.tcpPort(address)).isEqualTo("tcp:$address")
+        }
+    }
+
+    @Test
+    fun onlyRandomNamesAreSocketNames() {
+        val client = Pm3Client(File("unused")) { error("not started") }
+        for (name in listOf("", "a b", "0".repeat(31), "0".repeat(32) + ";hw reset")) {
+            assertThrows(IllegalArgumentException::class.java) { client.connectSocket(name) }
         }
     }
 

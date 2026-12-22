@@ -54,6 +54,8 @@ class MainActivityTest {
             "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
             "android.permission.CHANGE_NETWORK_STATE",
             "android.permission.POST_NOTIFICATIONS",
+            "android.permission.BLUETOOTH_SCAN",
+            "android.permission.BLUETOOTH_CONNECT",
         )
     }
 }
