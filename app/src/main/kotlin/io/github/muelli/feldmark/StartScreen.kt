@@ -6,17 +6,19 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -36,7 +38,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,12 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.github.muelli.feldmark.engine.EngineService
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.engine.Link
 import io.github.muelli.feldmark.pm3.Pm3Client
@@ -61,19 +59,21 @@ private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
     SCAN(R.string.tab_scan, R.drawable.ic_symbol_contactless),
     SNIFF(R.string.tab_sniff, R.drawable.ic_symbol_hearing),
     LIBRARY(R.string.tab_library, R.drawable.ic_symbol_folder_open),
-    COMMANDS(R.string.tab_commands, R.drawable.ic_symbol_terminal),
+    TERMINAL(R.string.tab_terminal, R.drawable.ic_symbol_terminal),
 }
 
 /**
  * [onConnect] is called before a connection starts. [onSearch] looks for Proxmarks in Bluetooth range.
  * [onUsb] connects to the one on the USB port.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StartScreen(
     viewModel: ConnectViewModel,
     identifyViewModel: IdentifyViewModel,
     libraryViewModel: LibraryViewModel,
     sniffViewModel: SniffViewModel,
+    terminalViewModel: TerminalViewModel,
     onOpenLog: () -> Unit,
     onOpenEngagement: () -> Unit = {},
     onConnect: () -> Unit = {},
@@ -98,6 +98,10 @@ fun StartScreen(
     val connected = !searching && engine.link == Link.CONNECTED
     val identifying = connected && tab == Tab.SCAN
     val sniffing = connected && tab == Tab.SNIFF
+    val inTerminal = connected && tab == Tab.TERMINAL
+    val terminal by terminalViewModel.state.collectAsState()
+    // The keyboard leaves little room.
+    val typing = inTerminal && WindowInsets.isImeVisible
     val sniff by sniffViewModel.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     SniffMessages(sniffViewModel, sniff, snackbar)
@@ -128,12 +132,19 @@ fun StartScreen(
                         }
                         sniffing -> SniffControls(sniffViewModel, sniff, engine, viewModel::stop)
                         identifying -> if (engine.running) StopButton(engine, viewModel::stop)
-                        connected -> CommandControls(viewModel, engine, settingPasskey) { settingPasskey = it }
+                        inTerminal && settingPasskey -> PasskeyForm(onCancel = { settingPasskey = false }) {
+                            settingPasskey = false
+                            viewModel.requirePairing(it)
+                        }
+                        inTerminal -> {
+                            TerminalControls(terminalViewModel, terminal, engine, viewModel::stop)
+                            if (!typing) ConnectionControls(viewModel, engine) { settingPasskey = true }
+                        }
                         else -> ConnectControls(viewModel, engine, connect, onSearch, onUsb)
                     }
-                    if (!identifying && !inLibrary && !sniffing) WideTonalButton(R.string.open_log, onOpenLog)
+                    if (!identifying && !inLibrary && !sniffing && !typing) WideTonalButton(R.string.open_log, onOpenLog)
                 }
-                if (!searching) Tabs(tab) { tab = it }
+                if (!searching && !typing) Tabs(tab) { tab = it }
             }
         },
     ) { insets ->
@@ -156,7 +167,7 @@ fun StartScreen(
                         Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
                         TextButton({
                             settingPasskey = true
-                            tab = Tab.COMMANDS
+                            tab = Tab.TERMINAL
                         }) { Text(stringResource(R.string.pairing_set)) }
                     }
                     val state by identifyViewModel.state.collectAsState()
@@ -167,12 +178,13 @@ fun StartScreen(
                         isSaved = { libraryViewModel.saved(it, library.cards) != null },
                         onSave = libraryViewModel::save,
                     ) { command ->
-                        viewModel.setCommand(command)
-                        viewModel.run()
-                        tab = Tab.COMMANDS
+                        terminalViewModel.run(command)
+                        tab = Tab.TERMINAL
                     }
                 }
-                else -> Output(engine.lines, Modifier.fillMaxWidth().weight(1f))
+                inTerminal && terminal.browsing -> History(terminalViewModel, terminal, Modifier.fillMaxWidth().weight(1f))
+                // Also without a connection: the last output often says why.
+                else -> Console(engine, Modifier.fillMaxWidth().weight(1f))
             }
         }
     }
@@ -239,70 +251,6 @@ private fun ConnectControls(
     }
 }
 
-/** One plain command line until the terminal screen exists (WP13). */
-@Composable
-private fun CommandControls(
-    viewModel: ConnectViewModel,
-    engine: EngineState,
-    settingPasskey: Boolean,
-    onSetPasskey: (Boolean) -> Unit,
-) {
-    val command by viewModel.command.collectAsState()
-    if (settingPasskey) {
-        PasskeyForm(onCancel = { onSetPasskey(false) }) {
-            onSetPasskey(false)
-            viewModel.requirePairing(it)
-        }
-        return
-    }
-    OutlinedTextField(
-        value = command,
-        onValueChange = viewModel::setCommand,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !engine.running,
-        label = { Text(stringResource(R.string.command)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.None,
-            autoCorrectEnabled = false,
-            imeAction = ImeAction.Go,
-        ),
-        keyboardActions = KeyboardActions(onGo = { viewModel.run() }),
-    )
-    if (engine.running) {
-        StopButton(engine, viewModel::stop)
-    } else {
-        WideButton(R.string.run, viewModel::run, enabled = command.isNotBlank())
-    }
-    if (!engine.running && EngineService.bluetoothAddress(engine.address) != null) {
-        val open = remember(engine.address) { viewModel.isOpenToAll() }
-        if (open) Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
-        WideTonalButton(R.string.pairing_set, { onSetPasskey(true) })
-    }
-    WideTonalButton(R.string.disconnect, viewModel::disconnect)
-}
-
-/** The module ships without protection: anyone in range can connect and run commands. */
-@Composable
-private fun PasskeyForm(onCancel: () -> Unit, onPasskey: (String) -> Unit) {
-    // Not saveable: Android would write it to storage.
-    var passkey by remember { mutableStateOf("") }
-    val done = { if (ConnectViewModel.isPasskey(passkey)) onPasskey(passkey) }
-    Text(stringResource(R.string.pairing_explanation))
-    OutlinedTextField(
-        value = passkey,
-        onValueChange = { passkey = it.filter { c -> c in '0'..'9' }.take(6) },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.passkey)) },
-        supportingText = { Text(stringResource(R.string.passkey_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { done() }),
-    )
-    WideButton(R.string.pairing_require, done, enabled = ConnectViewModel.isPasskey(passkey))
-    WideTonalButton(R.string.cancel, onCancel)
-}
-
 @Composable
 private fun Found(proxmarks: List<FoundProxmark>, modifier: Modifier, onChoose: (FoundProxmark) -> Unit) {
     LazyColumn(modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -310,20 +258,6 @@ private fun Found(proxmarks: List<FoundProxmark>, modifier: Modifier, onChoose: 
             Button({ onChoose(proxmark) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(proxmark.name.ifEmpty { proxmark.address })
             }
-        }
-    }
-}
-
-@Composable
-private fun Output(lines: List<String>, modifier: Modifier) {
-    val list = rememberLazyListState()
-    // Also for lines that arrive together with the end of the command: they hold the result.
-    LaunchedEffect(lines) {
-        if (lines.isNotEmpty()) list.scrollToItem(lines.lastIndex)
-    }
-    LazyColumn(modifier, list) {
-        items(lines) { line ->
-            Text(line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
     }
 }

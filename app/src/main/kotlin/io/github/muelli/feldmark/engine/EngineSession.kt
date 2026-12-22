@@ -23,9 +23,26 @@ data class EngineState(
     val running: Boolean = false,
     /** The user pressed Stop, and the command has not ended yet. */
     val stopping: Boolean = false,
-    /** The latest output. */
-    val lines: List<String> = emptyList(),
-)
+    /** The latest output of all commands, each after a line with the command itself. */
+    val console: List<String> = emptyList(),
+    /** Where in [console] the output of the latest command starts. */
+    val start: Int = 0,
+) {
+    val lines: List<String> get() = console.drop(start)
+
+    /** Without the oldest lines if there are too many. */
+    internal fun plus(line: String): EngineState {
+        val extra = (console.size + 1 - MAX_LINES).coerceAtLeast(0)
+        return copy(console = console.drop(extra) + line, start = (start - extra).coerceAtLeast(0))
+    }
+
+    internal fun newCommand(command: String) = plus("$PROMPT$command").let { it.copy(start = it.console.size) }
+
+    companion object {
+        const val PROMPT = "pm5 --> "
+        const val MAX_LINES = 2000
+    }
+}
 
 /** What a command left behind. [stopped]: the user pressed Stop, so the output may be incomplete. */
 data class CommandResult(val lines: List<String>, val code: Int, val stopped: Boolean)
@@ -125,7 +142,7 @@ class EngineSession(private val host: Host) {
 
     @Synchronized
     fun connect(address: String) {
-        _state.update { it.copy(lines = emptyList()) }
+        _state.update { it.newCommand("connect $address") }
         start(address, Link.CONNECTING)
     }
 
@@ -152,10 +169,12 @@ class EngineSession(private val host: Host) {
 
     private fun execute(command: String, purpose: Purpose?): Boolean {
         if (_state.value.link != Link.CONNECTED || running != 0L) return false
-        _state.update { it.copy(lines = emptyList()) }
+        _state.update { it.newCommand(command) }
         send(command, purpose) { id -> execute(id, command) }
         return true
     }
+
+    fun clearConsole() = _state.update { it.copy(console = emptyList(), start = 0) }
 
     /**
      * Runs a command to its end. Null if it did not start, or if the engine ended first. [onLine] gets each line
@@ -204,7 +223,7 @@ class EngineSession(private val host: Host) {
     @Synchronized
     private fun output(id: Long, line: String) {
         if (id != running) return
-        _state.update { it.copy(lines = (it.lines + line).takeLast(MAX_LINES)) }
+        _state.update { it.plus(line) }
         onLine(line)
     }
 
@@ -250,6 +269,7 @@ class EngineSession(private val host: Host) {
             )
         }
         reportEnd(result)
+        if (askStatus) _state.update { it.newCommand("hw status") }
         if (askStatus) send("hw status") { next -> execute(next, "hw status") }
     }
 
@@ -278,6 +298,5 @@ class EngineSession(private val host: Host) {
 
     private companion object {
         const val TAG = "EngineSession"
-        const val MAX_LINES = 2000
     }
 }

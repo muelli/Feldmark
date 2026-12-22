@@ -16,6 +16,7 @@ import io.github.muelli.feldmark.log.RotatingLogFile
 import io.github.muelli.feldmark.store.CardStore
 import io.github.muelli.feldmark.store.DictionaryStore
 import io.github.muelli.feldmark.store.EngagementLog
+import io.github.muelli.feldmark.store.LineFile
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,8 @@ class FeldmarkApplication : Application() {
     /** For all files of the library: one thread at a time, so that changes reach the disk in their order. */
     val io = Dispatchers.IO.limitedParallelism(1)
     val engagement by lazy { EngagementLog(File(filesDir, "engagement.log")) }
+    val history by lazy { LineFile(File(filesDir, "history.txt")) }
+    val snippets by lazy { LineFile(File(filesDir, "snippets.txt"), TerminalViewModel.SNIPPETS) }
     val journal by lazy { Journal(engagement, scope, io) }
     private val scope = CoroutineScope(SupervisorJob())
     val work by lazy {

@@ -30,9 +30,6 @@ class ConnectViewModel(
     private val _address = MutableStateFlow(preferences.getString(ADDRESS, "").orEmpty())
     val address: StateFlow<String> = _address.asStateFlow()
 
-    private val _command = MutableStateFlow("")
-    val command: StateFlow<String> = _command.asStateFlow()
-
     /** The Proxmarks in range while a search runs, otherwise null. */
     private val _found = MutableStateFlow<List<FoundProxmark>?>(null)
     val found: StateFlow<List<FoundProxmark>?> = _found.asStateFlow()
@@ -97,21 +94,12 @@ class ConnectViewModel(
         _address.value = address.trim()
     }
 
-    fun setCommand(command: String) {
-        _command.value = command
-    }
-
     fun connect() {
         val address = _address.value
         if (!Pm3Client.isAddress(address)) return
         Log.info(TAG) { "connect to $address" }
         preferences.edit { putString(ADDRESS, address) }
         session.connect(address)
-    }
-
-    fun run() {
-        val command = _command.value.trim()
-        if (command.isNotEmpty()) session.execute(command)
     }
 
     fun stop() = session.stop()

@@ -11,12 +11,12 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 
 | Module | Content | Status |
 | --- | --- | --- |
-| `:app` | Compose UI, view models, manual dependency injection, engine service | connection, Identify with result cards, command line, engine, log viewer |
+| `:app` | Compose UI, view models, manual dependency injection, engine service | connection, Identify with result cards, library, sniff, terminal, engine, log viewer |
 | `:log` | logging facade, rotating files, redaction, export; pure Kotlin | done |
 | `:pm3native` | NDK build of libpm3, JNI bridge, one-thread command interface; Wi-Fi through the client's own `tcp:` | done |
 | `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
 | `:transport` | search and link over BLE, link over USB, local socket bridge | done |
-| `:parser` | client text output to typed results, pure Kotlin | searches, work on cards, recorded sniffs |
+| `:parser` | client text output to typed results, pure Kotlin | searches, work on cards, recorded sniffs, list of commands |
 | `:store` | cards, dumps, key dictionaries and the engagement log as plain files, pure Kotlin | done; settings follow in WP14 |
 
 A module arrives with the work package that fills it.
@@ -95,6 +95,14 @@ A module arrives with the work package that fills it.
 - For ISO 14443-A, Stop ends the sniff. For iCLASS and ISO 15693, only the button on the Proxmark does, so the app shows no Stop button and says so. The sniffs at 125 kHz end on their own.
 - The record itself comes from `trace save` and can be exported for the desktop client.
 
+## Terminal
+
+- The console is part of `EngineState`: the last 2000 lines of all commands, each after a line with the command. The buttons of the app run commands too, so their commands can be learned there.
+- `CommandTree` completes commands and options from `commands.txt`. `scripts/make-commands.py` writes that file from the help of the pinned client, and a test fails if the commit differs.
+- The bar above the command line shows snippets while the line is empty, and completions otherwise.
+- History (200 commands) and snippets are plain files in the app's folder. They can hold keys, are never exported, and are not in a backup.
+- The console, the history and the engagement log are separate: clearing one leaves the others.
+
 ## Engagement log
 
 - `EngagementLog` appends one line per entry to `files/engagement.log`: time, action, saved card, card on the antenna, command, result and duration.
@@ -108,6 +116,7 @@ A module arrives with the work package that fills it.
 - `scripts/record-replay.py` sits between the desktop client and a Proxmark and writes every frame to a text file, one per line. Recordings are in `replay/src/main/resources/recordings/<client commit>/`.
 - `ReplayServer` plays a recording on 127.0.0.1, and the app connects to it as to a Proxmark in the Wi-Fi. The client, the engine process and the UI are the real ones.
 - The client does not always wait for a reply before its next request, so replies are assigned by command, not by their place in the file.
+- What the Proxmark sent after a stop belongs to the stop, so a recorded sniff lasts until the user ends it.
 - A request gets the replies of the next identical one, else of the next one with the same command. Tests check `similar` and `unknown` to see that the client still sends what was recorded.
 - Only test code depends on `:replay`, so no recording reaches an APK that users install.
 

@@ -157,6 +157,14 @@ You need your own cards and a reader that accepts them.
 7. Library, Engagement log: expect an entry for everything above. Export as CSV with redaction on, and check that no key is in it.
 8. Send back: the exported log, which of the steps failed, and the CSV if the card numbers in it may be shared.
 
+## WP13: terminal
+
+1. Connect and open the Terminal tab. Tap into the command line. Expected: only the bar, the line and Run stay above the keyboard.
+2. Type `hf mf rd` and tap `rdbl`, then `--blk <dec>`, type `0` and tap Run with a MIFARE Classic on the antenna. Expected: the block, or an error of the client.
+3. Drag the output upwards during `hw tune`. Expected: it stays where you put it. Scroll to the end: it follows again.
+4. Long-press a line of the output. Expected: it can be selected and copied.
+5. With a USB or Bluetooth keyboard: the arrow keys go through the history, Tab completes.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

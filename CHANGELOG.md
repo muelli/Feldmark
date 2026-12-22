@@ -21,6 +21,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - iCLASS legacy: find the key and read the card, get the site key from a reader, write a dump to another card, or emulate it.
 - ISO 15693, for example ski passes, and MIFARE Ultralight and NTAG: read, write to a magic card, or emulate.
 - Sniff: listen to a reader and a card (MIFARE Classic, other ISO 14443-A, iCLASS, ISO 15693, 125 kHz badges) or to a T5577 writer. The app shows the messages, and the keys and passwords found in them.
+- Terminal: the output of all commands, a history that can be searched, completion of the client's commands and options, and a bar of snippets that you can change.
 - Engagement log: every command and its result with time and card. Export as CSV or JSON, without keys unless you choose otherwise.
 - Connection to a Proxmark 5 over Wi-Fi. The start screen shows the output of `hw status`.
 - Connection to a Proxmark 5 over USB. Android offers Feldmark when a Proxmark is plugged in.

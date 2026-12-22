@@ -174,7 +174,7 @@
     <string name="dump_import">Import dump</string>
     <string name="card_delete">Delete card</string>
     <string name="card_delete_question">Delete this card with its notes and dumps?</string>
-    <string name="tab_commands">Commands</string>
+    <string name="tab_terminal">Terminal</string>
     <string name="identify_hint">Put a card or tag on the Proxmark, then tap Identify.</string>
     <string name="identify_hf">Searching at 13.56 MHz</string>
     <string name="identify_details">Reading details</string>
@@ -276,4 +276,9 @@
     <string name="deed_write">Write card</string>
     <string name="deed_emulate">Emulate card</string>
     <string name="deed_erase">Erase chip</string>
+    <string name="snippet_add">Keep as a snippet</string>
+    <string name="snippet_remove">Remove from the snippets</string>
+    <string name="history">History</string>
+    <string name="history_empty">No commands yet</string>
+    <string name="history_clear">Clear history</string>
 </resources>
