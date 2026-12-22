@@ -11,14 +11,22 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 
 | Module | Content | Status |
 | --- | --- | --- |
-| `:app` | Compose UI, view models, manual dependency injection, engine service | start screen and log viewer |
+| `:app` | Compose UI, view models, manual dependency injection, engine service | start screen with Wi-Fi connection, log viewer |
 | `:log` | logging facade, rotating files, redaction, export; pure Kotlin | done |
-| `:pm3native` | NDK build of libpm3 and the JNI bridge | WP2 |
-| `:transport` | BLE, USB and Wi-Fi links, local socket bridge | WP2 onwards |
+| `:pm3native` | NDK build of libpm3, JNI bridge, one-thread command interface; Wi-Fi through the client's own `tcp:` | in the UI process until WP3 |
+| `:transport` | BLE and USB links, local socket bridge | WP5 |
 | `:parser` | client text output to typed results, pure Kotlin | WP7 |
 | `:store` | card workspaces, dumps, dictionaries, engagement log, settings | WP8 |
 
 A module arrives with the work package that fills it.
+
+## Native client
+
+- `pm3native/src/main/cpp/CMakeLists.txt` uses the client's own library build. bzip2 and lz4 come from submodules, so the build needs no network.
+- The client keeps global state, so there is one `Pm3Client` per process and it runs everything on one thread with an 8 MB stack.
+- It starts offline. `hw connect` then opens the port, so its output reaches the log. That command reports success even when the port did not open, so the bridge asks the session.
+- The client's own log file is off. Its output goes to the app's log.
+- Not included: Bluetooth in the client, Python, readline, and the image library. Lua is included.
 
 ## Logging
 

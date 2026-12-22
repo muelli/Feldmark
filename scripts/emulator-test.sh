@@ -52,4 +52,4 @@ done
 LOGCAT=$!
 
 echo "==> ./gradlew $*"
-./gradlew "$@"
+./gradlew -Pabis=x86_64 "$@"

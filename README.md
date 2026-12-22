@@ -14,7 +14,7 @@ For authorised security testing and your own cards.
 ## Building
 
 ```bash
-scripts/setup.sh              # once after cloning: installs the git hooks
+scripts/setup.sh              # once after cloning: git hooks and submodules
 ```
 ```bash
 ./gradlew assembleRelease     # what F-Droid builds (unsigned)
@@ -26,7 +26,7 @@ scripts/ci-local.sh           # what CI runs: build, tests, lint, licence scan
 scripts/emulator-test.sh      # tests on an emulator; logcat and screenshot in build/emulator/
 ```
 
-JDK 21, Android SDK with compile SDK 37.1. The app runs on Android 12 (API 31) and later.
+JDK 21, Android SDK with compile SDK 37.1, NDK 27.2.12479018 and CMake 3.22.1. The app runs on Android 12 (API 31) and later.
 
 ## Versioning and releasing
 
@@ -48,9 +48,10 @@ Releases go to the project's own F-Droid repository first, and later to f-droid.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md), [findings](docs/FINDINGS.md) and [references](REFERENCES.md)
+- [Tests with a real Proxmark 5](docs/HARDWARE.md)
 - [Reproducible builds](docs/REPRODUCIBLE.md) and [binary transparency](docs/TRANSPARENCY.md)
 - [Privacy](docs/PRIVACY.md), [security policy](SECURITY.md) and [contributing](CONTRIBUTING.md)
 
 ## Licence
 
-AGPL-3.0-or-later, REUSE-compliant. See `LICENSE` and `LICENSES/`.
+AGPL-3.0-or-later, REUSE-compliant. See `LICENSE` and `LICENSES/`. The app includes the RRG client (GPL-3.0-or-later), bzip2 and lz4; see [references](REFERENCES.md).

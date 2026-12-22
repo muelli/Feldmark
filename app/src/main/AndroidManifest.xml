@@ -3,6 +3,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- For the TCP connection to the Proxmark. Feldmark opens no other. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".FeldmarkApplication"
         android:allowBackup="false"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Stands in for git while the client's mkversion.sh runs, see CMakeLists.txt.
+case "$1" in
+    describe) echo "$PM3_COMMIT" ;;
+    rev-parse) echo pinned ;;
+    *) echo "stand-in" ;;
+esac

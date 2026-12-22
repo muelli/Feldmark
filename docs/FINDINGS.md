@@ -14,3 +14,8 @@ Results for the assumptions in the build plan. Checked on 2026-12-22 in the sour
 | Do `hf iclass autopwn` and `hf iclass clone` exist? | No. Both are commented out in the command table, at the tag and on master. | `client/src/cmdhficlass.c` |
 | Is usb-serial-for-android available from an allowed repository? | No. The project publishes on JitPack. Maven Central has only a repackage by a third party. | project README, Maven Central search |
 | Does the client accept an abstract Unix socket? | Yes, as `socket:<name>`. | `client/src/uart/uart_posix.c` |
+| Can the client build without network access? | Yes. Its build downloads bzip2 and lz4 only when a toolchain file is set. `:pm3native` sets up the compiler first and hides that variable. | `client/experimental_lib/CMakeLists.txt` |
+| Is the native library reproducible? | Yes, two arm64 builds in folders with different paths are identical, once the version file no longer holds the build time. | `tools/mkversion.sh`, `docs/REPRODUCIBLE.md` |
+| Does `hw connect` report a failed connection? | No. It returns success when the port cannot be opened. The app asks the session instead. | `client/src/cmdhw.c`, `CmdConnect` |
+| Does the PM5 enumerate as CDC-ACM? | Yes: `9ac4:4b8f`, USB full speed. Interface 0 is CDC ACM with an interrupt endpoint (0x82); interface 1 is CDC data with bulk 0x01 out and 0x81 in, 64 bytes each. | `lsusb -v` of a PM5 with firmware v4.23346-1378 |
+| Does the number format of the client depend on the computer? | Yes. The desktop client printed `23,60 V` in `hw tune` on a computer that uses decimal commas. Recordings for tests need `LC_ALL=C`. | output of `hw tune`; `client/src/proxmark3.c` calls `setlocale(LC_ALL, "")` |

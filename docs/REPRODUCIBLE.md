@@ -12,6 +12,7 @@ toolchain give an identical APK, apart from the signature. Adapted from KabelWac
 
 - JDK 21 (Temurin)
 - Android SDK, compile SDK 37.1, target SDK 36
+- NDK 27.2.12479018 and CMake 3.22.1 (`gradle.properties`)
 - Gradle via the committed wrapper
 
 ## Steps
@@ -23,6 +24,7 @@ toolchain give an identical APK, apart from the signature. Adapted from KabelWac
    git clone https://github.com/muelli/Feldmark
    cd Feldmark
    git checkout v<versionCode>
+   git submodule update --init
    ```
 3. Build:
    ```bash
@@ -35,6 +37,10 @@ toolchain give an identical APK, apart from the signature. Adapted from KabelWac
    apksigcopier compare feldmark-<versionCode>.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk
    ```
    Exit code 0 means the published binary matches the source.
+
+## Native code
+
+The client writes its git description and build time into the library. `pm3native/src/main/cpp/CMakeLists.txt` replaces both with the pinned commit and its date, maps the build folder out of the binaries, and sets no build id.
 
 ## CI
 

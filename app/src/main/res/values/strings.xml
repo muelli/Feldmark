@@ -4,6 +4,12 @@
 <resources>
     <string name="app_name" translatable="false">Feldmark</string>
     <string name="not_connected">No Proxmark connected</string>
+    <string name="connecting">Connecting</string>
+    <string name="connected">Connected</string>
+    <string name="connection_failed">Connection failed. The log has the details.</string>
+    <string name="wifi_address">Wi-Fi address of the Proxmark</string>
+    <string name="wifi_address_hint">For example 192.168.43.17. The default port is 18888.</string>
+    <string name="connect">Connect</string>
     <string name="open_log">View log</string>
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>

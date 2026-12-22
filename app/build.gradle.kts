@@ -36,6 +36,9 @@ android {
         }
     }
 
+    // Without it AGP packs the native libraries unstripped.
+    ndkVersion = providers.gradleProperty("ndkVersion").get()
+
     defaultConfig {
         // Immutable once published.
         applicationId = "io.github.muelli.feldmark"
@@ -43,6 +46,8 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = if (isReleaseTag) appVersionCode.toString() else "$appVersionCode-rc"
+        // The client exists for these only, so the app must not install elsewhere.
+        ndk { abiFilters += providers.gradleProperty("abis").get().split(",") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -106,6 +111,7 @@ tasks.configureEach {
 
 dependencies {
     implementation(project(":log"))
+    implementation(project(":pm3native"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
