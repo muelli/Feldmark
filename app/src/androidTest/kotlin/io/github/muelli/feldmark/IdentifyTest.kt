@@ -55,8 +55,14 @@ class IdentifyTest {
     }
 
     @Test
-    fun aSearchWithoutACardFindsNothing() {
-        connect("hf-search-none")
+    fun aSearchWithoutACardFindsNothing() = searchWithoutACard("hf-search-none")
+
+    /** The replies of a real Proxmark 5 instead of the simulated ones. */
+    @Test
+    fun theSameWithARealProxmark() = searchWithoutACard("hf-search-none-real")
+
+    private fun searchWithoutACard(recording: String) {
+        connect(recording)
         compose.onNodeWithText("Commands").performClick()
 
         // Twice, because the replay has to start again.
