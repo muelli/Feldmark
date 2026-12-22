@@ -7,4 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 Feldmark collects nothing and sends nothing to its developers. It has no analytics, no trackers and no crash reporter.
 
-The current version is an empty shell. It asks for no Android permission and stores no data. This document grows with each feature.
+The app asks for no Android permission.
+
+It keeps a log on the phone, at most 10 MB per process, with the oldest entries deleted first. The log can hold card UIDs, keys and dumps. It is excluded from backups and device transfers, and it leaves the phone only when you export it. An export removes keys, dumps, UIDs and passwords unless you turn that off. Decimal card numbers and names stay, so check the file before you share it.
+
+This document grows with each feature.

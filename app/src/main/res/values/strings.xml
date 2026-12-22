@@ -4,4 +4,25 @@
 <resources>
     <string name="app_name" translatable="false">Feldmark</string>
     <string name="not_connected">No Proxmark connected</string>
+    <string name="open_log">View log</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="log_title">Log</string>
+    <string name="log_search">Search</string>
+    <string name="log_empty">No matching entries</string>
+    <string name="log_record_trace">Record every detail</string>
+    <string name="log_refresh">Refresh</string>
+    <string name="log_export">Export</string>
+    <string name="log_export_title">Export log</string>
+    <string name="log_redact">Redact keys and dumps</string>
+    <string name="log_redact_on">Removes keys, dumps, UIDs and passwords. Decimal card numbers and names stay, so check the file before you share it.</string>
+    <string name="log_redact_off">The file will contain keys, dumps and UIDs of the cards you worked with.</string>
+    <string name="log_choose_file">Choose file</string>
+    <string name="log_export_done">Log exported</string>
+    <string name="log_export_failed">Export failed</string>
+    <string name="level_trace">Trace</string>
+    <string name="level_debug">Debug</string>
+    <string name="level_info">Info</string>
+    <string name="level_warning">Warning</string>
+    <string name="level_error">Error</string>
 </resources>
