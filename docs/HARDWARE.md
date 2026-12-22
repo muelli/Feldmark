@@ -64,6 +64,19 @@ The PM5 needs its battery and wireless module, with Bluetooth on (it is by defau
 
 To go back to open access, over USB with the desktop client: `pm5 bwm ble pairing --off`, and remove the Proxmark in Android's Bluetooth settings.
 
+## WP6: USB
+
+You need a USB-C cable for data, or an OTG adapter.
+
+1. Close Feldmark. Connect the PM5 to the phone. Expected: Android offers to open Feldmark. Accept. Expected: "Connected", and below it the output of `hw status`.
+2. Run `hf search` with and without a card, and `lf search`. Expected: a result, and no line with "Received packet frame".
+3. If HF finds nothing over USB but the same card over Bluetooth or Wi-Fi, note the phone model: some phones give only about 100 mA. Try again with the PM5's battery or a Y-cable.
+4. Run `hw tune`, or any long command, and tap Stop. Expected: it stops, and the next command works.
+5. Pull the cable while nothing runs. Expected: "Connection lost" at once.
+6. Connect the cable again, and decline Android's offer. Expected: Feldmark shows Connect over USB. Tap it. Android asks for access. Expected: "Connected".
+7. Pull the cable during `hf search`. Expected: the command ends, then "Connection lost".
+8. Export the log with redaction on.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

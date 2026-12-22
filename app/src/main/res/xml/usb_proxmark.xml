@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<resources>
+    <!-- 9ac4:4b8f, in decimal -->
+    <usb-device vendor-id="39620" product-id="19343" />
+</resources>

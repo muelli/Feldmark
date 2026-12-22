@@ -24,7 +24,9 @@ import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.transport.AndroidGatt
 import io.github.muelli.feldmark.transport.BleLink
 import io.github.muelli.feldmark.transport.PairingException
+import io.github.muelli.feldmark.transport.ProxmarkLink
 import io.github.muelli.feldmark.transport.SocketBridge
+import io.github.muelli.feldmark.transport.UsbProxmark
 import java.io.File
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -54,10 +56,10 @@ class EngineService : Service() {
         override fun connect(id: Long, address: String) {
             Log.info(TAG) { "command $id: connect to $address" }
             val bluetooth = bluetoothAddress(address)
-            if (bluetooth != null) {
-                thread(name = "ble-open") { connectBluetooth(id, address, bluetooth) }
-            } else {
-                start(id, client.connect(address, line(id))) { if (it) connected(address) }
+            when {
+                bluetooth != null -> openLink(id, address) { BleLink.open { AndroidGatt(this@EngineService, bluetooth) } }
+                address == USB -> openLink(id, address) { UsbProxmark(this@EngineService).open() }
+                else -> start(id, client.connect(address, line(id))) { if (it) connected(address) }
             }
         }
 
@@ -81,18 +83,18 @@ class EngineService : Service() {
         main.post { startForeground(address) }
     }
 
-    /** Android may show its pairing dialog meanwhile, so this can take minutes. */
-    private fun connectBluetooth(id: Long, address: String, device: String) {
+    /** For links that the client cannot open itself. With Android's pairing dialog this can take minutes. */
+    private fun openLink(id: Long, address: String, open: () -> ProxmarkLink) = thread(name = "link-open") {
         try {
-            val link = BleLink.open { AndroidGatt(this, device) }
+            val link = open()
             val bridge = SocketBridge(link) { main.post(::linkClosed) }
             this.bridge = bridge
             start(id, client.connectSocket(bridge.name, line(id))) { if (it) connected(address) }
         } catch (e: Exception) {
             // Also a missing permission, or an address that is none.
-            Log.error(TAG, e) { "no Bluetooth connection" }
+            Log.error(TAG, e) { "no link to $address" }
             tell { it.onFinished(id, if (e is PairingException) IEngineListener.NOT_PAIRED else -1, false) }
-            main.post { end("no Bluetooth connection") }
+            main.post { end("no link") }
         }
     }
 
@@ -189,6 +191,7 @@ class EngineService : Service() {
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(when {
                 address == null -> getString(R.string.connecting)
+                address == USB -> getString(R.string.connected_usb)
                 bluetoothAddress(address) != null -> getString(R.string.connected_bluetooth)
                 else -> getString(R.string.connected_to, address)
             })
@@ -216,6 +219,9 @@ class EngineService : Service() {
         private val IDLE = Any()
 
         private const val BLUETOOTH = "ble:"
+
+        /** The address of the Proxmark on the USB port, for [IEngine.connect]. No host name has a colon. */
+        const val USB = "usb:"
 
         /** The form in which [IEngine.connect] takes a Bluetooth address. */
         fun bluetooth(address: String) = BLUETOOTH + address
