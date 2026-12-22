@@ -14,11 +14,20 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 | `:app` | Compose UI, view models, manual dependency injection, engine service | start screen with Wi-Fi connection and command line, engine, log viewer |
 | `:log` | logging facade, rotating files, redaction, export; pure Kotlin | done |
 | `:pm3native` | NDK build of libpm3, JNI bridge, one-thread command interface; Wi-Fi through the client's own `tcp:` | done |
+| `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
 | `:transport` | BLE and USB links, local socket bridge | WP5 |
 | `:parser` | client text output to typed results, pure Kotlin | WP7 |
 | `:store` | card workspaces, dumps, dictionaries, engagement log, settings | WP8 |
 
 A module arrives with the work package that fills it.
+
+## Replayed Proxmark
+
+- `scripts/record-replay.py` sits between the desktop client and a Proxmark and writes every frame to a text file, one per line. Recordings are in `replay/src/main/resources/recordings/<client commit>/`.
+- `ReplayServer` plays a recording on 127.0.0.1, and the app connects to it as to a Proxmark in the Wi-Fi. The client, the engine process and the UI are the real ones.
+- The client does not always wait for a reply before its next request, so replies are assigned by command, not by their place in the file.
+- A request gets the replies of the next identical one, else of the next one with the same command. Tests check `similar` and `unknown` to see that the client still sends what was recorded.
+- Only test code depends on `:replay`, so no recording reaches an APK that users install.
 
 ## Native client
 

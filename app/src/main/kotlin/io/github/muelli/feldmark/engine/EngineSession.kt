@@ -151,14 +151,15 @@ class EngineSession(private val host: Host) {
         running = 0
         val before = _state.value.link
         val connecting = before == Link.CONNECTING || before == Link.RECONNECTING
+        val askStatus = connected && before == Link.CONNECTING
         _state.update {
             it.copy(
-                running = false,
+                running = askStatus,
                 stopping = false,
                 link = if (connected) Link.CONNECTED else if (connecting) Link.FAILED else Link.LOST,
             )
         }
-        if (connected && before == Link.CONNECTING) send { next -> execute(next, "hw status") }
+        if (askStatus) send { next -> execute(next, "hw status") }
     }
 
     /** The engine is ending, so it takes no more commands. */

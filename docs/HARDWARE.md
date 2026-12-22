@@ -48,3 +48,25 @@ lsusb -v -d "$(lsusb | grep -i proxmark | grep -oE '[0-9a-f]{4}:[0-9a-f]{4}' | h
    adb shell run-as io.github.muelli.feldmark sh -c 'kill -9 $(pidof io.github.muelli.feldmark:engine)'
    ```
 6. Tap Disconnect in the notification. Expected: "No Proxmark connected", and no engine process is left.
+
+## Recordings for the replay
+
+They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.
+
+1. Start the recorder. It listens on this computer only.
+
+   ```bash
+   scripts/record-replay.py --device /dev/ttyACM0 --out hf-search-none.txt --note "client: 1a6737804" --note "card: none"
+   ```
+2. In a second terminal, run the same commands as the app: first `hw status`, then the one to record.
+
+   ```bash
+   LC_ALL=C client/proxmark3 -p tcp:127.0.0.1:18888 -c "hw status; hf search"
+   ```
+3. Check the recording: the replay must give the same output.
+
+   ```bash
+   ./gradlew :replay:run --args="$PWD/hf-search-none.txt"
+   ```
+
+The recorder writes the unique IDs of the Proxmark's chips as zeros. A recording still holds card numbers, keys and card contents. Record only cards that may become public.

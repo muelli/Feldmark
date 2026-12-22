@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.muelli.feldmark.replay
+
+import io.github.muelli.feldmark.log.Log
+import java.io.Closeable
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
+
+/**
+ * Plays the Proxmark of a [Recording] on a TCP port of this device.
+ *
+ * A request gets the replies of the next identical one in the recording. If there is none, it gets those of
+ * the next request with the same command, because attacks may contain random numbers. After the end the search
+ * goes on at the beginning, so a repeated command works. Without any match there is no reply, as from a
+ * Proxmark that does not know the command.
+ */
+class ReplayServer(private val recording: Recording, port: Int = 0) : Closeable {
+    private val server = ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))
+    private val _similar = CopyOnWriteArrayList<Frame>()
+    private val _unknown = CopyOnWriteArrayList<Frame>()
+
+    val address = "127.0.0.1:${server.localPort}"
+
+    /** Requests that only matched by their command. */
+    val similar: List<Frame> get() = _similar
+
+    /** Requests without a match. */
+    val unknown: List<Frame> get() = _unknown
+
+    init {
+        thread(name = "replay", isDaemon = true) {
+            while (!server.isClosed) {
+                try {
+                    server.accept().use(::serve)
+                } catch (e: IOException) {
+                    Log.debug(TAG) { "connection ended: $e" }
+                }
+            }
+        }
+    }
+
+    private fun serve(socket: Socket) {
+        Log.debug(TAG) { "client connected" }
+        socket.tcpNoDelay = true
+        val input = socket.getInputStream().buffered()
+        val output = socket.getOutputStream()
+        var next = 0
+        while (true) {
+            val request = Frame.readRequest(input) ?: break
+            Log.frame(TAG, "rx", request.bytes)
+            val index = find(next) { it == request }
+                ?: find(next) { it.command == request.command }?.also { _similar += request }
+            if (index == null) {
+                Log.warn(TAG) { "not in the recording: $request" }
+                _unknown += request
+                continue
+            }
+            next = index + 1
+            for (reply in recording.exchanges[index].replies) {
+                Log.frame(TAG, "tx", reply.bytes)
+                output.write(reply.bytes)
+            }
+        }
+        Log.debug(TAG) { "client gone" }
+    }
+
+    private fun find(from: Int, matches: (Frame) -> Boolean): Int? {
+        val size = recording.exchanges.size
+        return (0 until size).map { (from + it) % size }.firstOrNull { matches(recording.exchanges[it].request) }
+    }
+
+    override fun close() = server.close()
+
+    private companion object {
+        const val TAG = "Replay"
+    }
+}
