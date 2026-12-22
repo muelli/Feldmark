@@ -4,6 +4,7 @@ package io.github.muelli.feldmark
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -96,11 +97,12 @@ private fun FileText(name: String, about: String, modifier: Modifier = Modifier)
 
 /** A file of the user, with its actions. Deleting asks first, because nothing brings the file back. */
 @Composable
-fun FileRow(name: String, about: String, onExport: () -> Unit, onDelete: () -> Unit) {
+fun FileRow(name: String, about: String, onExport: () -> Unit, onDelete: () -> Unit, onOpen: (() -> Unit)? = null) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         FileText(name, about)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onOpen != null) TextButton(onOpen, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.open)) }
             TextButton(onExport, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.export)) }
             TextButton({ deleting = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.delete)) }
         }
@@ -109,14 +111,18 @@ fun FileRow(name: String, about: String, onExport: () -> Unit, onDelete: () -> U
 }
 
 @Composable
-fun DeleteDialog(question: String, onDismiss: () -> Unit, onDelete: () -> Unit) = AlertDialog(
+fun DeleteDialog(question: String, onDismiss: () -> Unit, onDelete: () -> Unit) = Question(question, R.string.delete_confirm, onDismiss, onDelete)
+
+/** [onDismiss] also comes before [onConfirm]. */
+@Composable
+fun Question(text: String, @StringRes confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    text = { Text(question) },
+    text = { Text(text) },
     confirmButton = {
         TextButton({
             onDismiss()
-            onDelete()
-        }) { Text(stringResource(R.string.delete_confirm)) }
+            onConfirm()
+        }) { Text(stringResource(confirm)) }
     },
     dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
 )
@@ -128,6 +134,8 @@ fun LibraryMessages(viewModel: LibraryViewModel, state: LibraryState, snackbar: 
         LibraryMessage.EXPORTED -> stringResource(R.string.file_exported)
         LibraryMessage.FAILED -> stringResource(R.string.file_failed)
         LibraryMessage.NO_KEYS -> stringResource(R.string.dictionary_no_keys)
+        LibraryMessage.NO_IMAGE -> stringResource(R.string.dump_unknown)
+        LibraryMessage.SAVED -> stringResource(R.string.dump_saved)
         null -> return
     }
     LaunchedEffect(state.message) {

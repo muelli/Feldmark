@@ -58,6 +58,25 @@ A module arrives with the work package that fills it.
 - For a reader, the Proxmark gets the card's contents with the known keys. Unknown keys are zeros, so a login fails and its key can be worked out.
 - The client writes its files to its own folder. The app moves dumps to the card and deletes the rest, because key files are secret. This also happens when a card is opened, for work that outlived the UI.
 
+## Edit, write and emulate
+
+- `ClassicImage` holds the contents of a MIFARE Classic for the editor. It computes the check byte of a new 4-byte ID, and decodes the access bits. This is the one place where the app knows the card format itself: the editor has to work without a Proxmark.
+- The editor never changes a dump file. Changes become a new file, or go to a card without being saved.
+- Writing starts with `hf search`. The magic type it names picks the command (`WriteMethod`):
+
+| Magic type | Command |
+|---|---|
+| Gen 1a, USCUID with the Gen 1 wake-up | `hf mf cload` |
+| USCUID with the Gen 4 wake-up | `hf mf cload --gdm` |
+| Gen 4 GTU, with the factory password | `hf mf gload` |
+| Gen 3 | `hf mf gen3blk`, then `hf mf restore` |
+| Gen 2, write once | `hf mf restore` |
+| None, but the card has the ID of the dump | `hf mf restore`, without block 0 |
+
+- `hf mf restore` logs in with the saved keys of the card on the antenna, or with `FFFFFFFFFFFF`.
+- The user confirms the ID and type of the card. Then the app checks the ID again before it writes, and reads the new ID afterwards.
+- A wrong check byte or invalid access bits stop writing and emulation: both can make a card useless.
+
 ## Replayed Proxmark
 
 - `scripts/record-replay.py` sits between the desktop client and a Proxmark and writes every frame to a text file, one per line. Recordings are in `replay/src/main/resources/recordings/<client commit>/`.

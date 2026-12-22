@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf mf restore --1k --ka -k ~/key.bin -f ~/image.bin. Card: simulated, mifare-classic-keys.
+[+] Loaded binary key file `~/key.bin`
+[+] Loaded 1024 bytes from binary file `~/image.bin`
+
+[=]  blk | data                                            | status
+[=] -----+-------------------------------------------------+----------------
+[=]    0 | 9A 3B 5C 7D 80 08 04 00 46 65 6C 64 6D 61 72 6B | ( fail ) key B
+[=]    0 | 9A 3B 5C 7D 80 08 04 00 46 65 6C 64 6D 61 72 6B | ( fail ) key A
+[=]    1 | 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 | ( fail ) key B
+[=]    1 | 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 | ( fail ) key A
+[=]    2 | 02 02 02 02 02 02 02 02 02 02 02 02 02 02 02 02 | ( fail ) key B
+[=]    2 | 02 02 02 02 02 02 02 02 02 02 02 02 02 02 02 02 | ( fail ) key A
+[=]    3 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( fail ) key B
+[=]    3 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( fail ) key A
+[=]    4 | 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04 | ( fail ) key B
+[=]    4 | 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04 | ( fail ) key A
+[=]    5 | 05 05 05 05 05 05 05 05 05 05 05 05 05 05 05 05 | ( fail ) key B
+[=]    5 | 05 05 05 05 05 05 05 05 05 05 05 05 05 05 05 05 | ( fail ) key A
+[=]    6 | 06 06 06 06 06 06 06 06 06 06 06 06 06 06 06 06 | ( fail ) key B
+[=]    6 | 06 06 06 06 06 06 06 06 06 06 06 06 06 06 06 06 | ( fail ) key A
+[=]    7 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( fail ) key B
+[=]    7 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( fail ) key A
+[=]    8 | 08 08 08 08 08 08 08 08 08 08 08 08 08 08 08 08 | ( fail ) key B
+[=]    8 | 08 08 08 08 08 08 08 08 08 08 08 08 08 08 08 08 | ( ok )
+[=]    9 | 09 09 09 09 09 09 09 09 09 09 09 09 09 09 09 09 | ( fail ) key B
+[=]    9 | 09 09 09 09 09 09 09 09 09 09 09 09 09 09 09 09 | ( ok )
+[=]   10 | 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A | ( fail ) key B
+[=]   10 | 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A 0A | ( ok )
+[=]   11 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( fail ) key B
+[=]   11 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   12 | 0C 0C 0C 0C 0C 0C 0C 0C 0C 0C 0C 0C 0C 0C 0C 0C | ( ok )
+[=]   13 | 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D | ( ok )
+[=]   14 | 0E 0E 0E 0E 0E 0E 0E 0E 0E 0E 0E 0E 0E 0E 0E 0E | ( ok )
+[=]   15 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   16 | 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 | ( ok )
+[=]   17 | 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 | ( ok )
+[=]   18 | 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 | ( ok )
+[=]   19 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   20 | 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 14 | ( ok )
+[=]   21 | 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 | ( ok )
+[=]   22 | 16 16 16 16 16 16 16 16 16 16 16 16 16 16 16 16 | ( ok )
+[=]   23 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   24 | 18 18 18 18 18 18 18 18 18 18 18 18 18 18 18 18 | ( ok )
+[=]   25 | 19 19 19 19 19 19 19 19 19 19 19 19 19 19 19 19 | ( ok )
+[=]   26 | 1A 1A 1A 1A 1A 1A 1A 1A 1A 1A 1A 1A 1A 1A 1A 1A | ( ok )
+[=]   27 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   28 | 1C 1C 1C 1C 1C 1C 1C 1C 1C 1C 1C 1C 1C 1C 1C 1C | ( ok )
+[=]   29 | 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D 1D | ( ok )
+[=]   30 | 1E 1E 1E 1E 1E 1E 1E 1E 1E 1E 1E 1E 1E 1E 1E 1E | ( ok )
+[=]   31 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   32 | 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 | ( ok )
+[=]   33 | 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21 21 | ( ok )
+[=]   34 | 22 22 22 22 22 22 22 22 22 22 22 22 22 22 22 22 | ( ok )
+[=]   35 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   36 | 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24 | ( ok )
+[=]   37 | 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 | ( ok )
+[=]   38 | 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 | ( ok )
+[=]   39 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   40 | 28 28 28 28 28 28 28 28 28 28 28 28 28 28 28 28 | ( ok )
+[=]   41 | 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 | ( ok )
+[=]   42 | 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A | ( ok )
+[=]   43 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   44 | 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C | ( ok )
+[=]   45 | 2D 2D 2D 2D 2D 2D 2D 2D 2D 2D 2D 2D 2D 2D 2D 2D | ( ok )
+[=]   46 | 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E 2E | ( ok )
+[=]   47 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   48 | 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 | ( ok )
+[=]   49 | 31 31 31 31 31 31 31 31 31 31 31 31 31 31 31 31 | ( ok )
+[=]   50 | 32 32 32 32 32 32 32 32 32 32 32 32 32 32 32 32 | ( ok )
+[=]   51 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   52 | 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 | ( ok )
+[=]   53 | 35 35 35 35 35 35 35 35 35 35 35 35 35 35 35 35 | ( ok )
+[=]   54 | 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36 | ( ok )
+[=]   55 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   56 | 38 38 38 38 38 38 38 38 38 38 38 38 38 38 38 38 | ( ok )
+[=]   57 | 39 39 39 39 39 39 39 39 39 39 39 39 39 39 39 39 | ( ok )
+[=]   58 | 3A 3A 3A 3A 3A 3A 3A 3A 3A 3A 3A 3A 3A 3A 3A 3A | ( ok )
+[=]   59 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=]   60 | 3C 3C 3C 3C 3C 3C 3C 3C 3C 3C 3C 3C 3C 3C 3C 3C | ( ok )
+[=]   61 | 3D 3D 3D 3D 3D 3D 3D 3D 3D 3D 3D 3D 3D 3D 3D 3D | ( ok )
+[=]   62 | 3E 3E 3E 3E 3E 3E 3E 3E 3E 3E 3E 3E 3E 3E 3E 3E | ( ok )
+[=]   63 | FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF | ( ok )
+[=] -----+-------------------------------------------------+----------------
+
+[?] Hint: Try `hf mf dump --ns` to verify
+[=] Done!

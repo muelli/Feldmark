@@ -116,6 +116,18 @@ Use a card and a reader of your own, or ones that you may test.
 6. For the reader: delete the keys of the card first, or use a card whose keys you do not know. Tap Get keys from a reader and hold the antenna to the reader. Expected: a key appears after two or more attempts. Tap Stop.
 7. Export the log with redaction on.
 
+## WP10: edit, write and emulate
+
+Use cards and readers of your own, or ones that you may test. Take a magic card that you can afford to lose.
+
+1. Open a saved MIFARE Classic card, then open one of its dumps. Tap block 1, change it and tap Apply. Expected: the block shows its old contents below. Tap Save as new dump. Expected: a second dump, and the first one is unchanged.
+2. Tap Write to card with a magic card on the antenna. Expected: a question with the ID and the magic type of that card. Tap Overwrite. Expected: "Card written". Scan the card: it has the ID of the dump. Compare a dump of it with the desktop client.
+3. Do step 2 for each magic type that you have: Gen 1a, Gen 2 (CUID), Gen 3, Gen 4 GTU, USCUID. Note the type and the result.
+4. Tap Write to card with an ordinary card of another ID. Expected: "This card cannot take another ID", and no change.
+5. Change a data block in the dump of an ordinary card and write it back to that card. Expected: "63 of 63 blocks written" for a 1K card.
+6. Tap Emulate card and hold the antenna to a reader that knows the card. Expected: it reacts as to the card. Tap Stop. Expected: the reader no longer sees a card.
+7. Export the log with redaction on.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

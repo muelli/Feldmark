@@ -87,6 +87,14 @@ def read_card(client, home, device, name):
                 yield f"{info.replace(' ', '-')}-real-{name}", info, [KEY.sub(r"\1--", line) for line in output]
 
 
+def classic_image():
+    """The contents of a MIFARE Classic 1K, for the commands that write one."""
+    blocks = [bytes([block]) * 16 for block in range(64)]
+    blocks[0] = bytes.fromhex("9A3B5C7D8008040046656C646D61726B")
+    blocks[3::4] = [bytes.fromhex("FFFFFFFFFFFFFF078069FFFFFFFFFFFF")] * 16
+    return b"".join(blocks)
+
+
 def simulated(client, home, port, card, command, stop_after=None):
     simulator = subprocess.Popen([sys.executable, SIMULATOR, *card, "--port", str(port), "--ready"], stdout=subprocess.PIPE)
     try:
@@ -136,8 +144,15 @@ def main():
         command = "hf mf sim --1k -u 9A3B5C7D -i -x -e"
         jobs["hf-mf-sim-reader"] = command, "simulated reader", pool.submit(
             simulated, client, home, port + 1, ["mifare-classic-keys", "--reader"], command, 6)
+        image, keys = pathlib.Path(home, "image.bin"), pathlib.Path(home, "key.bin")
+        image.write_bytes(classic_image())
+        keys.write_bytes(b"\xFF" * 192)
+        writers = [("hf-mf-cload", "blank-gen1a", f"hf mf cload --1k -f {image}"),
+                   ("hf-mf-restore", "mifare-classic-keys", f"hf mf restore --1k --ka -k {keys} -f {image}")]
+        for port, (file, card, command) in enumerate(writers, port + 2):
+            jobs[file] = command, f"simulated, {card}", pool.submit(simulated, client, home, port, [card], command)
         for name, (command, card, job) in jobs.items():
-            write(name, commit, command, card, job.result())
+            write(name, commit, command.replace(home, "~"), card, job.result())
     print(f"{len(jobs)} files in {OUT.relative_to(ROOT)}")
 
 

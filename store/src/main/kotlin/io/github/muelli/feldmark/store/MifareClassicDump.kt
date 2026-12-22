@@ -41,6 +41,11 @@ object MifareClassicDump {
         return trailers(dump.size).mapIndexed { sector, start -> SectorKeys(sector, hex(dump, start), hex(dump, start + KEY_B)) }
     }
 
+    /** As single keys. All zeros stand for a key that the card did not give away, so they are left out. */
+    fun foundKeys(content: ByteArray): List<FoundKey> = keys(content)
+        .flatMap { (sector, a, b) -> listOfNotNull(a?.let { FoundKey(sector, KeyType.A, it) }, b?.let { FoundKey(sector, KeyType.B, it) }) }
+        .filter { it.key != "000000000000" }
+
     /** Where the last block of each sector starts. From sector 32 on, a sector has 16 blocks instead of 4. */
     private fun trailers(size: Int): List<Int> = generateSequence(0) { it + 1 }
         .map { sector -> (if (sector < 32) sector * 4 + 3 else 128 + (sector - 32) * 16 + 15) * BLOCK }
