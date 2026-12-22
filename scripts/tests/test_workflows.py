@@ -76,6 +76,19 @@ class WorkflowTest(unittest.TestCase):
                 self.assertIn("cache-read-only: true", WORKFLOWS[name])
                 self.assertNotIn("actions/cache", WORKFLOWS[name])
 
+    def test_every_build_has_the_native_sources_and_the_pinned_tools(self):
+        properties = (ROOT / "gradle.properties").read_text()
+        ndk = re.search(r"^ndkVersion=(.+)$", properties, re.MULTILINE).group(1)
+        cmake = re.search(r"^cmakeVersion=(.+)$", properties, re.MULTILINE).group(1)
+        for name, text in WORKFLOWS.items():
+            with self.subTest(name):
+                if "gradlew" in text or "emulator-test.sh" in text:
+                    self.assertIn("submodules: true", text)
+                if "Cache the NDK" in text:
+                    self.assertIn(f"key: ndk-{ndk}-cmake-{cmake}", text)
+                    self.assertIn(f"/ndk/{ndk}", text)
+                    self.assertIn(f"/cmake/{cmake}", text)
+
 
 if __name__ == "__main__":
     unittest.main()

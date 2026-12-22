@@ -44,10 +44,10 @@ class MainActivityTest {
     }
 
     @Test
-    fun theEmptyAppAsksForNoAndroidPermission() {
+    fun theAppAsksForNetworkAccessOnly() {
         val info = compose.activity.packageManager
             .getPackageInfo(compose.activity.packageName, PackageManager.GET_PERMISSIONS)
         val asked = info.requestedPermissions.orEmpty().filter { it.startsWith("android.") }
-        assertThat(asked).isEmpty()
+        assertThat(asked).containsExactly("android.permission.INTERNET")
     }
 }

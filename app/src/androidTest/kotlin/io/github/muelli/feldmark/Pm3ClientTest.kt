@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.muelli.feldmark
+
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.common.truth.Truth.assertThat
+import io.github.muelli.feldmark.pm3.Pm3Client
+import java.io.File
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import org.junit.Test
+
+/** The native client without hardware: it loads, runs commands and reports failures. */
+class Pm3ClientTest {
+    private val client =
+        Pm3Client.get(File(InstrumentationRegistry.getInstrumentation().targetContext.noBackupFilesDir, "client"))
+
+    private fun <T> Future<T>.await(): T = get(60, TimeUnit.SECONDS)
+
+    @Test
+    fun theClientNamesThePinnedCommit() {
+        val streamed = mutableListOf<String>()
+        val result = client.execute("hw version") { synchronized(streamed) { streamed += it } }.await()
+        assertThat(result.lines.joinToString("\n")).containsMatch("Iceman/pinned/[0-9a-f]{9}")
+        assertThat(streamed).isEqualTo(result.lines)
+    }
+
+    @Test
+    fun withoutAProxmarkStatusFails() {
+        assertThat(client.execute("hw status").await().succeeded).isFalse()
+    }
+
+    @Test
+    fun aRefusedConnectionIsReportedAndTheClientGoesOn() {
+        assertThat(client.connect("127.0.0.1:1").await()).isFalse()
+        assertThat(client.execute("hw version").await().lines).isNotEmpty()
+    }
+
+    @Test
+    fun theClientWritesNoLogFileOfItsOwn() {
+        client.execute("hw version").await()
+        val home = File(InstrumentationRegistry.getInstrumentation().targetContext.noBackupFilesDir, "client")
+        assertThat(home.walk().filter { it.isFile && it.extension == "txt" }.toList()).isEmpty()
+    }
+}
