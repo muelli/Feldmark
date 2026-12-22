@@ -16,6 +16,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Process
 import android.os.RemoteException
+import io.github.muelli.feldmark.ClientDictionaries
 import io.github.muelli.feldmark.MainActivity
 import io.github.muelli.feldmark.R
 import io.github.muelli.feldmark.log.Log
@@ -28,6 +29,7 @@ import io.github.muelli.feldmark.transport.ProxmarkLink
 import io.github.muelli.feldmark.transport.SocketBridge
 import io.github.muelli.feldmark.transport.UsbProxmark
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
@@ -38,7 +40,15 @@ import kotlin.concurrent.thread
  */
 class EngineService : Service() {
     private val main = Handler(Looper.getMainLooper())
-    private val client by lazy { Pm3Client.get(File(noBackupFilesDir, "client")) }
+    private val client by lazy {
+        val home = File(noBackupFilesDir, "client")
+        try {
+            ClientDictionaries(this).install(home)
+        } catch (e: IOException) {
+            Log.error(TAG, e) { "the client has no dictionaries" }
+        }
+        Pm3Client.get(home)
+    }
     private val pending = ConcurrentSkipListMap<Long, Execution>()
     private val listeners = CopyOnWriteArrayList<IEngineListener>()
     @Volatile private var address: String? = null

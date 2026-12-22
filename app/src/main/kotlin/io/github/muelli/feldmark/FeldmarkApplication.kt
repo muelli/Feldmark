@@ -12,6 +12,8 @@ import io.github.muelli.feldmark.log.LogLevel
 import io.github.muelli.feldmark.log.LogSink
 import io.github.muelli.feldmark.log.Redactor
 import io.github.muelli.feldmark.log.RotatingLogFile
+import io.github.muelli.feldmark.store.CardStore
+import io.github.muelli.feldmark.store.DictionaryStore
 import java.io.File
 import java.io.IOException
 
@@ -19,6 +21,8 @@ import java.io.IOException
 class FeldmarkApplication : Application() {
     /** For the UI process only. */
     val engine by lazy { EngineConnection(this) }
+    val cards by lazy { CardStore(File(filesDir, "cards")) }
+    val dictionaries by lazy { DictionaryStore(File(filesDir, "dictionaries")) }
 
     override fun onCreate() {
         super.onCreate()

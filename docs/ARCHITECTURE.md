@@ -17,7 +17,7 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 | `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
 | `:transport` | search and link over BLE, link over USB, local socket bridge | done |
 | `:parser` | client text output to typed results, pure Kotlin | searches, details of ISO 15693, iCLASS and Gen 4 GTU cards |
-| `:store` | card workspaces, dumps, dictionaries, engagement log, settings | WP8 |
+| `:store` | cards, dumps and key dictionaries as plain files, pure Kotlin | done; the engagement log follows in WP12, settings in WP14 |
 
 A module arrives with the work package that fills it.
 
@@ -41,6 +41,14 @@ A module arrives with the work package that fills it.
 - One tap runs `hf search`, then one more command for tags that tell more without a key (`hf 15 info`, `hf iclass info`, and `hf mf ginfo` for Gen 4 GTU cards), then `lf search`. Nothing writes to a card. For legacy cards, `hf iclass info` tries the keys that the client knows.
 - `ClientOutput` turns the text into `Tag`s. A search counts as complete only if the client said how it ended. Otherwise the app does not claim that there is no card.
 - The golden files in `parser/src/test/resources/golden/` are output of the pinned client. `scripts/make-golden.py` writes them: low frequency from captures of real cards in the client's repository, the rest from `scripts/simulate-card.py`, which answers the client like a Proxmark with a card. A test fails if they come from another commit, so a client update must write them again.
+
+## Library
+
+- A card is a folder in `files/cards/` with `card.txt`, `notes.txt` and `dumps/`. Its name comes from the tag's family and number, so the same tag opens the same card. Own dictionaries are in `files/dictionaries/`.
+- Nothing is saved without a tap on Save card. Dumps and dictionaries are never replaced; a second file of the same name gets a number.
+- The keys on the card screen come from the newest complete MIFARE Classic dump (`.bin`, `.mfd`, `.eml` or `.json` of the client).
+- The client's own dictionaries are assets, taken from the submodule without the 28 MB of extra word lists. The engine copies them to where the client looks for them, once after each installation.
+- Import and export go through Android's file dialog. The app asks for no storage permission.
 
 ## Replayed Proxmark
 

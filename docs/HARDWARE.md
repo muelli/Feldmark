@@ -95,6 +95,15 @@ scripts/make-golden.py --client client/proxmark3 --device /dev/ttyACM0 --card nt
 
 It writes `*-real-ntag215.txt` files to `parser/src/test/resources/golden/`. They hold the ID of the card and become public, so use cards for which that is fine.
 
+## WP8: Library
+
+It needs a Proxmark only for the first step.
+
+1. Scan a card and tap Save card. Enter a name, a location and notes. Go back, close the app, and open it again. Expected: the card is in the Library with everything.
+2. Scan the same card again. Expected: "Open saved card".
+3. Open the card and import a MIFARE Classic dump that the desktop client wrote, first the `.bin`, then the `.json`. Expected: both are in the list, and the keys are right. Export one, and compare it with the original.
+4. Import a key dictionary in the Library. Expected: the number of its keys.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.
