@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.feldmark.parser
 
+private val COLOUR = Regex("\u001B\\[[0-9;]*m")
+internal fun String.withoutColours() = COLOUR.replace(this, "")
+
 /** The commands of the search, and the readers of their output. The golden tests pin them to the client's commit. */
 object ClientOutput {
     const val HF_SEARCH = "hf search"
@@ -11,12 +14,11 @@ object ClientOutput {
 
     private val PROGRESS = Regex("""^\[[|/\\-]]( Searching for .*|)$""")
     private val PREFIX = Regex("""^\[(=|\+|!!?|\?|#|-)] ?""")
-    private val COLOUR = Regex("\u001B\\[[0-9;]*m")
     private val FOUND = Regex("""^Valid (.+?) found!?$""")
 
     /** Without colours, the mark at the start of the line, and progress updates. Indentation stays. */
     private fun clean(lines: List<String>): List<String> = lines
-        .map { COLOUR.replace(it, "").trimEnd() }
+        .map { it.withoutColours().trimEnd() }
         .filterNot { PROGRESS.matches(it) }
         .map { PREFIX.replace(it, "") }
 

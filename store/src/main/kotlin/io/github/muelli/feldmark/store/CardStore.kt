@@ -5,6 +5,8 @@ package io.github.muelli.feldmark.store
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.Field
+import io.github.muelli.feldmark.parser.FoundKey
+import io.github.muelli.feldmark.parser.KeyType
 import io.github.muelli.feldmark.parser.Tag
 import java.io.File
 import java.io.IOException
@@ -45,7 +47,8 @@ data class Card(
 data class Dump(val name: String, val size: Long, val time: Instant)
 
 /**
- * One folder per card: `card.txt` with one `name: value` per line, `notes.txt`, and the dumps in `dumps/`.
+ * One folder per card: `card.txt` with one `name: value` per line, `notes.txt`, `keys.txt` with one
+ * `sector type key` per line, and the dumps in `dumps/`.
  * Every call works on the files, so call it off the main thread.
  */
 class CardStore(private val root: File) {
@@ -107,6 +110,38 @@ class CardStore(private val root: File) {
         Log.info(TAG) { "deleted a card" }
     }
 
+    /** The known keys of a MIFARE Classic card, for each sector with at least one. */
+    fun keys(id: String): List<SectorKeys> = readKeys(id).entries.groupBy({ it.key.first }, { it.key.second to it.value })
+        .map { (sector, keys) -> keys.toMap().let { SectorKeys(sector, it[KeyType.A], it[KeyType.B]) } }
+        .sortedBy { it.sector }
+
+    private fun readKeys(id: String): Map<Pair<Int, KeyType>, String> {
+        val file = root.member(id).resolve(KEYS)
+        if (!file.exists()) return emptyMap()
+        return file.readLines().mapNotNull(KEY_LINE::matchEntire)
+            .associate { (it.groupValues[1].toInt() to KeyType.valueOf(it.groupValues[2])) to it.groupValues[3] }
+    }
+
+    /** False if nothing is new, or if there is no such card any more. [replace]: a new key wins over a stored one. */
+    fun addKeys(id: String, keys: List<FoundKey>, replace: Boolean = true): Boolean {
+        val folder = root.member(id)
+        if (!folder.isDirectory) return false
+        val old = readKeys(id)
+        val new = keys.associate { (it.sector to it.type) to it.key }
+        val all = if (replace) old + new else new + old
+        if (all == old) return false
+        val lines = all.entries.sortedWith(compareBy({ it.key.first }, { it.key.second }))
+            .joinToString("") { (place, key) -> "${place.first} ${place.second} $key\n" }
+        folder.resolve(KEYS).replaceContent(lines.encodeToByteArray())
+        Log.info(TAG) { "a card has ${all.size} keys now, before ${old.size}" }
+        return true
+    }
+
+    fun deleteKeys(id: String) {
+        if (!root.member(id).resolve(KEYS).delete()) throw IOException("cannot delete the keys")
+        Log.info(TAG) { "deleted the keys of a card" }
+    }
+
     fun dumps(id: String): List<Dump> =
         folder(id).listFiles().orEmpty().map { Dump(it.name, it.length(), Instant.ofEpochMilli(it.lastModified())) }
             .sortedByDescending { it.time }
@@ -134,6 +169,8 @@ class CardStore(private val root: File) {
         const val TAG = "CardStore"
         const val CARD = "card.txt"
         const val NOTES = "notes.txt"
+        const val KEYS = "keys.txt"
+        val KEY_LINE = Regex("(\\d{1,2}) ([AB]) ([0-9A-F]{12})")
         val LINE_BREAK = Regex("\\R")
     }
 }

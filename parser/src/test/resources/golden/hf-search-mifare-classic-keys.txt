@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf search. Card: simulated, mifare-classic-keys.
+[\]
+[|] Searching for ThinFilm tag...
+[/]
+[-] Searching for Topaz tag...
+[\]
+[|] Searching for LTO-CM tag...
+[/]
+[-] Searching for ISO14443-A tag...
+[=] ---------- ISO14443-A Information ----------
+[+]  UID: 9A 3B 5C 7D   ( ONUID, re-used )
+[+] ATQA: 00 04
+[+]  SAK: 08 [2]
+[+] Possible types:
+[+]    MIFARE Classic 1K
+[=]
+[=] Proprietary non iso14443-4 card found
+[=] RATS not supported
+[+] Prng detection..... weak
+
+[?] Hint: Try `hf mf info`
+
+
+[+] Valid ISO 14443-A tag found
+
+[\]
+[|] Searching for LEGIC tag...
+[/]
+[-] Searching for TEXKOM tag...
+[\]
+[|] Searching for Fuji/Xerox tag...
+[/]
+[-] Searching for ISO14443-B tag...
+[\]
+[|] Searching for ISO15693 tag...
+[/]
+[-] Searching for iCLASS / PicoPass tag...
+[\]
+[|] Searching for FeliCa tag...
+[/]

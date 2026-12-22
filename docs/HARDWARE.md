@@ -104,6 +104,18 @@ It needs a Proxmark only for the first step.
 3. Open the card and import a MIFARE Classic dump that the desktop client wrote, first the `.bin`, then the `.json`. Expected: both are in the list, and the keys are right. Export one, and compare it with the original.
 4. Import a key dictionary in the Library. Expected: the number of its keys.
 
+## WP9: MIFARE Classic
+
+Use a card and a reader of your own, or ones that you may test.
+
+1. Scan a MIFARE Classic card, save it, and tap Find keys and read card. Expected: the step and the number of known keys change while it runs, then "Card read, dump saved". Compare the keys and the exported dump with those of the desktop client.
+2. Do it again. Expected: it ends within seconds, because it starts with the known keys.
+3. Tap Read card with known keys. Expected: a second dump.
+4. Put another MIFARE Classic card on the antenna and tap Find keys and read card. Expected: "This is a different card", and no change.
+5. With a card that needs the nested or hardnested attack: turn the screen off for a minute, then on again. Expected: it goes on. Tap Stop. Expected: the keys so far are there. If you have such a card, let hardnested run to the end, and note the time and the phone model.
+6. For the reader: delete the keys of the card first, or use a card whose keys you do not know. Tap Get keys from a reader and hold the antenna to the reader. Expected: a key appears after two or more attempts. Tap Stop.
+7. Export the log with redaction on.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

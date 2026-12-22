@@ -6,6 +6,8 @@ import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.parser.Detail
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.Field
+import io.github.muelli.feldmark.parser.FoundKey
+import io.github.muelli.feldmark.parser.KeyType
 import io.github.muelli.feldmark.parser.Tag
 import java.time.Instant
 import org.junit.Assert.assertThrows
@@ -89,6 +91,30 @@ class CardStoreTest {
         assertThat(store.dumps(card.id).map { it.name to it.size }).containsExactly("my_dump.bin" to 1L, "my_dump-2.bin" to 2L)
         store.deleteDump(card.id, first.name)
         assertThat(store.dumps(card.id).map { it.name }).containsExactly("my_dump-2.bin")
+    }
+
+    @Test
+    fun keysAddUpAndANewerOneWins() {
+        val card = Card.of(classic, now).also(store::save)
+        val key = FoundKey(1, KeyType.B, "B0B1B2B3B4B5")
+        assertThat(store.addKeys(card.id, listOf(key))).isTrue()
+        assertThat(store.addKeys(card.id, listOf(key))).isFalse()
+        assertThat(store.addKeys(card.id, listOf(FoundKey(1, KeyType.A, "A0A1A2A3A4A5"), key.copy(key = "000000000001")))).isTrue()
+        assertThat(store.addKeys(card.id, listOf(key), replace = false)).isFalse()
+        store.addKeys(card.id, listOf(FoundKey(0, KeyType.A, "FFFFFFFFFFFF")))
+        assertThat(CardStore(root).keys(card.id))
+            .containsExactly(SectorKeys(0, "FFFFFFFFFFFF", null), SectorKeys(1, "A0A1A2A3A4A5", "000000000001")).inOrder()
+        assertThat(root.resolve(card.id).resolve("keys.txt").readText()).isEqualTo("0 A FFFFFFFFFFFF\n1 A A0A1A2A3A4A5\n1 B 000000000001\n")
+        store.deleteKeys(card.id)
+        assertThat(store.keys(card.id)).isEmpty()
+    }
+
+    @Test
+    fun lateKeysDoNotBringADeletedCardBack() {
+        val card = Card.of(classic, now).also(store::save)
+        store.delete(card.id)
+        assertThat(store.addKeys(card.id, listOf(FoundKey(0, KeyType.A, "FFFFFFFFFFFF")))).isFalse()
+        assertThat(root.list()).isEmpty()
     }
 
     @Test

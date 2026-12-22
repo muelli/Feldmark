@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf mf sim --1k -u 9A3B5C7D -i -x -e. Card: simulated reader.
+[=] MIFARE 1K | 4 bytes UID  9A 3B 5C 7D
+[=] Options [ numreads: 0, flags: 1105 (0x0451) ]
+[=] Press pm3 button or a key to abort simulation
+[=] Reader is trying authenticate with: Key A, sector 01: [5ec2e7000001]
+[=] Setting Emulator Memory Block 07: [5E C2 E7 00 00 01 FF 07 80 00 00 00 00 00 00 00 ]
+[=] Reader is trying authenticate with: Key B, sector 02: [5ec2e7000002]
+[=] Setting Emulator Memory Block 11: [00 00 00 00 00 00 FF 07 80 00 5E C2 E7 00 00 02 ]
+[=] Key pressed, please wait a few seconds for the pm3 to stop...

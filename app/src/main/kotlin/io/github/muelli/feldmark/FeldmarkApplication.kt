@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import io.github.muelli.feldmark.engine.EngineConnection
+import io.github.muelli.feldmark.engine.EngineService.Companion.clientHome
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.log.LogLevel
 import io.github.muelli.feldmark.log.LogSink
@@ -16,6 +17,9 @@ import io.github.muelli.feldmark.store.CardStore
 import io.github.muelli.feldmark.store.DictionaryStore
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Runs once in each process: the UI, and `:engine`. */
 class FeldmarkApplication : Application() {
@@ -23,6 +27,13 @@ class FeldmarkApplication : Application() {
     val engine by lazy { EngineConnection(this) }
     val cards by lazy { CardStore(File(filesDir, "cards")) }
     val dictionaries by lazy { DictionaryStore(File(filesDir, "dictionaries")) }
+
+    /** For all files of the library: one thread at a time, so that changes reach the disk in their order. */
+    val io = Dispatchers.IO.limitedParallelism(1)
+    val work by lazy {
+        val keys = { ClientDictionaries(this).read("mfc_default_keys.dic").decodeToString() }
+        CardWork(engine.session, cards, dictionaries, clientHome, keys, CoroutineScope(SupervisorJob()), io)
+    }
 
     override fun onCreate() {
         super.onCreate()

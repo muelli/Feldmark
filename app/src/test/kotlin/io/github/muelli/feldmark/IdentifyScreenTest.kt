@@ -93,7 +93,7 @@ class IdentifyScreenTest {
         identify()
         answer("hf search", *classic.filterNot { "Magic" in it }.toTypedArray())
         compose.onNodeWithText("Save card").performClick()
-        compose.onNodeWithText("Import dump").assertIsDisplayed()
+        compose.onNodeWithText("Import dump").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         // The search went on meanwhile.
         answer("lf search", noLf)

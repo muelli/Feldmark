@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 14a reader. Card: simulated, mifare-classic-keys.
+[+]  UID: 9A 3B 5C 7D
+[+] ATQA: 00 04
+[+]  SAK: 08 [2]
