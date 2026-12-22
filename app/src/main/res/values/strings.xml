@@ -23,6 +23,9 @@
     <string name="connection_lost">Connection lost</string>
     <string name="disconnect">Disconnect</string>
     <string name="identify">Identify</string>
+    <string name="shortcut_reader">Reader attack</string>
+    <string name="shortcut_card">Newest card</string>
+    <string name="wallpaper_colours">Colours of the wallpaper</string>
     <string name="tab_scan">Scan</string>
     <string name="tab_sniff">Sniff</string>
     <string name="tab_library">Library</string>
@@ -79,7 +82,7 @@
     <string name="work_stopped">Stopped. Keys found so far are saved.</string>
     <string name="work_no_card">No card found. Put it flat on the antenna.</string>
     <string name="work_other_card">This is a different card. Scan it to save it as its own card.</string>
-    <string name="work_ended">Ended without a dump. The output is under Commands.</string>
+    <string name="work_ended">Ended without a dump. The terminal has the output.</string>
     <string name="work_failed">That did not work. The log has the details.</string>
     <string name="work_reader_key">The key of the reader\'s site is saved.</string>
     <string name="work_reader_no_key">The reader did not give away a key. It may not use site keys, or it was too far away.</string>
@@ -87,8 +90,8 @@
     <string name="work_only_stopped">Stopped</string>
     <string name="work_no_chip">No T5577 answered. Put it flat on the antenna. It may also have a password.</string>
     <string name="work_locked_pages">Card read in part. The card wants a password for the other pages.</string>
-    <string name="work_no_key">None of the known keys opens this card. You can import more under Dictionaries.</string>
-    <string name="work_no_password_found">None of the known passwords opens this chip. You can import more under Dictionaries.</string>
+    <string name="work_no_key">None of the known keys opens this card. You can import more in the library.</string>
+    <string name="work_no_password_found">None of the known passwords opens this chip. You can import more in the library.</string>
     <string name="work_no_password">This chip answers without a password. You can read it.</string>
     <string name="work_no_dump">No dump of this card can be used here.</string>
     <string name="work_unclear">The chip could not be read reliably, so no dump was saved. Move it a little and try again.</string>

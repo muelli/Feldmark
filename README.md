@@ -43,7 +43,8 @@ Releases go to the project's own F-Droid repository first, and later to f-droid.
 - [`codeql.yml`](.github/workflows/codeql.yml): code scanning.
 - [`refresh-verification-metadata.yml`](.github/workflows/refresh-verification-metadata.yml): regenerates `gradle/verification-metadata.xml` by hand; [`dependabot-verification-metadata.yml`](.github/workflows/dependabot-verification-metadata.yml) does it on Dependabot pull requests.
 - By hand only: [`bootstrap-signing.yml`](.github/workflows/bootstrap-signing.yml), [`cut-release.yml`](.github/workflows/cut-release.yml), [`publish-fdroid.yml`](.github/workflows/publish-fdroid.yml), [`transparency-monitor.yml`](.github/workflows/transparency-monitor.yml).
-- Stubs: [`upstream-rrg.yml`](.github/workflows/upstream-rrg.yml), [`screenshots.yml`](.github/workflows/screenshots.yml).
+- Store screenshots, by hand on a branch: [`screenshots.yml`](.github/workflows/screenshots.yml).
+- Stub: [`upstream-rrg.yml`](.github/workflows/upstream-rrg.yml).
 
 ## Documentation
 

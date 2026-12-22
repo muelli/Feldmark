@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- The actions are those of Shortcut.kt. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_identify"
+        android:shortcutId="identify"
+        android:shortcutShortLabel="@string/identify">
+        <intent
+            android:action="io.github.muelli.feldmark.action.IDENTIFY"
+            android:targetClass="io.github.muelli.feldmark.MainActivity"
+            android:targetPackage="io.github.muelli.feldmark" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_reader"
+        android:shortcutId="reader"
+        android:shortcutShortLabel="@string/shortcut_reader">
+        <intent
+            android:action="io.github.muelli.feldmark.action.READER"
+            android:targetClass="io.github.muelli.feldmark.MainActivity"
+            android:targetPackage="io.github.muelli.feldmark" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_card"
+        android:shortcutId="card"
+        android:shortcutShortLabel="@string/shortcut_card">
+        <intent
+            android:action="io.github.muelli.feldmark.action.NEWEST_CARD"
+            android:targetClass="io.github.muelli.feldmark.MainActivity"
+            android:targetPackage="io.github.muelli.feldmark" />
+    </shortcut>
+</shortcuts>

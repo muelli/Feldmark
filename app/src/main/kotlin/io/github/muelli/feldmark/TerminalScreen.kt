@@ -129,17 +129,13 @@ private fun CommandLine(viewModel: TerminalViewModel, state: TerminalState, enab
         trailingIcon = {
             Row {
                 if (state.line.isNotBlank()) {
-                    IconButton(viewModel::toggleSnippet, enabled = enabled) {
-                        if (state.isSnippet) {
-                            Icon(painterResource(R.drawable.ic_symbol_bookmark_remove), stringResource(R.string.snippet_remove))
-                        } else {
-                            Icon(painterResource(R.drawable.ic_symbol_bookmark_add), stringResource(R.string.snippet_add))
-                        }
+                    if (state.isSnippet) {
+                        SymbolButton(R.drawable.ic_symbol_bookmark_remove, R.string.snippet_remove, viewModel::toggleSnippet, enabled)
+                    } else {
+                        SymbolButton(R.drawable.ic_symbol_bookmark_add, R.string.snippet_add, viewModel::toggleSnippet, enabled)
                     }
                 }
-                IconButton({ viewModel.browse(!state.browsing) }, enabled = enabled) {
-                    Icon(painterResource(R.drawable.ic_symbol_history), stringResource(R.string.history))
-                }
+                SymbolButton(R.drawable.ic_symbol_history, R.string.history, { viewModel.browse(!state.browsing) }, enabled)
             }
         },
         singleLine = true,
