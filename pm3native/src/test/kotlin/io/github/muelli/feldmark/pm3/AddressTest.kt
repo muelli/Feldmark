@@ -16,6 +16,12 @@ class AddressTest {
     }
 
     @Test
+    fun theAppsOwnFormsAreNoNetworkAddresses() {
+        assertThat(Pm3Client.isAddress("usb:")).isFalse()
+        assertThat(Pm3Client.isAddress("ble:58:2A:BD:34:F1:82")).isFalse()
+    }
+
+    @Test
     fun onlyRandomNamesAreSocketNames() {
         val client = Pm3Client(File("unused")) { error("not started") }
         for (name in listOf("", "a b", "0".repeat(31), "0".repeat(32) + ";hw reset")) {
