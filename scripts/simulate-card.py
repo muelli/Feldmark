@@ -25,6 +25,8 @@ import struct
 PING, CAPABILITIES, GET_DEBUG, SET_DEBUG = 0x0109, 0x0112, 0x0120, 0x0114
 LF_READ, LF_CONFIG, DOWNLOAD, DOWNLOADED, T55XX_READ = 0x0205, 0x0228, 0x0207, 0x0208, 0x0214
 SET_FPGA = 0x013F
+PRINT, VERSION, STATUS, RESET = 0x0100, 0x0107, 0x0108, 0x0004
+AUTO_OFF, WIFI, NAME, WIFI_SLEEP, BLUETOOTH = 0x017B, 0x017C, 0x017F, 0x0182, 0x0183
 SNIFF_14A, SNIFF_15, SNIFF_ICLASS, SNIFF_LF = 0x0383, 0x0312, 0x0392, 0x0360
 READER_14A, COMMAND_15, READER_ICLASS, DROP_FIELD = 0x0385, 0x0313, 0x0394, 0x0430
 MAGIC, STATIC_NONCE = 0x0607, 0x0731
@@ -504,9 +506,49 @@ def capture(path):
         return bytes(min(max(int(line) + 128, 0), 255) for line in file)
 
 
+class Module:
+    """The battery and wireless module of the PM5 and its settings, for the "pm5 bwm" commands."""
+
+    def __init__(self):
+        self.name, self.passkey, self.pairing, self.paired, self.idle, self.wifi = b"Proxmark5", b"123456", 0, 2, 0, 0xFF
+        self.network = b""
+
+    def answer(self, command, data):
+        if command == STATUS:
+            lines = ("Battery", "  Charge.............. 80 %  3.98 V  23.5 C  charging 210 mA", "BWM",
+                     "  Firmware............ V5 on ESP32-C2, link 1.5 Mbps, BLE advertising")
+            return [(PRINT, SUCCESS, b"\x03\x00" + line.encode()) for line in lines] + [(command, SUCCESS, b"")]
+        if command == VERSION:
+            text = b" [ ARM ]\n  Bootrom.... Iceman/simulated/000000000\n  OS......... Iceman/simulated/000000000\n\x00"
+            return [(command, SUCCESS, struct.pack("<III", 0, 0, len(text)) + text)]
+        if command == AUTO_OFF:
+            _, enabled, idle, unplug = struct.unpack("<BBIB", data) if len(data) == 7 else (1, 0xFF, 0xFFFFFFFF, 0xFF)
+            self.idle = self.idle if idle == 0xFFFFFFFF else idle
+            return [(command, SUCCESS, struct.pack("<BII6B", 1, self.idle, 5, 0, 1, 1, 1, 1, 0))]
+        if command == WIFI:
+            if data[0] in (0, 3):
+                self.network, self.wifi = data[3:], 2
+                return [(command, SUCCESS, bytes([192, 168, 43, 17]))]
+            self.wifi = 0xFF if data[0] == 1 else self.wifi
+            return [(command, SUCCESS, bytes([self.wifi, 192, 168, 43, 17, 0]) if data[0] == 2 else b"")]
+        if command == WIFI_SLEEP:
+            return [(command, SUCCESS, bytes([1, self.wifi]))]
+        if command == NAME:
+            self.name = data[1:] or self.name
+            return [(command, SUCCESS, self.name)]
+        if command == BLUETOOTH:
+            self.pairing = data[1] if data[0] == 2 else self.pairing
+            self.passkey = data[1:7] if data[0] == 3 else self.passkey
+            self.paired = 0 if data[0] == 4 else self.paired
+            paired = b"".join(bytes([0x5A, 0, 0, 0, 0, i, 1]) for i in range(self.paired)).ljust(56, b"\x00")
+            return [(command, SUCCESS, bytes([1, 1, self.pairing]) + self.passkey + bytes([11, 11])
+                     + bytes.fromhex("582ABD34F182") + self.name.ljust(16, b"\x00") + bytes([self.paired]) + paired)]
+        return [] if command == RESET else None
+
+
 class Proxmark:
-    def __init__(self, card, field, page1=None, reader=None, chip=None, trace=b""):
-        self.trace = trace
+    def __init__(self, card, field, page1=None, reader=None, chip=None, trace=b"", module=None):
+        self.trace, self.module = trace, module
         self.card, self.page1, self.reader, self.chip = card, page1, reader, chip
         self.quiet = field
         self.samples = self.field
@@ -520,6 +562,9 @@ class Proxmark:
         """A list of (command, status, data), or raw samples."""
         if command == PING:
             return [(command, SUCCESS, data)]
+        settings = self.module.answer(command, data) if self.module else None
+        if settings is not None:
+            return settings
         if command == CAPABILITIES:
             bits = sum(1 << i for i, name in enumerate(FEATURES) if name in PRESENT)
             return [(command, SUCCESS, struct.pack("<BIIIHHB", 13, 115200, BUFFER, bits, 4096, 4096, 2))]
@@ -613,6 +658,7 @@ def main():
     parser.add_argument("--reader", action="store_true", help="with mifare-classic-keys: a reader that knows two of its keys")
     parser.add_argument("--low", help="em410x, t5577, t5577-password, or a .pm3 file")
     parser.add_argument("--trace", type=pathlib.Path, help="a .trace file: what the Proxmark has sniffed")
+    parser.add_argument("--module", action="store_true", help="with a battery and wireless module that has settings")
     parser.add_argument("--page1", help="a .pm3 file that a T5577 answers with when its page 1 is read")
     parser.add_argument("--port", type=int, default=18889)
     parser.add_argument("--ready", action="store_true", help="print a line once the client can connect")
@@ -626,7 +672,7 @@ def main():
         field = capture(args.low) if args.low else noise()
     proxmark = Proxmark(CARDS[args.card], field, args.page1 and capture(args.page1),
                          Reader(CARDS[args.card]) if args.reader else None, chip,
-                         args.trace.read_bytes() if args.trace else b"")
+                         args.trace.read_bytes() if args.trace else b"", Module() if args.module else None)
     with socket.create_server(("127.0.0.1", args.port)) as server:
         if args.ready:
             print("ready", flush=True)

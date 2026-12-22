@@ -53,6 +53,16 @@ OTHERS = {
     "lf-t55xx-detect": (["none", "--low", "t5577"], "lf t55xx detect"),
     "lf-t55xx-detect-locked": (["none", "--low", "t5577-password"], "lf t55xx detect"),
     "lf-t55xx-chk": (["none", "--low", "t5577-password"], "lf t55xx chk -f client/dictionaries/t55xx_default_pwds.dic"),
+    "hw-status-module": (["none", "--module"], "hw status"),
+    "hw-version": (["none", "--module"], "hw version"),
+    "pm5-bwm-ble-status": (["none", "--module"], "pm5 bwm ble status"),
+    "pm5-bwm-ble-pairing": (["none", "--module"], "pm5 bwm ble pairing --on -k 482913"),
+    "pm5-bwm-wifi-status": (["none", "--module"], "pm5 bwm wifi status"),
+    "pm5-bwm-wifi-on": (["none", "--module"], 'pm5 bwm wifi on --ssid "My phone" --pwd "a secret of mine"'),
+    "pm5-bwm-idle": (["none", "--module"], "pm5 bwm idle"),
+    "pm5-bwm-idle-set": (["none", "--module"], "pm5 bwm idle -t 300"),
+    "pm5-bwm-name-set": (["none", "--module"], 'pm5 bwm name --set "Field 1"'),
+    "pm5-bwm-ble-status-none": (["none"], "pm5 bwm ble status"),
     "lf-search-t5577-blank": (["none", "--low", "t5577"], "lf search"),
 }
 # Real sniffs from the client's repository: the file, and the command that shows it.

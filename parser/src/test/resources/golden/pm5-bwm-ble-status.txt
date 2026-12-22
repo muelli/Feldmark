@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: pm5 bwm ble status. Card: simulated, --module.
+[=] --- BWM BLE ---------------------------
+[=] BLE................. on, advertising, no client
+[=] Name................ Proxmark5
+[=] Address............. 58:2A:BD:34:F1:82
+[=] Pairing............. not required, anyone in range can connect
+[=] Bonded devices...... 2
+[=]   [0] 5A:00:00:00:00:00 (random)
+[=]   [1] 5A:00:00:00:00:01 (random)
+[=] TX power............ advertising 9 dBm, connection 9 dBm
+[?] Hint: To require pairing, use `pm5 bwm ble pairing --on`

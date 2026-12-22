@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: pm5 bwm name --set "Field 1". Card: simulated, --module.
+[+] BLE name............ Field 1 ( stored )
+[=] Resetting the PM5 to apply the new name and re-sync the BWM link...
+[=] PM5 has been reset - reconnect after a few seconds.

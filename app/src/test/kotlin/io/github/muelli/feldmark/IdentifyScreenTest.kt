@@ -44,7 +44,7 @@ class IdentifyScreenTest {
         val preferences = RuntimeEnvironment.getApplication().getSharedPreferences("test", Context.MODE_PRIVATE)
         val connect = ConnectViewModel(host.session, preferences, { null }) { true }
         val identify = IdentifyViewModel(host.session, testJournal())
-        compose.setContent { MaterialTheme { StartScreen(connect, identify, testLibrary(), testSniff(host.session), testTerminal(host.session), onOpenLog = {}) } }
+        compose.setContent { MaterialTheme { StartScreen(connect, identify, testLibrary(), testSniff(host.session), testTerminal(host.session), testDevice(host.session), onOpenLog = {}) } }
     }
 
     private fun answer(command: String, vararg lines: String) {

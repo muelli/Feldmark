@@ -51,7 +51,7 @@ class TerminalTest {
             MaterialTheme {
                 StartScreen(
                     connect, IdentifyViewModel(host.session, testJournal()), testLibrary(session = host.session),
-                    testSniff(host.session), terminal, onOpenLog = {},
+                    testSniff(host.session), terminal, testDevice(host.session), onOpenLog = {},
                 )
             }
         }

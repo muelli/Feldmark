@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hw status. Card: simulated, --module.
+[#] Battery
+[#]   Charge.............. 80 %  3.98 V  23.5 C  charging 210 mA
+[#] BWM
+[#]   Firmware............ V5 on ESP32-C2, link 1.5 Mbps, BLE advertising
