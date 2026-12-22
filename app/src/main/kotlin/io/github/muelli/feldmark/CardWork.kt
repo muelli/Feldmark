@@ -5,14 +5,11 @@ package io.github.muelli.feldmark
 import io.github.muelli.feldmark.engine.CommandResult
 import io.github.muelli.feldmark.engine.EngineSession
 import io.github.muelli.feldmark.log.Log
-import io.github.muelli.feldmark.parser.AttackStep
 import io.github.muelli.feldmark.parser.CardWriter
 import io.github.muelli.feldmark.parser.ClassicSize
 import io.github.muelli.feldmark.parser.ClientOutput
 import io.github.muelli.feldmark.parser.Family
-import io.github.muelli.feldmark.parser.KeyType
 import io.github.muelli.feldmark.parser.MifareClassic
-import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.parser.WriteMethod
 import io.github.muelli.feldmark.store.Card
 import io.github.muelli.feldmark.store.CardStore
@@ -21,119 +18,88 @@ import io.github.muelli.feldmark.store.DictionaryStore
 import io.github.muelli.feldmark.store.MifareClassicDump
 import java.io.File
 import java.util.Locale
-import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-
-enum class WorkKind { FIND_KEYS, DUMP, READER, WRITE, EMULATE }
 
 /**
- * [ENDED]: the command ended without a dump. The others from [CONFIRM] on are for writing. [CONFIRM]: the card can
- * be written, if the user wants to.
- */
-enum class WorkStatus {
-    CHECKING, RUNNING, DONE, STOPPED, NO_CARD, OTHER_CARD, ENDED, FAILED, CONFIRM, NOT_WRITABLE, TOO_SMALL, PARTLY, UID_STAYED
-}
-
-/** The card on the antenna that shall be overwritten. */
-data class WriteTarget(val tag: Tag, val method: WriteMethod)
-
-data class WorkState(
-    val cardId: String,
-    val kind: WorkKind,
-    val status: WorkStatus = WorkStatus.CHECKING,
-    val step: AttackStep? = null,
-    val target: Pair<Int, KeyType>? = null,
-    val overwrite: WriteTarget? = null,
-    /** The numbers of the blocks that are on the card. */
-    val written: Set<Int> = emptySet(),
-    val blocks: Int = 0,
-) {
-    val running get() = status == WorkStatus.CHECKING || status == WorkStatus.RUNNING
-}
-
-/**
- * Long work on a saved MIFARE Classic card. It belongs to the app and not to a screen, so it goes on when the
- * user leaves. Each key is saved as soon as the client names it.
+ * Long work on a saved card. This class works with a MIFARE Classic, and [families] with the others.
+ * It belongs to the app and not to a screen, so it goes on when the user leaves. Each key is saved as soon as
+ * the client names it.
  *
- * [home] is the client's folder. [clientKeys] is the text of its key dictionary. [io] must run one thing at a
- * time, in order.
+ * [home] is the client's folder. [clientKeys] gives the text of its dictionary of that name. [io] must run one
+ * thing at a time, in order.
  */
 class CardWork(
     private val session: EngineSession,
     private val cards: CardStore,
     private val dictionaries: DictionaryStore,
     private val home: File,
-    private val clientKeys: () -> String,
-    private val scope: CoroutineScope,
-    private val io: CoroutineDispatcher,
+    private val clientKeys: (String) -> String,
+    scope: CoroutineScope,
+    io: CoroutineDispatcher,
 ) {
-    private val _state = MutableStateFlow<WorkState?>(null)
+    private val runner = WorkRunner(session, home, scope, io)
+    private val _state = runner.state
+    private val files = CardFiles(cards, home)
+    private val families = mapOf(
+        Family.T55XX to T55xxWork(runner, cards, files, ::allKeys),
+        Family.ICLASS to IclassWork(runner, cards, files, ::allKeys),
+        Family.ISO15693 to Iso15693Work(runner, cards, files),
+        Family.ULTRALIGHT to UltralightWork(runner, cards, files),
+    )
+    private val badges = BadgeWork(runner)
 
     /** The current work, or the latest. */
     val state: StateFlow<WorkState?> = _state.asStateFlow()
 
-    private val _changed = MutableSharedFlow<String>(extraBufferCapacity = 64)
-
     /** The id of a card with new keys or dumps. */
-    val changed: SharedFlow<String> = _changed.asSharedFlow()
+    val changed: SharedFlow<String> = runner.changed.asSharedFlow()
 
-    private var job: Job? = null
+    private fun family(card: Card): FamilyWork = families[card.family] ?: badges
 
-    fun start(card: Card, kind: WorkKind) = start(WorkState(card.id, kind)) {
-        when (kind) {
-            WorkKind.FIND_KEYS -> findKeys(card)
-            WorkKind.DUMP -> dump(card)
-            WorkKind.READER -> imitate(card)
-            WorkKind.WRITE, WorkKind.EMULATE -> error("needs an image")
+    fun start(card: Card, kind: WorkKind) = runner.start(WorkState(card.id, kind, family = card.family)) {
+        when {
+            card.family != Family.MIFARE_CLASSIC -> family(card).work(card, kind)
+            kind == WorkKind.FIND_KEYS -> findKeys(card)
+            kind == WorkKind.DUMP -> dump(card)
+            kind == WorkKind.READER -> imitate(card)
+            else -> error("needs an image")
         }
     }
 
+    /** Goes on with work of [start] after the user agreed to [target]. */
+    fun confirm(card: Card, kind: WorkKind, target: WriteTarget) =
+        runner.start(WorkState(card.id, kind, family = card.family, overwrite = target)) { family(card).confirmed(card, kind, target) }
+
     /** Looks at the card on the antenna. If it can take [image], the user has to confirm, and [write] follows. */
-    fun prepareWrite(card: Card, image: ClassicImage) = start(WorkState(card.id, WorkKind.WRITE)) { findTarget(image) }
+    fun prepareWrite(card: Card, image: ClassicImage) = runner.start(WorkState(card.id, WorkKind.WRITE)) { findTarget(image) }
 
     fun write(card: Card, image: ClassicImage, target: WriteTarget) =
-        start(WorkState(card.id, WorkKind.WRITE, overwrite = target)) { overwrite(image, target) }
+        runner.start(WorkState(card.id, WorkKind.WRITE, overwrite = target)) { overwrite(image, target) }
 
-    fun emulate(card: Card, image: ClassicImage) = start(WorkState(card.id, WorkKind.EMULATE)) { emulate(image) }
+    fun emulate(card: Card, image: ClassicImage) = runner.start(WorkState(card.id, WorkKind.EMULATE)) { emulate(image) }
 
-    /** The user does not want to overwrite the card. */
+    /** The user does not want to go on. */
     fun cancelWrite() = _state.update { if (it?.status == WorkStatus.CONFIRM) null else it }
 
-    private fun start(state: WorkState, what: suspend () -> WorkStatus) {
-        if (job?.isActive == true) return
-        _state.value = state
-        val kind = state.kind
-        job = scope.launch(io) {
-            Log.info(TAG) { "$kind starts" }
-            val status = try {
-                what()
-            } catch (e: Exception) {
-                // Files can fail in many ways, and nobody else would catch it.
-                Log.error(TAG, e) { "$kind failed" }
-                WorkStatus.FAILED
-            }
-            _state.update { it?.copy(status = status) }
-            Log.info(TAG) { "$kind: $status" }
-        }
+    /** The keys in the user's dictionaries and in the [shipped] one of the client, [bytes] long. The user's come first. */
+    private fun allKeys(shipped: String, bytes: Int): List<String> {
+        val key = Regex("^[0-9A-Fa-f]{${2 * bytes}}(?![0-9A-Za-z])", RegexOption.MULTILINE)
+        val own = dictionaries.list().map { dictionaries.read(it.name).decodeToString() }
+        return (own + clientKeys(shipped)).flatMap { text -> key.findAll(text).map { it.value.uppercase() } }.distinct()
     }
 
     private suspend fun findKeys(card: Card): WorkStatus {
         checkCard(card)?.let { return it }
         // The keys of the card come first, so that a second run is quick.
         val known = cards.keys(card.id).flatMap { listOfNotNull(it.a, it.b) }
-        val own = dictionaries.list().map { dictionaries.read(it.name).decodeToString() }
-        val keys = known + (own + clientKeys()).flatMap { text -> KEY.findAll(text).map { it.value.uppercase() } }
-        return withFile("feldmark.dic", keys.distinct().joinToString("\n", postfix = "\n").encodeToByteArray()) {
+        val keys = known + allKeys("mfc_default_keys.dic", 6)
+        return runner.withFile("feldmark.dic", keyList(keys)) {
             read(card, "hf mf autopwn -v -f $it")
         }
     }
@@ -141,7 +107,7 @@ class CardWork(
     private suspend fun dump(card: Card): WorkStatus {
         checkCard(card)?.let { return it }
         val size = ClassicSize.of(card.type)
-        return withFile("feldmark-key.bin", MifareClassicDump.keyFile(cards.keys(card.id), size)) {
+        return runner.withFile("feldmark-key.bin", MifareClassicDump.keyFile(cards.keys(card.id), size)) {
             read(card, "hf mf dump ${size.option} -k $it")
         }
     }
@@ -159,7 +125,7 @@ class CardWork(
 
     /** Fills the memory that the Proxmark imitates a card with. Null if that worked. */
     private suspend fun load(image: ByteArray, size: ClassicSize): WorkStatus? {
-        val loaded = withFile("feldmark-image.bin", image) { session.run("hf mf eload ${size.option} -f $it") }
+        val loaded = runner.withFile("feldmark-image.bin", image) { runner.quietly("hf mf eload ${size.option} -f $it") }
         return when {
             loaded == null || loaded.code != 0 -> WorkStatus.FAILED
             loaded.stopped -> WorkStatus.STOPPED
@@ -169,14 +135,14 @@ class CardWork(
 
     private suspend fun emulate(image: ClassicImage): WorkStatus {
         load(image.complete(), image.size)?.let { return it }
-        val result = run("hf mf sim ${image.size.option} -u ${hex(image.uid)} -i") {} ?: return WorkStatus.FAILED
+        val result = runner.run("hf mf sim ${image.size.option} -u ${hex(image.uid)} -i") {} ?: return WorkStatus.FAILED
         // Without a reader attack, the client does not tell the Proxmark to end. Any command does.
-        session.run("hw ping")
+        runner.quietly("hw ping")
         return if (result.stopped) WorkStatus.DONE else WorkStatus.FAILED
     }
 
     private suspend fun findTarget(image: ClassicImage): WorkStatus {
-        val result = session.run("hf search") ?: return WorkStatus.FAILED
+        val result = runner.quietly("hf search") ?: return WorkStatus.FAILED
         if (result.stopped) return WorkStatus.STOPPED
         val tag = ClientOutput.hfSearch(result.lines).tags.firstOrNull() ?: return WorkStatus.NO_CARD
         if (tag.family != Family.MIFARE_CLASSIC) return WorkStatus.NOT_WRITABLE
@@ -184,8 +150,7 @@ class CardWork(
         // The client recognises some magic cards only with the default key. The card itself, or a copy, stays writable.
         val method = WriteMethod.of(tag.magic) ?: WriteMethod.ORDINARY.takeIf { tag.id == image.uid } ?: return WorkStatus.NOT_WRITABLE
         Log.info(TAG) { "the card can be written: $method" }
-        _state.update { it?.copy(overwrite = WriteTarget(tag, method)) }
-        return WorkStatus.CONFIRM
+        return runner.confirm(WriteTarget(tag, method))
     }
 
     private suspend fun overwrite(image: ClassicImage, target: WriteTarget): WorkStatus {
@@ -198,16 +163,16 @@ class CardWork(
         _state.update { it?.copy(blocks = needed.size) }
         val content = image.complete()
         val option = image.size.option
-        val result = withFile("feldmark-image.bin", content) { path ->
+        val result = runner.withFile("feldmark-image.bin", content) { path ->
             when (target.method) {
                 WriteMethod.GEN_1A -> loadAll("hf mf cload $option -f $path", needed)
                 WriteMethod.GDM -> loadAll("hf mf cload $option --gdm -f $path", needed)
                 WriteMethod.GTU -> loadAll("hf mf gload $option -f $path", needed)
                 WriteMethod.GEN_3 -> {
-                    val first = run("hf mf gen3blk -d ${image.block(0)}") {}
+                    val first = runner.run("hf mf gen3blk -d ${image.block(0)}") {}
                     if (first == null || first.code != 0 || first.stopped) first else restore(target, image.size, path, needed)
                 }
-                WriteMethod.GEN_2, WriteMethod.WRITE_ONCE, WriteMethod.ORDINARY -> restore(target, image.size, path, needed)
+                WriteMethod.GEN_2, WriteMethod.WRITE_ONCE, WriteMethod.ORDINARY, null -> restore(target, image.size, path, needed)
             }
         }
         val written = _state.value?.written.orEmpty()
@@ -225,7 +190,7 @@ class CardWork(
         }
     }
 
-    private suspend fun loadAll(command: String, needed: Set<Int>): CommandResult? = run(command) {}?.also { result ->
+    private suspend fun loadAll(command: String, needed: Set<Int>): CommandResult? = runner.run(command) {}?.also { result ->
         if (CardWriter.loaded(result.lines) >= needed.size) _state.update { it?.copy(written = needed) }
     }
 
@@ -233,8 +198,8 @@ class CardWork(
     private suspend fun restore(target: WriteTarget, size: ClassicSize, image: String, needed: Set<Int>): CommandResult? {
         val keys = Card.idOf(target.tag)?.let(cards::keys).orEmpty()
         val written = mutableSetOf<Int>()
-        val result = withFile("feldmark-key.bin", MifareClassicDump.keyFile(keys, size)) { path ->
-            run("hf mf restore ${size.option} --ka -k $path -f $image") { line ->
+        val result = runner.withFile("feldmark-key.bin", MifareClassicDump.keyFile(keys, size)) { path ->
+            runner.run("hf mf restore ${size.option} --ka -k $path -f $image") { line ->
                 CardWriter.written(line)?.takeIf { it in needed }?.let { block ->
                     written += block
                     _state.update { it?.copy(written = written.toSet()) }
@@ -248,14 +213,14 @@ class CardWork(
     private fun saveNewKeys(target: WriteTarget, content: ByteArray, written: Set<Int>) {
         val id = Card.idOf(target.tag) ?: return
         val keys = MifareClassicDump.foundKeys(content).filter { ClassicImage.firstBlock(it.sector + 1) - 1 in written }
-        if (cards.addKeys(id, keys)) _changed.tryEmit(id)
+        if (cards.addKeys(id, keys)) runner.changed.tryEmit(id)
     }
 
     /** Null if [card] is the one on the antenna. The keys of another card must not end up in its folder. */
     private suspend fun checkCard(card: Card): WorkStatus? = checkUid(card.uid)
 
     private suspend fun checkUid(expected: String?): WorkStatus? {
-        val result = session.run("hf 14a reader") ?: return WorkStatus.FAILED
+        val result = runner.quietly("hf 14a reader") ?: return WorkStatus.FAILED
         val uid = MifareClassic.uid(result.lines)
         return when {
             result.stopped -> WorkStatus.STOPPED
@@ -267,7 +232,8 @@ class CardWork(
 
     private suspend fun read(card: Card, command: String): WorkStatus {
         val result = attack(card, command)
-        val dumped = takeFiles(card)
+        val dumped = files.take(card)
+        runner.changed.tryEmit(card.id)
         return when {
             result == null -> WorkStatus.FAILED
             result.stopped -> WorkStatus.STOPPED
@@ -276,14 +242,7 @@ class CardWork(
         }
     }
 
-    private suspend fun attack(card: Card, command: String) = run(command) { follow(card, it) }
-
-    /** When it returns, [onLine] has seen all lines. */
-    private suspend fun run(command: String, onLine: (String) -> Unit): CommandResult? {
-        _state.update { it?.copy(status = WorkStatus.RUNNING) }
-        val jobs = ConcurrentLinkedQueue<Job>()
-        return session.run(command) { line -> jobs += scope.launch(io) { onLine(line) } }.also { jobs.forEach { it.join() } }
-    }
+    private suspend fun attack(card: Card, command: String) = runner.run(command) { follow(card, it) }
 
     private fun follow(card: Card, line: String) {
         val step = MifareClassic.step(line)
@@ -291,7 +250,7 @@ class CardWork(
         // A new step first has no target.
         if (step != null || target != null) _state.update { it?.copy(step = step ?: it.step, target = target) }
         val keys = MifareClassic.keys(line)
-        if (keys.isNotEmpty() && cards.addKeys(card.id, keys)) _changed.tryEmit(card.id)
+        if (keys.isNotEmpty() && cards.addKeys(card.id, keys)) runner.changed.tryEmit(card.id)
     }
 
     /**
@@ -300,47 +259,57 @@ class CardWork(
      * see whether there is a dump.
      */
     fun collect(card: Card) {
-        if (!session.state.value.running && _state.value?.running != true) takeFiles(card)
-    }
-
-    /** Moves the client's files about [card] into its folder. True if there was a dump. */
-    private fun takeFiles(card: Card): Boolean {
-        if (card.uid == null) return false
-        val name = Regex("hf-mfp?-${hex(card)}-(key|dump)(-\\d{3})?\\.(bin|json)")
-        val files = home.listFiles().orEmpty().filter { name.matches(it.name) }.sortedBy { it.lastModified() }
-        if (files.isEmpty()) return false
-        val binary = files.filter { it.extension == "bin" }
-        val (keys, dumps) = binary.partition { "-key" in it.name }
-        // The output says more than the key file, so keys from there stay.
-        // After those of the size, the client may add a hidden one that has another number on the card.
-        val sectors = ClassicSize.of(card.type).sectors
-        for (file in keys) {
-            cards.addKeys(card.id, MifareClassicDump.fromKeyFile(file.readBytes()).filter { it.sector < sectors }, replace = false)
-        }
-        dumps.forEach { cards.addDump(card.id, it.name, it.readBytes()) }
-        // The .json files hold the same as the .bin files.
-        files.forEach { it.delete() }
-        _changed.tryEmit(card.id)
-        return dumps.isNotEmpty()
-    }
-
-    /** The files hold keys, so they go as soon as the client has read them. */
-    private suspend fun <T> withFile(name: String, content: ByteArray, use: suspend (path: String) -> T): T {
-        home.mkdirs()
-        val file = home.resolve(name)
-        try {
-            file.writeBytes(content)
-            return use(file.path)
-        } finally {
-            file.delete()
-        }
+        if (!session.state.value.running && _state.value?.running != true) files.take(card)
     }
 
     private fun hex(card: Card) = hex(card.uid.orEmpty())
-    private fun hex(uid: String) = uid.replace(" ", "").uppercase(Locale.ROOT)
 
     private companion object {
         const val TAG = "CardWork"
-        val KEY = Regex("^[0-9A-Fa-f]{12}(?![0-9A-Za-z])", RegexOption.MULTILINE)
+    }
+}
+
+/** The client wants one key per line. */
+internal fun keyList(keys: List<String>): ByteArray = keys.distinct().joinToString("\n", postfix = "\n").encodeToByteArray()
+
+/** As in the names of the client's files. */
+internal fun hex(uid: String) = uid.replace(" ", "").uppercase(Locale.ROOT)
+
+/** The files that the client saves in its folder [home]. */
+internal class CardFiles(private val cards: CardStore, private val home: File) {
+
+    /** Moves the files about [card] into its folder. True if there was a dump. */
+    fun take(card: Card): Boolean {
+        val uid = hex(card.uid ?: return false)
+        val kind = when (card.family) {
+            Family.MIFARE_CLASSIC -> "hf-mfp?"
+            Family.ICLASS -> "hf-iclass"
+            Family.ISO15693 -> "hf-15"
+            Family.ULTRALIGHT -> "hf-mfu"
+            else -> return false
+        }
+        val name = Regex("$kind-$uid-(key|dump)(-\\d{3})?\\.(bin|json)")
+        val files = home.listFiles().orEmpty().filter { name.matches(it.name) }.sortedBy { it.lastModified() }
+        val (keys, dumps) = files.partition { "-key" in it.name }
+        if (card.family == Family.MIFARE_CLASSIC) {
+            // The output says more than the key file, so keys from there stay.
+            // After those of the size, the client may add a hidden one that has another number on the card.
+            val sectors = ClassicSize.of(card.type).sectors
+            for (file in keys.filter { it.extension == "bin" }) {
+                cards.addKeys(card.id, MifareClassicDump.fromKeyFile(file.readBytes()).filter { it.sector < sectors }, replace = false)
+            }
+            keys.forEach { it.delete() }
+        }
+        return keep(card, dumps)
+    }
+
+    /** True if there was one among [dumps]. */
+    fun keep(card: Card, dumps: List<File>): Boolean {
+        // The .json file holds the same as the .bin file next to it. Some cards have no .bin file.
+        val binary = dumps.filter { it.extension == "bin" }.map { it.nameWithoutExtension }.toSet()
+        val kept = dumps.filter { it.extension == "bin" || it.nameWithoutExtension !in binary }
+        kept.forEach { cards.addDump(card.id, it.name, it.readBytes()) }
+        dumps.forEach { it.delete() }
+        return kept.isNotEmpty()
     }
 }

@@ -103,7 +103,7 @@ private fun TagCard(tag: Tag, enabled: Boolean, saved: Boolean, onSave: () -> Un
 
 /** Null for the client's own words, which need no label. */
 @StringRes
-private fun label(field: Field): Int? = when (field) {
+internal fun label(field: Field): Int? = when (field) {
     Field.TYPE -> R.string.field_type
     Field.MANUFACTURER -> R.string.field_manufacturer
     Field.ATQA -> R.string.field_atqa

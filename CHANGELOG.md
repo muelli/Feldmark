@@ -16,6 +16,10 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - Library: save cards with a name, location and notes, and keep their dumps. Import and export of dumps and key dictionaries. It also works without a Proxmark.
 - MIFARE Classic: edit a dump block by block, with the check byte of the ID, the meaning of the access bits, and the changes against the file. Write it to a magic card or back to its own card, or emulate it.
 - MIFARE Classic: find the keys of a saved card and read it, with progress and a Stop button. Get keys from a reader by imitating the card. Every key is saved as soon as it is known.
+- 125 kHz badges (HID Prox, EM410x, AWID, Indala, ioProx, KERI, Paradox, Gallagher, Pyramid, Securakey, PAC, Idteck, Viking): write them to a T5577, or emulate them. Erase a T5577.
+- T5577: read the whole chip, find its password, write a dump and read it back.
+- iCLASS legacy: find the key and read the card, get the site key from a reader, write a dump to another card, or emulate it.
+- ISO 15693, for example ski passes, and MIFARE Ultralight and NTAG: read, write to a magic card, or emulate.
 - Connection to a Proxmark 5 over Wi-Fi. The start screen shows the output of `hw status`.
 - Connection to a Proxmark 5 over USB. Android offers Feldmark when a Proxmark is plugged in.
 - Connection to a Proxmark 5 over Bluetooth, with a search, pairing, and a way to set the passkey. The app warns if anyone nearby could use the Proxmark.

@@ -9,9 +9,11 @@ the synthetic recordings for :replay and the golden output for :parser. All card
 
 The cards "blank-gen1a" and "blank-gen2" can be written, the ID included. "mifare-classic-keys" has contents, and
 keys to find. With --reader, a reader is there too: it
-tries to log in to the card that the client imitates.
+tries to log in to the card that the client imitates. The iCLASS, ISO 15693 and NTAG cards have contents too.
+"iso15693-magic" and "ntag215-magic" take another ID.
 
 A low frequency tag can be on the antenna too: --low em410x, or a capture in the client's own format.
+--low t5577 is a chip that can be written, and t5577-password is one that is locked.
 It ends when the client disconnects.
 """
 import argparse
@@ -28,13 +30,23 @@ EML_CLEAR, EML_SET, EML_GET, EML_LOAD = 0x0601, 0x0602, 0x0603, 0x0604
 SIMULATE, NESTED, READ_BLOCK, CHECK_KEYS, CHECK_FAST = 0x0610, 0x0612, 0x0620, 0x0623, 0x0625
 SET_MAGIC_BLOCK, WRITE_BLOCK = 0x0605, 0x0629
 ENCRYPTED_NONCE, DOWNLOAD_EML, DOWNLOADED_EML, BREAK_LOOP = 0x0732, 0x0110, 0x0111, 0x0118
+T55XX_WRITE, HID_CLONE, EM410X_CLONE, T55XX_WAKEUP = 0x0215, 0x0210, 0x0211, 0x0224
+LF_UPLOAD, LF_SIMULATE, HID_SIMULATE = 0x0209, 0x020A, 0x020C
+FSK_SIMULATE, ASK_SIMULATE, PSK_SIMULATE, NRZ_SIMULATE = 0x021E, 0x021F, 0x0220, 0x0232
+SET_UID_15, SET_UID_15_V2, SET_UID_15_V3 = 0x0316, 0x0333, 0x0334
+SIMULATE_15, CLEAR_15, SET_15, GET_15 = 0x0311, 0x0330, 0x0331, 0x0332
+DUMP_ICLASS, SIMULATE_ICLASS, SET_ICLASS, CHECK_ICLASS, RESTORE_ICLASS = 0x0391, 0x0393, 0x0398, 0x039A, 0x039B
+SIMULATE_14A, READ_CARD_UL, WRITE_BLOCK_UL, CONFIG_14A, SET_CONFIG_14A = 0x0384, 0x0721, 0x0722, 0x03B1, 0x03B2
+# These go on until the client says stop, or a reader does.
+SIMULATIONS = (LF_SIMULATE, HID_SIMULATE, FSK_SIMULATE, ASK_SIMULATE, PSK_SIMULATE, NRZ_SIMULATE, SIMULATE_15, SIMULATE_ICLASS,
+               SIMULATE_14A)
 REALTIME, SAMPLES = 1 << 30, (1 << 30) - 1  # lf_sample_payload_t
-SUCCESS, TIMEOUT, FAILED = 0, -4, -10
+SUCCESS, TIMEOUT, STOPPED, FAILED, WRONG_ANSWER = 0, -4, -5, -10, -16
 BUFFER = 20000  # Smaller than the real one, because the client reads all of it, and recordings would get large.
 
 # ISO14A_COMMAND in include/mifare.h
 CONNECT, APDU, RAW, NO_RATS = 1, 4, 8, 512
-GEN_1A, GEN_2 = 0x0001, 0x0004  # MAGIC_FLAG in include/protocols.h
+GEN_1A, GEN_2, GEN_NTAG = 0x0001, 0x0004, 0x0040  # MAGIC_FLAG in include/protocols.h
 WEAK_NONCE = bytes.fromhex("01200145")
 
 FEATURES = ("via_fpc via_usb flash sc fpc fpcdev fpchost lf hitag em4x50 em4x70 zx hfsniff hfplot a b v15 felica legic "
@@ -270,12 +282,69 @@ class Reader:
         return struct.pack("<8I3B", uid, nonce, answer, reader, 0, nonce2, answer2, reader2, sector, kind, 2)
 
 
-class Card15:
-    def __init__(self, uid, info):
-        self.uid = bytes.fromhex(uid)[::-1]
-        self.info = bytes.fromhex(info)  # from the flags byte on, without the UID
+class CardUltralight(Card14A):
+    """An NTAG 215 with contents: 135 pages. [protected]: from this page on, it wants a password."""
+
+    def __init__(self, uid, magic=0, protected=None):
+        super().__init__(uid, "0044", 0x00, version="0004040201001103", magic=magic)
+        self.pages = [bytes([page]) * 4 for page in range(135)]
+        self.put_id(self.uid)
+        self.pages[2] = bytes([self.pages[2][0], 0x48, 0, 0])
+        self.pages[3] = bytes.fromhex("E1103E00")
+        self.pages[130:] = [bytes.fromhex(page) for page in ("000000BD", "040000FF", "00050000", "FFFFFFFF", "00000000")]
+        self.protected = protected or len(self.pages)
+        self.memory = b""
+
+    def put_id(self, uid):
+        self.pages[0] = uid[:3] + bytes([0x88 ^ uid[0] ^ uid[1] ^ uid[2]])
+        self.pages[1] = uid[3:]
+        self.pages[2] = bytes([uid[3] ^ uid[4] ^ uid[5] ^ uid[6]]) + self.pages[2][1:]
+
+    def raw(self, sent):
+        if sent[:1] == b"\x30" and sent[1] < self.protected:
+            return crc_a(b"".join((self.pages * 2)[sent[1]:sent[1] + 4]))
+        if sent[:1] == b"\x3C":
+            return crc_a(bytes(range(32)))  # signature
+        return super().raw(sent)
 
     def answer(self, command, data):
+        if command == READ_CARD_UL:
+            first, count = data[1], data[2]
+            self.memory = b"".join(self.pages[first:min(first + count, self.protected)])
+            return [(SUCCESS, struct.pack("<HI", len(self.memory), 0))]
+        if command == WRITE_BLOCK_UL:
+            page, content = data[1], data[20:24]
+            if self.magic == GEN_NTAG and 0xF0 <= page <= 0xFB:
+                return [(SUCCESS, b"")]  # the version, the signature and the password
+            if page >= len(self.pages) or page < 4 and not self.magic:
+                return [(FAILED, b"")]
+            self.pages[page] = content
+            self.uid = self.pages[0][:3] + self.pages[1]
+            return [(SUCCESS, b"")]
+        if command == EML_SET:
+            return [(SUCCESS, b"")]
+        return super().answer(command, data)
+
+
+class Card15:
+    """[magic]: the command that gives it another ID."""
+
+    def __init__(self, uid, info, magic=None):
+        self.uid = bytes.fromhex(uid)[::-1]
+        self.info = bytes.fromhex(info)  # from the flags byte on, without the UID
+        self.magic = magic
+        self.blocks = [bytes([block]) * 4 for block in range(self.info[3] + 1)] if self.info else []
+
+    def answer(self, command, data):
+        if command in (SET_UID_15, SET_UID_15_V2, SET_UID_15_V3):
+            if command == self.magic:
+                self.uid = data[:8][::-1]
+            # The second kind does not tell whether it worked.
+            return [(SUCCESS if command in (self.magic, SET_UID_15_V2) else WRONG_ANSWER, b"")]
+        if command in (CLEAR_15, SET_15):
+            return [(SUCCESS, b"")]
+        if command == GET_15:
+            return [(SUCCESS, self.uid)]
         if command != COMMAND_15:
             return None
         sent = data[3:]
@@ -283,16 +352,46 @@ class Card15:
             return [(SUCCESS, crc_15(b"\0\0" + self.uid))]
         if sent[1] == 0x2B and self.info:  # get system information
             return [(SUCCESS, crc_15(b"\0" + self.info[:1] + self.uid + self.info[1:]))]
+        if sent[1] in (0x20, 0x21) and self.blocks:  # read or write a block
+            rest = sent[10:-2]
+            if rest[0] >= len(self.blocks):
+                return [(SUCCESS, crc_15(b"\x01\x10"))]
+            if sent[1] == 0x21:
+                self.blocks[rest[0]] = rest[1:]
+                return [(SUCCESS, crc_15(b"\0"))]
+            return [(SUCCESS, crc_15(b"\0" + (b"\0" if sent[0] & 0x40 else b"") + self.blocks[rest[0]]))]
         return [(SUCCESS, crc_15(b"\x01\x01"))]  # not supported
 
 
 class CardIclass:
-    def __init__(self, csn, issuer):
+    """[key] opens it. [mac] is what the client works out for that key and this card. The cipher is not here."""
+
+    def __init__(self, csn, issuer, key="", mac=""):
         config, purse = "12FFFFFF7F1FFF3C", "FEFFFFFFFFFFFFFF"
         self.header = bytes.fromhex(csn + config + purse) + bytes(16) + bytes.fromhex(issuer)
+        self.blocks = [self.header[i:i + 8] for i in range(0, 48, 8)] + [bytes([block]) * 8 for block in range(6, 32)]
+        self.key, self.mac = bytes.fromhex(key), bytes.fromhex(mac)
+        self.memory = b""
 
-    def answer(self, command, _):
-        return [(SUCCESS, b"\x0F" + self.header)] if command == READER_ICLASS else None
+    def answer(self, command, data):
+        if command == READER_ICLASS:
+            return [(SUCCESS, b"\x0F" + self.header)]
+        if command == CHECK_ICLASS:
+            macs = [data[4 + 4 * i:8 + 4 * i] for i in range(struct.unpack_from("<H", data, 2)[0])]
+            return [(SUCCESS, struct.pack("<H", macs.index(self.mac)))] if self.mac in macs else [(FAILED, b"")]
+        if command == DUMP_ICLASS:
+            _, first, last = data[16:19]
+            if data[:8] != self.key:
+                return [(SUCCESS, bytes(7))]
+            self.memory = b"".join(self.blocks)
+            return [(SUCCESS, struct.pack("<BHI", 1, last - first + 1, 0))]
+        if command == RESTORE_ICLASS:
+            if data[:8] != self.key:
+                return [(FAILED, b"")]
+            for i in range(data[16]):
+                self.blocks[data[17 + 9 * i]] = data[18 + 9 * i:26 + 9 * i]
+            return [(SUCCESS, b"")]
+        return [(SUCCESS, b"")] if command == SET_ICLASS else None
 
 
 CARDS = {
@@ -306,22 +405,91 @@ CARDS = {
         0: ("A0A1A2A3A4A5", "B0B1B2B3B4B5"), 1: ("5EC2E7000001", "5EC2E700000B"), 2: ("FFFFFFFFFFFF", "5EC2E7000002")}),
     "blank-gen1a": CardClassic("11223344", {}, GEN_1A),
     "blank-gen2": CardClassic("11223344", {}, GEN_2),
-    "ntag215": Card14A("04A1B2C3D4E5F6", "0044", 0x00, version="0004040201001103"),
+    "ntag215": CardUltralight("04A1B2C3D4E5F6"),
+    "ntag215-password": CardUltralight("04A1B2C3D4E5F6", protected=0x20),
+    "ntag215-magic": CardUltralight("04112233445566", magic=GEN_NTAG),
     "desfire-ev2": Card14A("04A1B2C3D4E5F6", "0344", 0x20, ats="067577810280", version_l4="04010112001A0591AF"),
     "seos": Card14A("08A1B2C3", "0001", 0x20, ats="0578778002"),
     "iso15693-em": Card15("E016246612345678", "0F0000330302"),
     "iso15693-slix": Card15("E004015012345678", "0F00001B0301"),
     "iso15693-plain": Card15("E007800012345678", ""),
-    "iclass-legacy": CardIclass("1A2B3C01F8FF12E0", "FFFFFFFFFFFFFFFF"),
+    "iso15693-magic": Card15("E004015011223344", "0F00001B0301", SET_UID_15_V3),
+    "iclass-legacy": CardIclass("1A2B3C01F8FF12E0", "FFFFFFFFFFFFFFFF", "AEA684A6DAB23278", "572782b2"),
     "iclass-se": CardIclass("1A2B3C01F8FF12E0", "FFFFFF0006FFFFFF"),
 }
 
 
+def em410x_bits(number):
+    rows = [[int(digit, 16) >> i & 1 for i in (3, 2, 1, 0)] for digit in f"{number:010x}"]
+    return [1] * 9 + [bit for row in rows for bit in (*row, sum(row) % 2)] + [sum(column) % 2 for column in zip(*rows)] + [0]
+
+
 def em410x(number):
     """What an EM410x card sends: Manchester code, 64 samples per bit."""
-    rows = [[int(digit, 16) >> i & 1 for i in (3, 2, 1, 0)] for digit in f"{number:010x}"]
-    bits = [1] * 9 + [bit for row in rows for bit in (*row, sum(row) % 2)] + [sum(column) % 2 for column in zip(*rows)] + [0]
-    return bytes(level for bit in bits * 4 for level in ([200] * 32 + [56] * 32 if bit else [56] * 32 + [200] * 32))
+    return bytes(level for bit in em410x_bits(number) * 4 for level in ([200] * 32 + [56] * 32 if bit else [56] * 32 + [200] * 32))
+
+
+class T5577:
+    """A chip that sends its blocks, for the two ways to send that the clones here use."""
+
+    def __init__(self, locked=False):
+        self.blocks = [0x000880E0] + [0] * 7
+        self.page1 = [0, 0xE0150A48, 0x1234ABCD, 0]
+        if locked:
+            self.blocks = [0x00148050, 0xFF8C6500, 0x5A5A5A5A, 0, 0, 0, 0, 0x51243648]
+
+    @property
+    def locked(self):
+        return self.blocks[0] & 0x10
+
+    def send(self, blocks):
+        bits = [block >> i & 1 for block in blocks for i in range(31, -1, -1)]
+        bits *= 1 + 12000 // (50 * len(bits))
+        if self.blocks[0] >> 12 & 0x1F == 7:  # FSK2a, 50 samples per bit
+            samples, phase = [], 0
+            for bit in bits:
+                for _ in range(50):
+                    samples.append(200 if phase < 0.5 else 56)
+                    phase = (phase + 1 / (10 if bit else 8)) % 1
+            return bytes(samples[:12000])
+        if self.blocks[0] >> 12 & 0x1F != 8:  # Manchester
+            return noise()
+        half = {5: 32, 2: 16}.get(self.blocks[0] >> 18 & 0x3F, 16)
+        return bytes(level for bit in bits for level in ([200] * half + [56] * half if bit else [56] * half + [200] * half))[:12000]
+
+    @property
+    def field(self):
+        return self.send(self.blocks[1:1 + (self.blocks[0] >> 5 & 7)])
+
+    def read(self, data):
+        password, block, page, with_password = struct.unpack_from("<IBB?", data)
+        if self.locked and not (with_password and password == self.blocks[7]) or block > 7:
+            return self.field
+        return self.send([(self.page1 if page else self.blocks)[block & 3 if page else block]])
+
+    def write(self, block, value, page1=False):
+        (self.page1 if page1 else self.blocks)[block] = value
+
+    def answer(self, command, data):
+        if command == T55XX_WRITE:
+            value, password, block, flags = struct.unpack_from("<IIBB", data)
+            if not self.locked or flags & 1 and password == self.blocks[7]:
+                self.write(block, value, flags & 2)
+        elif command == HID_CLONE:
+            hi2, hi, lo, long_format = struct.unpack_from("<IIIB", data)
+            number = hi2 << 64 | hi << 32 | lo
+            words = ([number >> i & 0xFFFF for i in range(64, -1, -16)] if long_format else [lo >> 16, lo & 0xFFFF])
+            head = number >> 80 & 0xFFFF if long_format else hi & 0xFFF
+            data = [0x1D000000 | manchester(head) & 0xFFFFFF] + [manchester(word) for word in words]
+            self.blocks[:len(data) + 1] = [0x00107000 | len(data) << 5] + data
+        elif command == EM410X_CLONE:
+            *_, high, low = struct.unpack_from("<BBBII", data)
+            bits = int("".join(map(str, em410x_bits(high << 32 | low))), 2)
+            self.blocks[:3] = [0x00148040, bits >> 32, bits & 0xFFFFFFFF]
+
+
+def manchester(word):
+    return int("".join("10" if word >> i & 1 else "01" for i in range(15, -1, -1)), 2)
 
 
 def noise():
@@ -335,9 +503,15 @@ def capture(path):
 
 
 class Proxmark:
-    def __init__(self, card, field, page1=None, reader=None):
-        self.card, self.field, self.page1, self.reader = card, field, page1, reader
-        self.samples = field
+    def __init__(self, card, field, page1=None, reader=None, chip=None):
+        self.card, self.page1, self.reader, self.chip = card, page1, reader, chip
+        self.quiet = field
+        self.samples = self.field
+        self.running = None
+
+    @property
+    def field(self):
+        return self.chip.field if self.chip else self.quiet
 
     def answer(self, command, data):
         """A list of (command, status, data), or raw samples."""
@@ -348,18 +522,33 @@ class Proxmark:
             return [(command, SUCCESS, struct.pack("<BIIIHHB", 13, 115200, BUFFER, bits, 4096, 4096, 2))]
         if command == GET_DEBUG:
             return [(command, SUCCESS, b"\x01")]
-        if command in (SET_DEBUG, DROP_FIELD, SET_FPGA):
+        if command in (SET_DEBUG, DROP_FIELD, SET_FPGA, SET_CONFIG_14A):
             return [(command, SUCCESS, b"")]
         if command == SIMULATE:
             # No answer as long as no reader comes.
             login = self.reader.login(int.from_bytes(data[3:7], "big")) if self.reader else b""
             return [(command, SUCCESS, login)] if login else []
-        if command == BREAK_LOOP:
+        if command in SIMULATIONS:
+            self.running = command
             return []
+        if command == BREAK_LOOP:
+            stopped, self.running = self.running, None
+            if stopped == SIMULATE_ICLASS:
+                return [(stopped, SUCCESS, bytes(2))]
+            return [(stopped, STOPPED, b"")] if stopped and stopped != SIMULATE_14A else []
+        if command == LF_UPLOAD:
+            return [(command, SUCCESS, b"")]
+        if self.chip and command in (T55XX_WRITE, HID_CLONE, EM410X_CLONE):
+            self.chip.answer(command, data)
+            return [(command, SUCCESS, b"")]
+        if command == T55XX_WAKEUP:
+            return [(command, SUCCESS, b"")]
+        if command == CONFIG_14A:
+            return [(command, SUCCESS, bytes(8))]
         if command == LF_CONFIG:
             return [(command, SUCCESS, struct.pack("<bbbhhi?", 1, 8, 1, 95, 0, 0, False))]
         if command == T55XX_READ:
-            self.samples = self.page1 or noise()
+            self.samples = self.chip.read(data) if self.chip else self.page1 or noise()
             return [(command, SUCCESS, b"")]
         if command == LF_READ:
             self.samples = self.field
@@ -372,6 +561,8 @@ class Proxmark:
         if command == DOWNLOAD_EML:
             return self.download(command, DOWNLOADED_EML, data, bytes(self.card.memory))
         replies = self.card.answer(command, data) if self.card else None
+        if command in (DUMP_ICLASS, READ_CARD_UL) and replies:
+            self.samples = self.card.memory
         return [(command, *reply) for reply in replies] if replies else [(command, TIMEOUT, b"")]
 
     @staticmethod
@@ -405,17 +596,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("card", help="one of: " + ", ".join(CARDS))
     parser.add_argument("--reader", action="store_true", help="with mifare-classic-keys: a reader that knows two of its keys")
-    parser.add_argument("--low", help="em410x, or a .pm3 file")
+    parser.add_argument("--low", help="em410x, t5577, t5577-password, or a .pm3 file")
     parser.add_argument("--page1", help="a .pm3 file that a T5577 answers with when its page 1 is read")
     parser.add_argument("--port", type=int, default=18889)
     parser.add_argument("--ready", action="store_true", help="print a line once the client can connect")
     args = parser.parse_args()
-    if args.low == "em410x":
+    chip = T5577(args.low == "t5577-password") if args.low in ("t5577", "t5577-password") else None
+    if chip:
+        field = b""
+    elif args.low == "em410x":
         field = em410x(0x0102030405)
     else:
         field = capture(args.low) if args.low else noise()
     proxmark = Proxmark(CARDS[args.card], field, args.page1 and capture(args.page1),
-                         Reader(CARDS[args.card]) if args.reader else None)
+                         Reader(CARDS[args.card]) if args.reader else None, chip)
     with socket.create_server(("127.0.0.1", args.port)) as server:
         if args.ready:
             print("ready", flush=True)

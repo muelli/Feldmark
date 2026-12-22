@@ -3,6 +3,8 @@
 package io.github.muelli.feldmark.store
 
 import io.github.muelli.feldmark.log.Log
+import io.github.muelli.feldmark.parser.Badge
+import io.github.muelli.feldmark.parser.Detail
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.Field
 import io.github.muelli.feldmark.parser.FoundKey
@@ -25,7 +27,13 @@ data class Card(
     val name: String = "",
     val location: String = "",
     val notes: String = "",
+    /** Only those that a copy needs. */
+    val details: List<Detail> = emptyList(),
 ) {
+    /** What the search knows by now, for example how the card can be rewritten. The user's own text stays. */
+    fun updated(tag: Tag): Card =
+        copy(type = tag.name, magic = tag.magic.ifEmpty { magic }, details = copyDetails(tag).ifEmpty { details })
+
     companion object {
         /** The same tag always gives the same card. Null if the client found nothing that tells two tags apart. */
         fun idOf(tag: Tag): String? {
@@ -38,17 +46,25 @@ data class Card(
 
         fun of(tag: Tag, now: Instant): Card =
             Card(idOf(tag) ?: plain("${tag.family.name}-at-${now.epochSecond}"), tag.family, tag.name, tag.id, tag.magic, now)
+                .copy(details = copyDetails(tag))
 
+        private fun copyDetails(tag: Tag) = tag.details.filter { it.field in Badge.FIELDS }
         private operator fun Tag.get(field: Field) = details.firstOrNull { it.field == field }?.value
         private fun plain(text: String) = safeName(text.lowercase().replace(" ", ""))
     }
 }
 
+/**
+ * The one key of a card that is not a MIFARE Classic: 16 hex digits for an iCLASS, 8 for the password of a T5577.
+ * [elite]: the key belongs to one site, and the reader derives the card's key in another way.
+ */
+data class CardKey(val value: String, val elite: Boolean = false)
+
 data class Dump(val name: String, val size: Long, val time: Instant)
 
 /**
  * One folder per card: `card.txt` with one `name: value` per line, `notes.txt`, `keys.txt` with one
- * `sector type key` per line, and the dumps in `dumps/`.
+ * `sector type key` per line, or `key.txt` with the one key of another kind of card, and the dumps in `dumps/`.
  * Every call works on the files, so call it off the main thread.
  */
 class CardStore(private val root: File) {
@@ -68,6 +84,7 @@ class CardStore(private val root: File) {
             created = Instant.parse(values.getValue("created")),
             name = values["name"].orEmpty(),
             location = values["location"].orEmpty(),
+            details = Badge.FIELDS.mapNotNull { field -> values[name(field)]?.let { Detail(field, it) } },
             notes = folder.resolve(NOTES).takeIf { it.exists() }?.readText().orEmpty(),
         )
     } catch (e: IOException) {
@@ -79,6 +96,8 @@ class CardStore(private val root: File) {
     } catch (e: DateTimeParseException) {
         unreadable(e)
     }
+
+    private fun name(field: Field) = field.name.lowercase()
 
     private fun unreadable(e: Exception): Card? {
         Log.warn(TAG) { "skipping a card that cannot be read: ${e.javaClass.simpleName}" }
@@ -96,6 +115,7 @@ class CardStore(private val root: File) {
             "created" to card.created.toString(),
             "name" to card.name,
             "location" to card.location,
+            *card.details.map { name(it.field) to it.value }.toTypedArray(),
         ).filter { it.second.isNotEmpty() }
         folder.resolve(NOTES).replaceContent(card.notes.encodeToByteArray())
         folder.resolve(CARD).replaceContent(
@@ -137,8 +157,22 @@ class CardStore(private val root: File) {
         return true
     }
 
+    fun key(id: String): CardKey? = root.member(id).resolve(KEY).takeIf { it.exists() }?.readText()?.let(ONE_KEY::matchEntire)
+        ?.let { CardKey(it.groupValues[1], it.groupValues[2].isNotEmpty()) }
+
+    /** Null: the card has no key any more. */
+    fun setKey(id: String, key: CardKey?) {
+        val folder = root.member(id)
+        if (!folder.isDirectory || key == key(id)) return
+        val file = folder.resolve(KEY)
+        if (key != null) file.replaceContent("${key.value}${if (key.elite) ELITE else ""}\n".encodeToByteArray())
+        else if (!file.delete()) throw IOException("cannot delete the key")
+        Log.info(TAG) { if (key == null) "a card has no key any more" else "a card has a new key" }
+    }
+
     fun deleteKeys(id: String) {
-        if (!root.member(id).resolve(KEYS).delete()) throw IOException("cannot delete the keys")
+        val files = listOf(KEYS, KEY).map { root.member(id).resolve(it) }.filter { it.exists() }
+        if (files.any { !it.delete() }) throw IOException("cannot delete the keys")
         Log.info(TAG) { "deleted the keys of a card" }
     }
 
@@ -170,6 +204,9 @@ class CardStore(private val root: File) {
         const val CARD = "card.txt"
         const val NOTES = "notes.txt"
         const val KEYS = "keys.txt"
+        const val KEY = "key.txt"
+        const val ELITE = " elite"
+        val ONE_KEY = Regex("([0-9A-F]{8}(?:[0-9A-F]{8})?)($ELITE)?\\s*")
         val KEY_LINE = Regex("(\\d{1,2}) ([AB]) ([0-9A-F]{12})")
         val LINE_BREAK = Regex("\\R")
     }

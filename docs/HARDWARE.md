@@ -128,6 +128,22 @@ Use cards and readers of your own, or ones that you may test. Take a magic card 
 6. Tap Emulate card and hold the antenna to a reader that knows the card. Expected: it reacts as to the card. Tap Stop. Expected: the reader no longer sees a card.
 7. Export the log with redaction on.
 
+## WP11: other families
+
+Do the parts that you have cards for. Use only cards, chips and readers that you may change or test. Each step starts from a card that you scanned and saved.
+
+1. HID Prox or EM410x: put a T5577 on the antenna and tap Write to a T5577. Expected: a question that names what the chip holds. Tap Overwrite. Expected: "Card written". Try the chip on a reader that knows the badge.
+2. Tap Emulate card and hold the antenna to that reader. Expected: it reacts as to the badge. Tap Stop.
+3. Tap Erase a T5577 with the chip from step 1. Expected: "Chip erased". Then scan the chip, save it, and tap Read card. Expected: a dump, or "The chip could not be read reliably". In that case, send the log.
+4. T5577 with a password, for example from a blue or white cloner: scan it. If the scan finds a badge only, open any saved T55xx card. Tap Find password and read chip. Expected: the question about the risk, then the password under Keys and a dump.
+5. Write that dump to a second T5577. Expected: "Card written".
+6. iCLASS legacy: tap Find key and read card. Expected: the key and a dump. Compare them with those of the desktop client.
+7. Tap Write newest dump to a card with a blank iCLASS card. Expected: "Card written". Read the blank and compare blocks 6 and up.
+8. iCLASS reader with a site key: tap Get key from a reader and hold the antenna to it. Expected: after less than a minute "The key of the reader's site is saved."
+9. ISO 15693 or a ski pass: tap Read card. Expected: a dump. Then write it to a magic ISO 15693 card. Expected: "Card written", and a scan shows the number of the first card. Note the kind of the magic card.
+10. NTAG or Ultralight: tap Read card. Then write the dump to a magic card, and emulate it with a phone as the reader.
+11. Export the log with redaction on.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

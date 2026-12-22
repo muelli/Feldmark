@@ -205,7 +205,7 @@ private fun ImageActions(viewModel: LibraryViewModel, open: OpenImage, work: Wor
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     if (work != null && (work.running || work.kind == WorkKind.WRITE || work.kind == WorkKind.EMULATE)) {
-        WorkProgress(work, 0, 0, engine, onStop)
+        WorkProgress(work, engine, onStop)
     }
     if (work?.running == true) return@Column
     open.problems.firstOrNull()?.let { problem ->

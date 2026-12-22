@@ -9,6 +9,7 @@ import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.store.Card
+import io.github.muelli.feldmark.store.CardKey
 import io.github.muelli.feldmark.store.CardStore
 import io.github.muelli.feldmark.store.ClassicImage
 import io.github.muelli.feldmark.store.Dictionary
@@ -26,7 +27,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class OpenCard(val card: Card, val dumps: List<Dump> = emptyList(), val keys: List<SectorKeys> = emptyList())
+data class OpenCard(
+    val card: Card,
+    val dumps: List<Dump> = emptyList(),
+    val keys: List<SectorKeys> = emptyList(),
+    /** Of a card that is not a MIFARE Classic. */
+    val key: CardKey? = null,
+)
 
 /** A MIFARE Classic dump in the editor. [name] is that of the file with the [original]. */
 data class OpenImage(val name: String, val original: ClassicImage, val image: ClassicImage = original) {
@@ -100,8 +107,7 @@ class LibraryViewModel(
     /** Opens the card for [tag], and saves it first if it is new. */
     fun save(tag: Tag) = file {
         val existing = Card.idOf(tag)?.let(cards::load)
-        // The search may know more by now, for example how the card can be rewritten.
-        val card = existing?.copy(type = tag.name, magic = tag.magic.ifEmpty { existing.magic }) ?: Card.of(tag, Instant.now())
+        val card = existing?.updated(tag) ?: Card.of(tag, Instant.now())
         if (card != existing) cards.save(card)
         refresh()
         show(card)
@@ -111,6 +117,11 @@ class LibraryViewModel(
 
     fun start(kind: WorkKind) {
         _state.value.open?.card?.let { work.start(it, kind) }
+    }
+
+    /** The user agreed to what [start] asks. */
+    fun confirm(kind: WorkKind, target: WriteTarget) {
+        _state.value.open?.card?.let { work.confirm(it, kind, target) }
     }
 
     fun close() = _state.update { it.copy(open = null, image = null) }
@@ -152,7 +163,7 @@ class LibraryViewModel(
 
     private fun show(card: Card) {
         work.collect(card)
-        val open = OpenCard(card, cards.dumps(card.id), cards.keys(card.id))
+        val open = OpenCard(card, cards.dumps(card.id), cards.keys(card.id), cards.key(card.id))
         _state.update { it.copy(open = open) }
     }
 
