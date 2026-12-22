@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Instrumented tests
+
+# UI tests on an emulator. From WP4 on they also run whole flows against the replayed PM5.
+
+on:
+  push:
+    branches-ignore: [fdroid-repo]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # versionCode is the commit count
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          # The action's default "tools" package no longer exists upstream; ask for platform-tools only.
+          packages: platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The dependency-graph plugin adds artifacts absent from gradle/verification-metadata.xml.
+          dependency-graph: disabled
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Allow the emulator to use KVM
+        run: sudo chmod a+rw /dev/kvm
+
+      - name: Test on the emulator
+        run: scripts/emulator-test.sh
+
+      - name: Upload logcat, screenshot and test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator
+          path: |
+            build/emulator/
+            app/build/reports/androidTests/
+          if-no-files-found: ignore

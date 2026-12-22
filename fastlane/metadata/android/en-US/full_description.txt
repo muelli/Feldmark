@@ -1,0 +1,5 @@
+Feldmark drives a Proxmark 5 from an Android phone. It is in early development and cannot connect to a Proxmark yet.
+
+It is for authorised security testing and for your own cards.
+
+No Google Play Services, no analytics, no trackers. Unofficial; not affiliated with the Proxmark or RRG projects.

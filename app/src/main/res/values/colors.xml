@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<resources>
+    <color name="ic_launcher_background">#FF7A4F01</color>
+    <!-- FeldmarkColors.kt, light scheme: background. -->
+    <color name="feldmark_background">#FFFFF8F4</color>
+</resources>

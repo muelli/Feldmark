@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Store screenshots
+
+# Stub. WP15 records the store screenshots, light and dark, into the fastlane metadata.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  stub:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Not implemented yet
+        run: |
+          echo "::error::There are no store screenshots yet (WP15)."
+          exit 1

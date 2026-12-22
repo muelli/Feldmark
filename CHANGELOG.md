@@ -1,0 +1,13 @@
+<!--
+SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# Changelog
+
+All notable changes to Feldmark are documented here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Release notes shown in F-Droid live in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
+
+## [Unreleased]
+
+### Added
+- Project skeleton: an empty app with a Material 3 Expressive theme, CI, emulator tests, reproducible-build check, and the release and F-Droid workflows.

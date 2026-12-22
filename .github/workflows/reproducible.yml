@@ -1,0 +1,84 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from FreiStil@6686398:.github/workflows/reproducible.yml
+name: Reproducible build
+
+# Builds the release APK twice, from two independent checkouts at paths of different
+# length, and fails unless the results are byte-for-byte identical. F-Droid relies on this to ship
+# the developer-signed APK.
+
+on:
+  push:
+    branches-ignore: [fdroid-repo]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (copy A)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: a
+          fetch-depth: 0
+
+      - name: Checkout (copy B)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: build-two/b
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          # The action's default "tools" package no longer exists upstream; ask for platform-tools only.
+          packages: platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The dependency-graph plugin adds artifacts absent from gradle/verification-metadata.xml.
+          dependency-graph: disabled
+          cache-read-only: true
+
+      - name: Build A
+        run: ./a/gradlew -p a clean :app:assembleRelease --no-build-cache --stacktrace
+
+      - name: Build B
+        run: ./build-two/b/gradlew -p build-two/b clean :app:assembleRelease --no-build-cache --stacktrace
+
+      - name: Compare (must be byte-identical)
+        run: |
+          A=a/app/build/outputs/apk/release/app-release-unsigned.apk
+          B=build-two/b/app/build/outputs/apk/release/app-release-unsigned.apk
+          sha256sum "$A" "$B"
+          if cmp -s "$A" "$B"; then
+            echo "Reproducible: the two builds are byte-for-byte identical."
+          else
+            echo "::error::Build is not reproducible; the two APKs differ."
+            python3 -I a/scripts/apk_diff.py "$A" "$B"
+            exit 1
+          fi
+
+      - name: Sign with a throwaway key and run f-droid.org's check
+        run: |
+          set -euo pipefail
+          pip install --quiet apksigcopier==1.1.1
+          KS_PASS="$(openssl rand -hex 16)"
+          export KS_PASS
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.p12" -storetype PKCS12 -storepass:env KS_PASS \
+            -alias app -keyalg EC -groupname secp256r1 -dname CN=throwaway -validity 1
+          a/scripts/sign-apk.sh "$RUNNER_TEMP/throwaway.p12" app \
+            a/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/signed.apk"
