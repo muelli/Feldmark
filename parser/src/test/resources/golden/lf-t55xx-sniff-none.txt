@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf t55xx sniff -1. Card: lf_sniff_ht2-BC3B8810-acg-reader.pm3 of the client's repository.
+
+[=] T55xx command detection
+[+] Downlink mode           |  password  |   Data   | blk | page |  0  |  1  | raw
+[+] ------------------------+------------+----------+-----+------+-----+-----+-------------------------------------------------------------------------------
+[+] -----------------------------------------------------------------------------------------------------------------------------------------------------

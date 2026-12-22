@@ -231,4 +231,39 @@ class IdentifyTest {
             assertThat(dump.name).isEqualTo("hf-15-E004015012345678-dump.json")
             assertThat(app.cards.readDump(id, dump.name).decodeToString()).contains("1B1B1B1B")
         }
+
+    @Test
+    fun aSniffShowsTheKeyOfTheReader() {
+        connect("sniff-classic")
+        compose.onNodeWithText("Sniff").performClick()
+        compose.onNodeWithText("Start").performClick()
+        compose.waitUntil(60_000) { session.state.value.lines.any { "Press" in it } }
+        compose.onNodeWithText("Stop").performClick()
+        waitForText("Recorded")
+        compose.onNodeWithText("A0A1A2A3A4A5").assertIsDisplayed()
+        val sniff = ViewModelProvider(compose.activity)[SniffViewModel::class.java].state.value
+        assertThat(sniff.keys).containsExactly("A0A1A2A3A4A5", "3B7E4FD575AD")
+        assertThat(sniff.frames.mapNotNull { it.plain }).contains("30 00 02 A8")
+        assertThat(sniff.trace).hasLength(742)
+        assertThat(proxmark.unknown).isEmpty()
+        assertThat(proxmark.similar).isEmpty()
+
+        // The engagement log has it all.
+        compose.onNodeWithText("Library").performClick()
+        compose.onNodeWithText("Engagement log").performClick()
+        waitForText("mifare classic: done, ${sniff.frames.size} messages, keys: 2")
+        compose.onNodeWithText("hf mf list").assertIsDisplayed()
+    }
+
+    @Test
+    fun theButtonOfTheProxmarkEndsAnIclassSniff() {
+        connect("sniff-iclass")
+        compose.onNodeWithText("Sniff").performClick()
+        compose.onNodeWithText("iCLASS").performClick()
+        compose.onNodeWithText("Start").performClick()
+        waitForText("Recorded")
+        compose.onNodeWithText("AEA684A6DAB23278").assertIsDisplayed()
+        assertThat(proxmark.unknown).isEmpty()
+        assertThat(proxmark.similar).isEmpty()
+    }
 }

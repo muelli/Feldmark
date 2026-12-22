@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 list -1. Card: hf_15_reader.trace of the client's repository.
+[+] Recorded activity ( 36 bytes )
+[=] start = start of start frame. end = end of frame. src = source of transfer.
+[=] ISO15693 / iCLASS - all times are in carrier periods (1/13.56MHz)
+
+      Start |        End | Src | Data (! denotes parity error)                                           | CRC | Annotation
+------------+------------+-----+-------------------------------------------------------------------------+-----+--------------------
+          0 |     110080 | Rdr |26  01  00 [F6  0A]                                                      |  ok | INVENTORY
+       3456 |       3456 | Tag |00  01  83  60  79  3E  98  80  07  E0 [D4  33]                          |  ok |

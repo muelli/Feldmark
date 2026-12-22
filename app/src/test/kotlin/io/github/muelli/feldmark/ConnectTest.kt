@@ -49,7 +49,7 @@ class ConnectTest {
 
     private fun show(model: ConnectViewModel = viewModel()) = model.let {
         compose.setContent {
-            MaterialTheme { StartScreen(model, IdentifyViewModel(host.session), testLibrary(), onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
+            MaterialTheme { StartScreen(model, IdentifyViewModel(host.session, testJournal()), testLibrary(), testSniff(host.session), onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
         }
     }
 
