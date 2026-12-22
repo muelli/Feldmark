@@ -45,9 +45,18 @@ import io.github.muelli.feldmark.engine.Link
 import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.transport.FoundProxmark
 
-/** [onConnect] is called before a connection starts. [onSearch] looks for Proxmarks in Bluetooth range. */
+/**
+ * [onConnect] is called before a connection starts. [onSearch] looks for Proxmarks in Bluetooth range.
+ * [onUsb] connects to the one on the USB port.
+ */
 @Composable
-fun StartScreen(viewModel: ConnectViewModel, onOpenLog: () -> Unit, onConnect: () -> Unit = {}, onSearch: () -> Unit = {}) {
+fun StartScreen(
+    viewModel: ConnectViewModel,
+    onOpenLog: () -> Unit,
+    onConnect: () -> Unit = {},
+    onSearch: () -> Unit = {},
+    onUsb: () -> Unit = {},
+) {
     val found by viewModel.found.collectAsState()
     val engine by viewModel.engine.collectAsState()
     val connect = {
@@ -63,7 +72,7 @@ fun StartScreen(viewModel: ConnectViewModel, onOpenLog: () -> Unit, onConnect: (
                 when {
                     found != null -> WideTonalButton(R.string.cancel, viewModel::endSearch)
                     engine.link == Link.CONNECTED -> CommandControls(viewModel, engine)
-                    else -> ConnectControls(viewModel, engine, connect, onSearch)
+                    else -> ConnectControls(viewModel, engine, connect, onSearch, onUsb)
                 }
                 WideTonalButton(R.string.open_log, onOpenLog)
             }
@@ -100,7 +109,14 @@ private fun statusText(engine: EngineState): String = when (engine.link) {
 }
 
 @Composable
-private fun ConnectControls(viewModel: ConnectViewModel, engine: EngineState, onConnect: () -> Unit, onSearch: () -> Unit) {
+private fun ConnectControls(
+    viewModel: ConnectViewModel,
+    engine: EngineState,
+    onConnect: () -> Unit,
+    onSearch: () -> Unit,
+    onUsb: () -> Unit,
+) {
+    val usb by viewModel.usb.collectAsState()
     val address by viewModel.address.collectAsState()
     val connecting = engine.link == Link.CONNECTING || engine.link == Link.RECONNECTING
     OutlinedTextField(
@@ -119,6 +135,7 @@ private fun ConnectControls(viewModel: ConnectViewModel, engine: EngineState, on
     } else {
         WideButton(R.string.connect, onConnect, enabled = Pm3Client.isAddress(address))
         WideTonalButton(R.string.bluetooth_search, onSearch)
+        if (usb) WideButton(R.string.connect_usb, onUsb, enabled = true)
     }
 }
 

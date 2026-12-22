@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import io.github.muelli.feldmark.engine.EngineService
 import io.github.muelli.feldmark.engine.EngineSession
 import io.github.muelli.feldmark.engine.EngineState
+import io.github.muelli.feldmark.engine.Link
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.transport.FoundProxmark
@@ -65,6 +66,21 @@ class ConnectViewModel(
     fun connect(proxmark: FoundProxmark) {
         endSearch()
         session.connect(EngineService.bluetooth(proxmark.address))
+    }
+
+    /** Whether a Proxmark is on the USB port. */
+    private val _usb = MutableStateFlow(false)
+    val usb: StateFlow<Boolean> = _usb.asStateFlow()
+
+    fun setUsb(attached: Boolean) {
+        _usb.value = attached
+    }
+
+    /** Does nothing during a connection. */
+    fun connectUsb() {
+        if (engine.value.link in listOf(Link.CONNECTED, Link.CONNECTING, Link.RECONNECTING)) return
+        endSearch()
+        session.connect(EngineService.USB)
     }
 
     /** Whether anyone in range could use the connected Proxmark as well. */

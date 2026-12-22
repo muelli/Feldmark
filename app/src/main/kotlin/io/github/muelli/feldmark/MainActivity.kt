@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -27,6 +28,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.transport.BleScanner
+import io.github.muelli.feldmark.transport.UsbProxmark
+import java.io.Closeable
 
 private val BLUETOOTH = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
@@ -88,8 +91,34 @@ class MainActivity : ComponentActivity() {
         checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
             getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(address).bondState == BluetoothDevice.BOND_BONDED
 
+    private val usb by lazy { UsbProxmark(applicationContext) }
+    private var usbWatch: Closeable? = null
+
+    private fun connectUsb() = usb.askForPermission { granted ->
+        if (granted) {
+            askForNotifications()
+            connectViewModel.connectUsb()
+        }
+    }
+
+    /** The user chose Feldmark when Android asked what to open for the Proxmark. */
+    private fun connectIfPluggedIn(intent: Intent) {
+        if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED && usb.attached) connectUsb()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        connectIfPluggedIn(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        usbWatch = usb.watch(connectViewModel::setUsb)
+    }
+
     override fun onStop() {
         super.onStop()
+        usbWatch?.close()
         connectViewModel.endSearch()
     }
 
@@ -99,6 +128,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             FeldmarkTheme(dynamicColor = true) { Screens() }
         }
+        if (savedInstanceState == null) connectIfPluggedIn(intent)
     }
 
     @Composable
@@ -112,6 +142,7 @@ class MainActivity : ComponentActivity() {
                 onOpenLog = { screen = Screen.LOG },
                 onConnect = ::askForNotifications,
                 onSearch = ::search,
+                onUsb = ::connectUsb,
             )
             Screen.LOG -> LogScreen(logViewModel, onBack = { screen = Screen.START })
         }

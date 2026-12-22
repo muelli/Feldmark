@@ -15,7 +15,7 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 | `:log` | logging facade, rotating files, redaction, export; pure Kotlin | done |
 | `:pm3native` | NDK build of libpm3, JNI bridge, one-thread command interface; Wi-Fi through the client's own `tcp:` | done |
 | `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
-| `:transport` | search and link over BLE, local socket bridge; USB follows in WP6 | BLE done |
+| `:transport` | search and link over BLE, link over USB, local socket bridge | done |
 | `:parser` | client text output to typed results, pure Kotlin | WP7 |
 | `:store` | card workspaces, dumps, dictionaries, engagement log, settings | WP8 |
 
@@ -28,6 +28,13 @@ A module arrives with the work package that fills it.
 - The client opens it as `socket:<name>`, an abstract local socket. `SocketBridge` picks a random 128-bit name, accepts one connection of the app's own user, and then stops listening.
 - The client takes that socket for a USB port and drops a reply that pauses for more than 20 ms. BLE delivers a reply in pieces, so `FrameAssembler` passes on whole replies only.
 - If the Proxmark requires pairing, the first subscription makes Android ask for the passkey. A refusal is reported apart from other failures.
+
+## USB
+
+- The PM5 is a standard serial device (CDC-ACM), so `:transport` talks to it with Android's USB host API. usb-serial-for-android is not in an allowed repository.
+- `UsbLink` runs in the engine process behind the same `SocketBridge` as BLE. The USB permission counts for both processes.
+- 16 requests of one packet each wait for data. So a reply never waits in a half full buffer, and the Proxmark can send while the app handles a packet.
+- Android offers Feldmark when a Proxmark is plugged in. If the user accepts, the app connects.
 
 ## Replayed Proxmark
 

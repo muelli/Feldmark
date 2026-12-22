@@ -3,6 +3,7 @@
 package io.github.muelli.feldmark
 
 import android.content.pm.PackageManager
+import android.hardware.usb.UsbManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +42,16 @@ class MainActivityTest {
     @Config(qualifiers = "night")
     fun aDarkThemeHasLightStatusBarIcons() {
         assertThat(lightStatusBar).isFalse()
+    }
+
+    @Test
+    fun androidOffersTheAppForAProxmarkOnUsb() {
+        val activity = compose.activity
+        val info = activity.packageManager.getActivityInfo(activity.componentName, PackageManager.GET_META_DATA)
+        val devices = activity.resources.getXml(info.metaData.getInt(UsbManager.ACTION_USB_DEVICE_ATTACHED))
+        while (devices.name != "usb-device") devices.next()
+        assertThat(devices.getAttributeIntValue(null, "vendor-id", 0)).isEqualTo(0x9ac4)
+        assertThat(devices.getAttributeIntValue(null, "product-id", 0)).isEqualTo(0x4b8f)
     }
 
     @Test

@@ -8,6 +8,8 @@
     <string name="connected">Connected</string>
     <string name="connected_to">Connected to %1$s</string>
     <string name="connected_bluetooth">Connected over Bluetooth</string>
+    <string name="connected_usb">Connected over USB</string>
+    <string name="connect_usb">Connect over USB</string>
     <string name="bluetooth_search">Search over Bluetooth</string>
     <string name="bluetooth_searching">Searching for Proxmarks nearby</string>
     <string name="not_paired">The Proxmark refused this phone. Check the passkey. If the phone was paired before, remove the Proxmark in Android\'s Bluetooth settings.</string>

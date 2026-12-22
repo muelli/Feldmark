@@ -47,9 +47,9 @@ class ConnectTest {
 
     private fun viewModel() = ConnectViewModel(host.session, preferences, scanner) { paired }
 
-    private fun show() = viewModel().let { model ->
+    private fun show(model: ConnectViewModel = viewModel()) = model.let {
         compose.setContent {
-            MaterialTheme { StartScreen(model, onOpenLog = {}, onSearch = { model.search() }) }
+            MaterialTheme { StartScreen(model, onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
         }
     }
 
@@ -132,6 +132,28 @@ class ConnectTest {
         host.connected()
         show()
         compose.onNodeWithText("Set passkey").assertDoesNotExist()
+    }
+
+    @Test
+    fun aProxmarkOnTheUsbPortIsOfferedWhileItIsPluggedIn() {
+        val model = viewModel()
+        show(model)
+        compose.onNodeWithText("Connect over USB").assertDoesNotExist()
+        model.setUsb(true)
+        compose.onNodeWithText("Connect over USB").performClick()
+        assertThat(host.engine.calls).containsExactly("connect usb:")
+        host.engine.finish(connected = false)
+        host.die()
+        model.setUsb(false)
+        compose.onNodeWithText("Connect over USB").assertDoesNotExist()
+    }
+
+    @Test
+    fun pluggingInDoesNotDisturbAConnection() {
+        host.connected()
+        val calls = host.engine.calls.size
+        viewModel().connectUsb()
+        assertThat(host.engine.calls).hasSize(calls)
     }
 
     @Test
