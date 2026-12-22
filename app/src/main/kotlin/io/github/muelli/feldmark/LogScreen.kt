@@ -181,14 +181,7 @@ private fun LogActions(
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .toggleable(state.recordsTrace, role = Role.Switch, onValueChange = onRecordTrace),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.log_record_trace), Modifier.weight(1f))
-                Switch(checked = state.recordsTrace, onCheckedChange = null)
-            }
+            TraceSwitch(state.recordsTrace, onRecordTrace)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onRefresh, Modifier.weight(1f).heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.log_refresh))

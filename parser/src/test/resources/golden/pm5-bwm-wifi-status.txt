@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: pm5 bwm wifi status. Card: simulated, --module.
+[+] WiFi................ off (BLE only)
+[+] WiFi sleep.......... min
+[?] Hint: Use `pm5 bwm wifi on --ssid <ssid> --pwd <pwd>`

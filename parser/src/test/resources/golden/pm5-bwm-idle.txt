@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: pm5 bwm idle. Card: simulated, --module.
+[=] --- BWM auto power-off ----------------
+[=] Idle timeout........ off
+[=] Unplug power-off.... off
+[=] Stored on module.... yes

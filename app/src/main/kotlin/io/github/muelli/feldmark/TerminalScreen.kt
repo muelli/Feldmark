@@ -168,34 +168,3 @@ fun History(viewModel: TerminalViewModel, state: TerminalState, modifier: Modifi
         if (state.history.isNotEmpty()) item { WideTonalButton(R.string.history_clear, viewModel::clearHistory) }
     }
 }
-
-@Composable
-fun ConnectionControls(viewModel: ConnectViewModel, engine: EngineState, onSetPasskey: () -> Unit) {
-    if (!engine.running && EngineService.bluetoothAddress(engine.address) != null) {
-        val open = remember(engine.address) { viewModel.isOpenToAll() }
-        if (open) Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
-        WideTonalButton(R.string.pairing_set, onSetPasskey)
-    }
-    WideTonalButton(R.string.disconnect, viewModel::disconnect)
-}
-
-/** The module ships without protection: anyone in range can connect and run commands. */
-@Composable
-fun PasskeyForm(onCancel: () -> Unit, onPasskey: (String) -> Unit) {
-    // Not saveable: Android would write it to storage.
-    var passkey by remember { mutableStateOf("") }
-    val done = { if (ConnectViewModel.isPasskey(passkey)) onPasskey(passkey) }
-    Text(stringResource(R.string.pairing_explanation))
-    OutlinedTextField(
-        value = passkey,
-        onValueChange = { passkey = it.filter { c -> c in '0'..'9' }.take(6) },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.passkey)) },
-        supportingText = { Text(stringResource(R.string.passkey_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { done() }),
-    )
-    WideButton(R.string.pairing_require, done, enabled = ConnectViewModel.isPasskey(passkey))
-    WideTonalButton(R.string.cancel, onCancel)
-}

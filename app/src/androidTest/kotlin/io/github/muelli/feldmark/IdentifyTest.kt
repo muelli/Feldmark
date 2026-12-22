@@ -3,6 +3,7 @@
 package io.github.muelli.feldmark
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -102,6 +103,23 @@ class IdentifyTest {
         compose.onNodeWithText("Delete card").performScrollTo().performClick()
         compose.onNodeWithText("Delete for good").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Library")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun theSettingsAreReadAndChanged() {
+        connect("device")
+        compose.onNodeWithText("Device").performClick()
+        waitForText("80 %")
+        waitUntilIdle()
+        val list = compose.onNode(hasScrollAction())
+        list.performScrollToNode(hasText("Paired devices"))
+        list.performScrollToNode(hasText("5 min"))
+        compose.onNodeWithText("Never").assertIsSelected()
+        compose.onNodeWithText("5 min").performClick()
+        waitForText("Saved on the Proxmark")
+        compose.onNodeWithText("5 min").assertIsSelected()
+        assertThat(proxmark.unknown).isEmpty()
+        assertThat(proxmark.similar).isEmpty()
     }
 
     private fun waitForText(text: String) =

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hw version. Card: simulated, --module.
+
+ [ Proxmark5 ]
+
+ [ Client ]
+  Iceman/master/release (git)-suspect  0b62c972e
+  Compiler.................. GCC 13.3.0
+  Platform.................. Linux / x86_64
+  Readline/Linenoise support.absent
+  QT GUI support............ absent
+  Native BT support......... absent
+  Python script support..... absent
+  Python SWIG support....... absent
+  Lua script support........ present ( 5.4.7 )
+  Lua SWIG support.......... present
+
+ [ Model ]
+  Firmware.................. PM5
+  External flash............ absent
+
+ [ ARM ]
+  Bootrom.... Iceman/simulated/000000000
+  OS......... Iceman/simulated/000000000
+
+
+ [ Hardware ]
+  --= uC: AT32F437
+  --= Nonvolatile Program Memory Size: 0 KB, Used: 0 bytes ( 0%)
+
+[!] ARM firmware does not match the source at the time the client was compiled
+[!] Make sure to flash a correct and up-to-date version

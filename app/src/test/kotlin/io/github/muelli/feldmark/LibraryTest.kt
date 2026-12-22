@@ -57,6 +57,9 @@ fun testTerminal(session: EngineSession, folder: File = createTempDirectory().to
     session, LineFile(folder.resolve("history.txt")), LineFile(folder.resolve("snippets.txt"), TerminalViewModel.SNIPPETS), Dispatchers.Main.immediate,
 )
 
+fun testDevice(session: EngineSession, offerAddress: (String) -> Unit = {}) =
+    DeviceViewModel(session, Dispatchers.Main.immediate, offerAddress)
+
 fun testSniff(session: EngineSession, folder: File = createTempDirectory().toFile(), files: UserFiles = FakeFiles()) =
     SniffViewModel(session, testJournal(folder), files, folder.resolve("client"), Dispatchers.Main.immediate)
 
@@ -102,7 +105,7 @@ class LibraryTest {
         library = testLibrary(folder, files)
         compose.setContent {
             MaterialTheme {
-                StartScreen(connect, IdentifyViewModel(session, testJournal()), library, testSniff(session), testTerminal(session), onOpenLog = {})
+                StartScreen(connect, IdentifyViewModel(session, testJournal()), library, testSniff(session), testTerminal(session), testDevice(session), onOpenLog = {})
             }
         }
         compose.onNodeWithText("Library").performClick()

@@ -32,6 +32,8 @@ class RedactorTest {
             "wifi --password=hunter2" to "hunter2",
             "lf t55xx protect --newpwd 1234" to "1234",
             "passkey: 123456" to "123456",
+            "pm5 bwm wifi on --ssid \"Phone\" --pwd \"a secret of mine\"" to "secret",
+            "pm5 bwm wifi on --ssid \"Phone\" --pwd it'sFine\"" to "sFine",
             "command: pm5 bwm ble pairing --on -k 482913" to "482913",
             "[=] Pairing............. required, passkey 482913" to "482913",
             "hw connect ble:58:2A:BD:34:F1:82" to "58:2A",

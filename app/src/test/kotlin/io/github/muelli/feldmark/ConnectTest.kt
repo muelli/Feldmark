@@ -49,11 +49,21 @@ class ConnectTest {
 
     private fun show(model: ConnectViewModel = viewModel()) = model.let {
         compose.setContent {
-            MaterialTheme { StartScreen(model, IdentifyViewModel(host.session, testJournal()), testLibrary(), testSniff(host.session), testTerminal(host.session), onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
+            MaterialTheme { StartScreen(model, IdentifyViewModel(host.session, testJournal()), testLibrary(), testSniff(host.session), testTerminal(host.session), testDevice(host.session), onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
         }
     }
 
     private fun openCommands() = compose.onNodeWithText("Terminal").performClick()
+
+    /** The Device tab reads the settings as soon as it opens. */
+    private fun openDevice() {
+        compose.onNodeWithText("Device").performClick()
+        compose.waitForIdle()
+        while (host.session.state.value.running) {
+            host.engine.finish()
+            compose.waitForIdle()
+        }
+    }
 
     @Before
     fun noSavedAddress() = preferences.edit().clear().commit().let { }
@@ -114,6 +124,7 @@ class ConnectTest {
         show()
         compose.onNodeWithText("Anyone nearby can use this Proxmark. Set a passkey.").assertIsDisplayed()
         compose.onNodeWithText("Set passkey").performClick()
+        openDevice()
         compose.onNodeWithText("Passkey").performTextInput("123456")
         compose.onNodeWithText("Require passkey").assertIsNotEnabled()
         compose.onNodeWithText("Passkey").performTextReplacement("482913")
@@ -127,16 +138,12 @@ class ConnectTest {
         host.connected("ble:58:2A:BD:34:F1:82")
         show()
         compose.onNodeWithText("Anyone nearby", substring = true).assertDoesNotExist()
-        openCommands()
-        compose.onNodeWithText("Set passkey").assertIsDisplayed()
     }
 
     @Test
-    fun overWiFiThereIsNoPasskey() {
+    fun overWiFiThereIsNoWarning() {
         host.connected()
         show()
-        compose.onNodeWithText("Set passkey").assertDoesNotExist()
-        openCommands()
         compose.onNodeWithText("Set passkey").assertDoesNotExist()
     }
 
@@ -176,6 +183,7 @@ class ConnectTest {
         host.engine.finish(code = -5)
         compose.onNodeWithText("Run").assertIsDisplayed()
         compose.onNodeWithText("Command").assertIsEnabled()
+        openDevice()
         compose.onNodeWithText("Disconnect").performClick()
         compose.onNodeWithText("No Proxmark connected").assertIsDisplayed()
     }

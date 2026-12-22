@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: pm5 bwm wifi on --ssid "My phone" --pwd "a secret of mine". Card: simulated, --module.
+[=] Bringing up BWM WiFi (SSID "My phone", TCP port 18888)... this can take ~15s
+[+] WiFi................ connected, IP 192.168.43.17
+[?] Hint: Use `pm3 -p tcp:192.168.43.17:18888`
+[?]       by name: `pm3 -p tcp:Proxmark5:18888`
+[?]       by mDNS: `pm3 -p tcp:Proxmark5.local:18888`

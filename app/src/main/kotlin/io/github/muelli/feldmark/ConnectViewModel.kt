@@ -83,11 +83,6 @@ class ConnectViewModel(
     /** Whether anyone in range could use the connected Proxmark as well. */
     fun isOpenToAll(): Boolean = EngineService.bluetoothAddress(engine.value.address)?.let { !isPaired(it) } ?: false
 
-    fun requirePairing(passkey: String) {
-        require(isPasskey(passkey))
-        session.execute("pm5 bwm ble pairing --on -k $passkey")
-    }
-
     override fun onCleared() = endSearch()
 
     fun setAddress(address: String) {

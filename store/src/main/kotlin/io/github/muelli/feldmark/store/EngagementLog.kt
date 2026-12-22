@@ -9,7 +9,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeParseException
 
-enum class Action { CONNECT, COMMAND, IDENTIFY, FIND_KEYS, DUMP, READER, WRITE, EMULATE, ERASE, SNIFF }
+enum class Action { CONNECT, COMMAND, IDENTIFY, FIND_KEYS, DUMP, READER, WRITE, EMULATE, ERASE, SNIFF, DEVICE }
 
 /**
  * One line of the engagement log: a client command, or the outcome of an action if [command] is empty.

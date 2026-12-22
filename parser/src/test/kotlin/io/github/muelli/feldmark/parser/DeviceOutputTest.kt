@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.muelli.feldmark.parser
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class DeviceOutputTest {
+
+    private fun golden(name: String): List<String> =
+        checkNotNull(javaClass.getResource("/golden/$name.txt")).readText().lines().dropWhile { it.startsWith("#") }
+
+    @Test
+    fun theStatus() {
+        val output = golden("hw-status-module")
+        assertThat(DeviceOutput.battery(output)).isEqualTo("80 %, 3.98 V, 23.5 C, charging 210 mA")
+        assertThat(DeviceOutput.module(output)).isEqualTo("V5 on ESP32-C2")
+        assertThat(DeviceOutput.battery(listOf("[#] BWM", "[#]   Firmware............ V5"))).isNull()
+        // Not the line about the client.
+        assertThat(DeviceOutput.firmware(golden("hw-version"))).isEqualTo("Iceman/simulated/000000000")
+    }
+
+    @Test
+    fun bluetooth() {
+        assertThat(DeviceOutput.bluetooth(golden("pm5-bwm-ble-status")))
+            .isEqualTo(BluetoothSettings(on = true, connected = false, name = "Proxmark5", pairing = false, factoryPasskey = false, paired = 2))
+        val paired = checkNotNull(DeviceOutput.bluetooth(golden("pm5-bwm-ble-pairing")))
+        assertThat(paired.pairing).isTrue()
+        assertThat(paired.factoryPasskey).isFalse()
+        assertThat(DeviceOutput.bluetooth(golden("pm5-bwm-ble-status-none"))).isNull()
+        val factory = DeviceOutput.bluetooth(
+            listOf(
+                "[=] BLE................. \u001B[32mon\u001B[0m, \u001B[32mclient connected\u001B[0m",
+                "[=] Pairing............. required, passkey 123456 ( default )",
+                "[=] Bonded devices...... 8 (or more)",
+            ),
+        )
+        assertThat(factory).isEqualTo(BluetoothSettings(true, connected = true, name = null, pairing = true, factoryPasskey = true, paired = 8))
+        assertThat(DeviceOutput.bluetooth(listOf("[=] BLE................. off ( USB/WiFi only )"))?.on).isFalse()
+    }
+
+    @Test
+    fun wifi() {
+        assertThat(DeviceOutput.wifi(golden("pm5-bwm-wifi-status"))).isEqualTo(WifiSettings(WifiLink.OFF))
+        assertThat(DeviceOutput.wifi(golden("pm5-bwm-wifi-on"))).isEqualTo(WifiSettings(WifiLink.CONNECTED, "192.168.43.17"))
+        fun link(state: String) = DeviceOutput.wifi(listOf("[+] WiFi................ $state"))?.link
+        assertThat(link("associated, waiting for a DHCP lease")).isEqualTo(WifiLink.NO_ADDRESS)
+        assertThat(link("reconnecting")).isEqualTo(WifiLink.CONNECTING)
+        assertThat(link("connect task stopped")).isEqualTo(WifiLink.NOT_CONNECTED)
+        assertThat(link("not connected (configured)")).isEqualTo(WifiLink.NOT_CONNECTED)
+        assertThat(DeviceOutput.wifi(emptyList())).isNull()
+    }
+
+    @Test
+    fun idle() {
+        assertThat(DeviceOutput.idle(golden("pm5-bwm-idle"))).isEqualTo(0)
+        assertThat(DeviceOutput.idle(golden("pm5-bwm-idle-set"))).isEqualTo(300)
+        assertThat(DeviceOutput.idle(emptyList())).isNull()
+        assertThat(DeviceOutput.setIdle(0)).isEqualTo("pm5 bwm idle --off")
+        assertThat(DeviceOutput.setIdle(900)).isEqualTo("pm5 bwm idle -t 900")
+    }
+
+    @Test
+    fun aNameThatTheModuleCannotTake() {
+        assertThat(DeviceOutput.setName("Field 1")).isEqualTo("pm5 bwm name --set \"Field 1\"")
+        for (name in listOf("", " ", "Sixteen letters!", "Müller", "a\"b c")) assertThat(DeviceOutput.setName(name)).isNull()
+    }
+
+    @Test
+    fun aNetworkThatTheClientCannotTake() {
+        assertThat(DeviceOutput.joinWifi("My phone", "a secret of mine")).isEqualTo("pm5 bwm wifi on --ssid \"My phone\" --pwd \"a secret of mine\"")
+        assertThat(DeviceOutput.joinWifi("Café", "")).isEqualTo("pm5 bwm wifi on --ssid \"Café\"")
+        // The client has no escapes, but a word can have quotes inside.
+        assertThat(DeviceOutput.joinWifi("a", "it'sFine\"")).isEqualTo("pm5 bwm wifi on --ssid \"a\" --pwd it'sFine\"")
+        assertThat(DeviceOutput.joinWifi("Tobi's phone", "")).isNull()
+        assertThat(DeviceOutput.joinWifi("a", "short")).isNull()
+        assertThat(DeviceOutput.joinWifi("a", "x".repeat(64))).isNull()
+        assertThat(DeviceOutput.joinWifi("", "")).isNull()
+        assertThat(DeviceOutput.joinWifi("ü".repeat(17), "")).isNull()
+        assertThat(DeviceOutput.joinWifi("a\nhw reset", "")).isNull()
+    }
+}

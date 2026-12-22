@@ -60,11 +60,12 @@ private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
     SNIFF(R.string.tab_sniff, R.drawable.ic_symbol_hearing),
     LIBRARY(R.string.tab_library, R.drawable.ic_symbol_folder_open),
     TERMINAL(R.string.tab_terminal, R.drawable.ic_symbol_terminal),
+    DEVICE(R.string.tab_device, R.drawable.ic_symbol_settings),
 }
 
 /**
  * [onConnect] is called before a connection starts. [onSearch] looks for Proxmarks in Bluetooth range.
- * [onUsb] connects to the one on the USB port.
+ * [onUsb] connects to the one on the USB port. [traceSwitch] sets what the log records.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -74,11 +75,13 @@ fun StartScreen(
     libraryViewModel: LibraryViewModel,
     sniffViewModel: SniffViewModel,
     terminalViewModel: TerminalViewModel,
+    deviceViewModel: DeviceViewModel,
     onOpenLog: () -> Unit,
     onOpenEngagement: () -> Unit = {},
     onConnect: () -> Unit = {},
     onSearch: () -> Unit = {},
     onUsb: () -> Unit = {},
+    traceSwitch: @Composable () -> Unit = {},
 ) {
     val found by viewModel.found.collectAsState()
     val engine by viewModel.engine.collectAsState()
@@ -87,7 +90,7 @@ fun StartScreen(
         viewModel.connect()
     }
     var tab by rememberSaveable { mutableStateOf(Tab.SCAN) }
-    var settingPasskey by rememberSaveable { mutableStateOf(false) }
+    var form by rememberSaveable { mutableStateOf<DeviceForm?>(null) }
     val library by libraryViewModel.state.collectAsState()
     if (library.open != null) {
         CardScreen(libraryViewModel, engine, viewModel::stop)
@@ -99,12 +102,15 @@ fun StartScreen(
     val identifying = connected && tab == Tab.SCAN
     val sniffing = connected && tab == Tab.SNIFF
     val inTerminal = connected && tab == Tab.TERMINAL
+    val inDevice = !searching && tab == Tab.DEVICE
+    val device by deviceViewModel.state.collectAsState()
     val terminal by terminalViewModel.state.collectAsState()
     // The keyboard leaves little room.
-    val typing = inTerminal && WindowInsets.isImeVisible
+    val typing = (inTerminal || inDevice) && WindowInsets.isImeVisible
     val sniff by sniffViewModel.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     SniffMessages(sniffViewModel, sniff, snackbar)
+    DeviceMessages(deviceViewModel, device, snackbar)
     LibraryMessages(libraryViewModel, library, snackbar)
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -132,17 +138,17 @@ fun StartScreen(
                         }
                         sniffing -> SniffControls(sniffViewModel, sniff, engine, viewModel::stop)
                         identifying -> if (engine.running) StopButton(engine, viewModel::stop)
-                        inTerminal && settingPasskey -> PasskeyForm(onCancel = { settingPasskey = false }) {
-                            settingPasskey = false
-                            viewModel.requirePairing(it)
-                        }
-                        inTerminal -> {
-                            TerminalControls(terminalViewModel, terminal, engine, viewModel::stop)
-                            if (!typing) ConnectionControls(viewModel, engine) { settingPasskey = true }
+                        inTerminal -> TerminalControls(terminalViewModel, terminal, engine, viewModel::stop)
+                        inDevice && connected -> when (val open = form) {
+                            null -> {
+                                if (engine.running) StopButton(engine, viewModel::stop)
+                                WideTonalButton(R.string.disconnect, viewModel::disconnect)
+                            }
+                            else -> DeviceFormFields(open, deviceViewModel, device, !engine.running) { form = null }
                         }
                         else -> ConnectControls(viewModel, engine, connect, onSearch, onUsb)
                     }
-                    if (!identifying && !inLibrary && !sniffing && !typing) WideTonalButton(R.string.open_log, onOpenLog)
+                    if (!connected && !inLibrary && !inDevice) WideTonalButton(R.string.open_log, onOpenLog)
                 }
                 if (!searching && !typing) Tabs(tab) { tab = it }
             }
@@ -166,8 +172,8 @@ fun StartScreen(
                     if (remember(engine.address, engine.running) { viewModel.isOpenToAll() }) {
                         Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
                         TextButton({
-                            settingPasskey = true
-                            tab = Tab.TERMINAL
+                            form = DeviceForm.PASSKEY
+                            tab = Tab.DEVICE
                         }) { Text(stringResource(R.string.pairing_set)) }
                     }
                     val state by identifyViewModel.state.collectAsState()
@@ -183,6 +189,12 @@ fun StartScreen(
                     }
                 }
                 inTerminal && terminal.browsing -> History(terminalViewModel, terminal, Modifier.fillMaxWidth().weight(1f))
+                inDevice -> Device(deviceViewModel, device, engine, Modifier.fillMaxWidth().weight(1f), { form = it }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        traceSwitch()
+                        WideTonalButton(R.string.open_log, onOpenLog)
+                    }
+                }
                 // Also without a connection: the last output often says why.
                 else -> Console(engine, Modifier.fillMaxWidth().weight(1f))
             }

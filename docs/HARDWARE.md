@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 CI has no Proxmark. These steps need a PM5, a computer with the RRG client, and a phone with Android 12 or later.
 
-From WP7 on, the output of commands, the command line, Disconnect and View log are under Commands.
+From WP7 on, the output of commands, and the command line are under Terminal. From WP14 on, Disconnect, Set passkey and View log are under Device.
 
 ## WP2: `hw status` over Wi-Fi
 
@@ -58,7 +58,7 @@ The PM5 needs its battery and wireless module, with Bluetooth on (it is by defau
 1. In Feldmark, tap Search over Bluetooth, allow access to nearby devices, and tap the Proxmark. Expected: "Connected", and below it the output of `hw status`.
 2. Expected: a warning that anyone nearby can use the Proxmark. If a computer has paired it before, the warning may be missing.
 3. Run `hf search` with and without a card. Expected: a result, and no line with "Received packet frame".
-4. Tap Set passkey, enter 6 digits of your own, and tap Require passkey. Expected: "Passkey set", and then the connection ends.
+4. Tap Set passkey, on the Scan or Device tab, enter 6 digits of your own, and tap Require passkey. Expected: "Saved on the Proxmark", and then the connection ends.
 5. Search and connect again. Expected: Android asks for the passkey. First enter a wrong one: "The Proxmark refused this phone". Then connect again with the right one: "Connected", without the warning.
 6. Disconnect and connect again. Expected: Android does not ask.
 7. Switch the PM5 off while it is connected and idle. Expected: "Connection lost" within about 20 seconds.
@@ -164,6 +164,18 @@ You need your own cards and a reader that accepts them.
 3. Drag the output upwards during `hw tune`. Expected: it stays where you put it. Scroll to the end: it follows again.
 4. Long-press a line of the output. Expected: it can be selected and copied.
 5. With a USB or Bluetooth keyboard: the arrow keys go through the history, Tab completes.
+
+## WP14: device settings
+
+1. Connect over Bluetooth and open the Device tab. Expected: after a few seconds battery, both firmware versions, name, pairing, Wi-Fi and idle time. Note everything that says "Not reported".
+2. Turn on the phone's hotspot. Tap Join a network, and enter its name and password. Expected: within about 15 seconds "Connected with address". Compare the address with the one that the desktop client shows for `pm5 bwm wifi status`.
+3. Tap Disconnect, then Connect. Expected: the address is already filled in, and the connection now uses Wi-Fi.
+4. Tap Turn off Wi-Fi and confirm. Expected: the connection ends.
+5. Over Bluetooth or USB, tap Change name, and enter "Field 1". Expected: the Proxmark restarts, and the search then shows the new name. If Android shows the old one, turn Bluetooth off and on.
+6. Choose 5 min under "Switch off when idle on battery". Unplug the Proxmark, disconnect, and wait. Expected: it goes off after 5 minutes. Set it back to what it was.
+7. Tap Forget paired devices. Expected: this phone must pair again. Without removing the Proxmark in Android's Bluetooth settings first, the connection may fail: note what the app says.
+8. Export the log with redaction on. Check that neither the Wi-Fi password nor the passkey is in it.
+9. Send back: the exported log, and the steps that failed.
 
 ## Recordings for the replay
 

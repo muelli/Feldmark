@@ -48,7 +48,7 @@ class SniffScreenTest {
         sniff = testSniff(host.session, folder, files)
         compose.setContent {
             MaterialTheme {
-                StartScreen(connect, IdentifyViewModel(host.session, testJournal(folder)), testLibrary(session = host.session), sniff, testTerminal(host.session), onOpenLog = {})
+                StartScreen(connect, IdentifyViewModel(host.session, testJournal(folder)), testLibrary(session = host.session), sniff, testTerminal(host.session), testDevice(host.session), onOpenLog = {})
             }
         }
         tap("Sniff")
