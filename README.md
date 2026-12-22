@@ -32,7 +32,7 @@ JDK 21, Android SDK with compile SDK 37.1, NDK 27.2.12479018 and CMake 3.22.1. T
 
 `versionCode` is the total number of commits (`git rev-list --count HEAD`). Untagged builds are named `<code>-rc`; tagged builds `<code>`.
 
-Releases go to the project's own F-Droid repository first, and later to f-droid.org. Neither exists yet. The workflows for signing, releasing and publishing are in place, but publishing starts only by hand.
+Releases go to the project's own F-Droid repository first, and later to f-droid.org. Neither exists yet. Publishing starts only by hand, see [releasing](docs/RELEASING.md).
 
 ## Continuous integration
 

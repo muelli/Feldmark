@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Metadata for the own F-Droid repository, and the draft for f-droid.org.
-# For the inclusion request, copy it to metadata/ in a fork of https://gitlab.com/fdroid/fdroiddata,
-# strip these comments, and add AllowedAPKSigningKeys: the SHA-256 of signing/app-cert.pem.
+# Metadata for the own F-Droid repository, and the draft for f-droid.org. How to submit it: docs/RELEASING.md.
+# AllowedAPKSigningKeys is the SHA-256 of signing/app-cert.pem.
+# scandelete: F-Droid's scanner finds test data and firmware for the Proxmark there. The app contains none of it.
 
 Categories:
   - Security
@@ -27,14 +27,23 @@ Builds:
     submodules: true
     gradle:
       - yes
+    scandelete:
+      - third_party/lz4/tests
+      - third_party/proxmark3/client/deps/linenoise-ng-1.0.1.zip
+      - third_party/proxmark3/client/resources
+      - third_party/proxmark3/tools
+      - third_party/proxmark3/traces
     ndk: 27.2.12479018
+
+AllowedAPKSigningKeys: 8f2246be74cf1d9d274be38927b5597f3706774f56b05c0a137d8ff2176664e3
 
 MaintainerNotes: |-
   versionName and versionCode are the same single integer (the commit count);
   release tags are v<versionCode>. Builds are byte-for-byte reproducible
   (enforced by the upstream reproducible.yml on every push and tag).
 
-AutoUpdateMode: Version v%c
+AutoUpdateMode: Version
 UpdateCheckMode: Tags
+UpdateCheckData: '|^v(\d+)$||^v(\d+)$'
 CurrentVersion: '1'
 CurrentVersionCode: 1

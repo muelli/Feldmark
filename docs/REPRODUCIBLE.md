@@ -19,7 +19,7 @@ toolchain give an identical APK, apart from the signature. Adapted from KabelWac
 
 1. Get the published signed APK, `feldmark-<versionCode>.apk`, from the
    [F-Droid repository](https://muelli.github.io/Feldmark/) or the GitHub Release.
-2. Check out the matching tag.:
+2. Check out the matching tag:
    ```bash
    git clone https://github.com/muelli/Feldmark
    cd Feldmark

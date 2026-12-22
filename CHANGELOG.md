@@ -27,3 +27,5 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - Connection to a Proxmark 5 over USB. Android offers Feldmark when a Proxmark is plugged in.
 - Connection to a Proxmark 5 over Bluetooth, with a search, pairing, and a way to set the passkey. The app warns if anyone nearby could use the Proxmark.
 - The Proxmark client runs in its own process, so a crash does not end the app. Commands can be typed, and stopped while they run.
+- Device settings: battery, firmware, passkey, paired devices, name, Wi-Fi network, and when the Proxmark switches off.
+- German. Shortcuts on the app icon, vibration for good and bad news, tabs at the side on wide screens, and a choice of colours.
