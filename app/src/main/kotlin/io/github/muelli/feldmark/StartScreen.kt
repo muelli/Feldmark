@@ -64,7 +64,7 @@ fun StartScreen(viewModel: ConnectViewModel, onOpenLog: () -> Unit, onConnect: (
             if (engine.running || engine.link == Link.CONNECTING || engine.link == Link.RECONNECTING) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             }
-            Output(engine.lines, follow = engine.running, Modifier.fillMaxWidth().weight(1f))
+            Output(engine.lines, Modifier.fillMaxWidth().weight(1f))
         }
     }
 }
@@ -132,10 +132,11 @@ private fun CommandControls(viewModel: ConnectViewModel, engine: EngineState) {
 }
 
 @Composable
-private fun Output(lines: List<String>, follow: Boolean, modifier: Modifier) {
+private fun Output(lines: List<String>, modifier: Modifier) {
     val list = rememberLazyListState()
-    LaunchedEffect(lines, follow) {
-        if (follow && lines.isNotEmpty()) list.scrollToItem(lines.lastIndex)
+    // Also for lines that arrive together with the end of the command: they hold the result.
+    LaunchedEffect(lines) {
+        if (lines.isNotEmpty()) list.scrollToItem(lines.lastIndex)
     }
     LazyColumn(modifier, list) {
         items(lines) { line ->
