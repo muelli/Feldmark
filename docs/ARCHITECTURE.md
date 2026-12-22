@@ -16,8 +16,8 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 | `:pm3native` | NDK build of libpm3, JNI bridge, one-thread command interface; Wi-Fi through the client's own `tcp:` | done |
 | `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
 | `:transport` | search and link over BLE, link over USB, local socket bridge | done |
-| `:parser` | client text output to typed results, pure Kotlin | searches, details of ISO 15693, iCLASS and Gen 4 GTU cards |
-| `:store` | cards, dumps and key dictionaries as plain files, pure Kotlin | done; the engagement log follows in WP12, settings in WP14 |
+| `:parser` | client text output to typed results, pure Kotlin | searches, work on cards, recorded sniffs |
+| `:store` | cards, dumps, key dictionaries and the engagement log as plain files, pure Kotlin | done; settings follow in WP14 |
 
 A module arrives with the work package that fills it.
 
@@ -87,6 +87,21 @@ A module arrives with the work package that fills it.
 - `hf mf restore` logs in with the saved keys of the card on the antenna, or with `FFFFFFFFFFFF`.
 - The user confirms the ID and type of the card. Then the app checks the ID again before it writes, and reads the new ID afterwards.
 - A wrong check byte or invalid access bits stop writing and emulation: both can make a card useless.
+
+## Sniff
+
+- `SniffViewModel` runs the command that listens, then the one that lists the record. `SniffOutput` turns the list into messages, keys and T5577 commands.
+- The session keeps the last 2000 lines only, so the view model collects the lines itself.
+- For ISO 14443-A, Stop ends the sniff. For iCLASS and ISO 15693, only the button on the Proxmark does, so the app shows no Stop button and says so. The sniffs at 125 kHz end on their own.
+- The record itself comes from `trace save` and can be exported for the desktop client.
+
+## Engagement log
+
+- `EngagementLog` appends one line per entry to `files/engagement.log`: time, action, saved card, card on the antenna, command, result and duration.
+- `EngineSession.onEnd` reports every command that ends. A `Deed` in the coroutine context says which action and card it belongs to. A command without one was typed.
+- `WorkRunner`, `IdentifyViewModel` and `SniffViewModel` add an entry for the outcome of the whole action.
+- An export is CSV or JSON. It leaves out keys and card contents unless the user chooses otherwise. Card numbers stay, as the log would be of no use without them.
+- A command that was running when Android ended the UI is missing in the log.
 
 ## Replayed Proxmark
 

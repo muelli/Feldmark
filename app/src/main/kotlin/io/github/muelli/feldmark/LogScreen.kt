@@ -4,6 +4,7 @@ package io.github.muelli.feldmark
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -201,7 +202,14 @@ private fun LogActions(
 }
 
 @Composable
-private fun ExportDialog(redact: Boolean, onRedact: (Boolean) -> Unit, onDismiss: () -> Unit, onExport: () -> Unit) {
+fun ExportDialog(
+    redact: Boolean,
+    onRedact: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onExport: () -> Unit,
+    @StringRes redacted: Int = R.string.log_redact_on,
+    @StringRes complete: Int = R.string.log_redact_off,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.log_export_title)) },
@@ -216,7 +224,7 @@ private fun ExportDialog(redact: Boolean, onRedact: (Boolean) -> Unit, onDismiss
                     Checkbox(checked = redact, onCheckedChange = null)
                     Text(stringResource(R.string.log_redact))
                 }
-                Text(stringResource(if (redact) R.string.log_redact_on else R.string.log_redact_off))
+                Text(stringResource(if (redact) redacted else complete))
             }
         },
         confirmButton = { TextButton(onExport) { Text(stringResource(R.string.log_choose_file)) } },

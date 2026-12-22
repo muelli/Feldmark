@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf iclass list -1. Card: hf_iclass_sniff.trace of the client's repository.
+[+] Recorded activity ( 504 bytes )
+[=] start = start of start frame. end = end of frame. src = source of transfer.
+[=] ISO15693 / iCLASS - all times are in carrier periods (1/13.56MHz)
+
+      Start |        End | Src | Data (! denotes parity error)                                           | CRC | Annotation
+------------+------------+-----+-------------------------------------------------------------------------+-----+--------------------
+          0 |      11264 | Rdr |0A                                                                       |     | ACTALL
+      53088 |      64352 | Rdr |0C                                                                       |     | IDENTIFY
+    1159264 |    1161312 | Tag |<SOF>                                                                    |     |
+    1196544 |    1207808 | Rdr |0C                                                                       |     | IDENTIFY
+    1211424 |    1256480 | Tag |73  A2  05  60  FF  5F  02  1C [9C  F2]                                  |  ok |
+    1223072 |    1299872 | Rdr |81  73  A2  05  60  FF  5F  02  1C                                       |     | SELECT
+    1303520 |    1348576 | Tag |98  13  2D  00  FB  FF  12  E0 [53  52]                                  |  ok |
+    1620768 |    1656608 | Rdr |0C  05 [DE  64]                                                          |  ok | READ(5)
+    1660256 |    1705312 | Tag |FF  FF  FF  FF  FF  FF  FF  FF [EA  F5]                                  |  ok |
+    1807360 |    1826816 | Rdr |88  02                                                                   |     | READCHECK[Kd](2)
+    1830432 |    1867296 | Tag |FF  FF  FF  FF  F7  FF  FF  FF                                           |     |
+    1977536 |    2054336 | Rdr |05  D9  93  64  18  DD  3A  24  29                                       |     | CHECK ( AEA684A6DAB23278 )
+    2057952 |    2078432 | Tag |50  47  EF  4A                                                           |     | CHECK SUCCESS
+    2115296 |    2233056 | Rdr |87  02  FF  FF  FF  FF  F6  FF  FF  FF  4D  9D  7F  EE                   |     | UPDATE(2)
+    2270944 |    2316000 | Tag |F6  FF  FF  FF  FF  FF  FF  FF [E9  59]                                  |  ok |
+    2386208 |    2422048 | Rdr |0C  06 [45  56]                                                          |  ok | READ(6)
+    2425696 |    2470752 | Tag |00  00  00  00  00  00  E0  14 [B3  CD]                                  |  ok |
+    2610080 |    2645920 | Rdr |06  06 [45  56]                                                          |  ok | READ4(6)
+    2649568 |    2792928 | Tag |00  00  00  00  00  00  E0  14  FF  FF  FF  FF  FF  FF  FF  FF  FF  FF   |     |
+            |            |     |FF  FF  FF  FF  FF  FF  FF  FF  FF  FF  FF  FF  FF  FF [FB  DF]          |  ok |
+   12200608 |   12211872 | Rdr |0A                                                                       |     | ACTALL
+   12215520 |   12217568 | Tag |<SOF>                                                                    |     |
+   12254112 |   12265376 | Rdr |0C                                                                       |     | IDENTIFY
+   12269024 |   12314080 | Tag |73  A2  05  60  FF  5F  02  1C [9C  F2]                                  |  ok |
+   12280672 |   12357472 | Rdr |81  73  A2  05  60  FF  5F  02  1C                                       |     | SELECT
+   12361120 |   12406176 | Tag |98  13  2D  00  FB  FF  12  E0 [53  52]                                  |  ok |
+   18923424 |   18934688 | Rdr |0A                                                                       |     | ACTALL
+   18938336 |   18940384 | Tag |<SOF>                                                                    |     |
+   18976672 |   18987936 | Rdr |0C                                                                       |     | IDENTIFY
+   18991520 |   19036576 | Tag |73  A2  05  60  FF  5F  02  1C [9C  F2]                                  |  ok |
+   19003200 |   19080000 | Rdr |81  73  A2  05  60  FF  5F  02  1C                                       |     | SELECT
+   19083616 |   19128672 | Tag |98  13  2D  00  FB  FF  12  E0 [53  52]                                  |  ok |

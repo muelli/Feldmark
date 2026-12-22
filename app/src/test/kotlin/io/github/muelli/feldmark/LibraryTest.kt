@@ -23,6 +23,7 @@ import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.store.CardStore
 import io.github.muelli.feldmark.store.Dictionary
 import io.github.muelli.feldmark.store.DictionaryStore
+import io.github.muelli.feldmark.store.EngagementLog
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
@@ -45,6 +46,15 @@ class FakeFiles : UserFiles {
     override fun write(target: Uri, content: ByteArray) { this.content[target] = ImportedFile("written", content) }
 }
 
+fun testEngagement(folder: File = createTempDirectory().toFile()) = EngagementLog(folder.resolve("engagement.log"))
+
+/** In the tests, everything runs at once and in order. */
+fun testJournal(folder: File = createTempDirectory().toFile()) =
+    Journal(testEngagement(folder), CoroutineScope(SupervisorJob()), Dispatchers.Main.immediate)
+
+fun testSniff(session: EngineSession, folder: File = createTempDirectory().toFile(), files: UserFiles = FakeFiles()) =
+    SniffViewModel(session, testJournal(folder), files, folder.resolve("client"), Dispatchers.Main.immediate)
+
 fun testLibrary(
     folder: File = createTempDirectory().toFile(),
     files: UserFiles = FakeFiles(),
@@ -62,7 +72,7 @@ fun testLibrary(
             else -> error(name)
         }
     }
-    val work = CardWork(session, cards, dictionaries, folder.resolve("client"), clientKeys, CoroutineScope(SupervisorJob()), io)
+    val work = CardWork(session, testJournal(folder), cards, dictionaries, folder.resolve("client"), clientKeys, CoroutineScope(SupervisorJob()), io)
     return LibraryViewModel(cards, dictionaries, files, work, { listOf(Dictionary("mfc_default_keys.dic", 2)) }, io)
 }
 
@@ -87,7 +97,7 @@ class LibraryTest {
         library = testLibrary(folder, files)
         compose.setContent {
             MaterialTheme {
-                StartScreen(connect, IdentifyViewModel(session), library, onOpenLog = {})
+                StartScreen(connect, IdentifyViewModel(session, testJournal()), library, testSniff(session), onOpenLog = {})
             }
         }
         compose.onNodeWithText("Library").performClick()

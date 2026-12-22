@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.muelli.feldmark.engine.EngineService.Companion.clientHome
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.transport.BleScanner
 import io.github.muelli.feldmark.transport.UsbProxmark
@@ -34,7 +35,7 @@ import java.io.Closeable
 
 private val BLUETOOTH = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
-private enum class Screen { START, LOG }
+private enum class Screen { START, LOG, ENGAGEMENT }
 
 class MainActivity : ComponentActivity() {
     private val logViewModel: LogViewModel by viewModels {
@@ -55,7 +56,25 @@ class MainActivity : ComponentActivity() {
     }
 
     private val identifyViewModel: IdentifyViewModel by viewModels {
-        viewModelFactory { initializer { IdentifyViewModel((application as FeldmarkApplication).engine.session) } }
+        viewModelFactory { initializer { (application as FeldmarkApplication).let { IdentifyViewModel(it.engine.session, it.journal) } } }
+    }
+
+    private val sniffViewModel: SniffViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as FeldmarkApplication
+                SniffViewModel(app.engine.session, app.journal, AndroidUserFiles(app.contentResolver), app.clientHome, app.io)
+            }
+        }
+    }
+
+    private val engagementViewModel: EngagementViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as FeldmarkApplication
+                EngagementViewModel(app.engagement, AndroidUserFiles(app.contentResolver), app.io)
+            }
+        }
     }
 
     private val libraryViewModel: LibraryViewModel by viewModels {
@@ -165,13 +184,16 @@ class MainActivity : ComponentActivity() {
                     connectViewModel,
                     identifyViewModel,
                     libraryViewModel,
+                    sniffViewModel,
                     onOpenLog = { screen = Screen.LOG },
+                    onOpenEngagement = { screen = Screen.ENGAGEMENT },
                     onConnect = ::askForNotifications,
                     onSearch = ::search,
                     onUsb = ::connectUsb,
                 )
             }
             Screen.LOG -> LogScreen(logViewModel, onBack = { screen = Screen.START })
+            Screen.ENGAGEMENT -> EngagementScreen(engagementViewModel, onBack = { screen = Screen.START })
         }
     }
 }

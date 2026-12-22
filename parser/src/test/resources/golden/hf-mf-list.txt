@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf mf list -1. Card: hf_mf_hid_sio_sim.trace of the client's repository.
+[+] Recorded activity ( 742 bytes )
+[=] start = start of start frame. end = end of frame. src = source of transfer.
+[=] ISO14443A - all times are in carrier periods (1/13.56MHz)
+
+      Start |        End | Src | Data (! denotes parity error)                                           | CRC | Annotation
+------------+------------+-----+-------------------------------------------------------------------------+-----+--------------------
+          0 |        992 | Rdr |52(7)                                                                    |     | WUPA
+       2100 |       4468 | Tag |04  00                                                                   |     |
+    1666434 |    1667426 | Rdr |52(7)                                                                    |     | WUPA
+    1668534 |    1670902 | Tag |04  00                                                                   |     |
+    3283458 |    3284450 | Rdr |52(7)                                                                    |     | WUPA
+    3285558 |    3287926 | Tag |04  00                                                                   |     |
+    3292342 |    3294806 | Rdr |93  20                                                                   |     | ANTICOLL
+    3295850 |    3301738 | Tag |56  DD  89  78  7A                                                       |     |
+    3306624 |    3317088 | Rdr |93  70  56  DD  89  78  7A [BA  96]                                      |  ok | SELECT_UID
+    3318196 |    3321716 | Tag |08 [B6  DD]                                                              |  ok |
+    3629312 |    3634016 | Rdr |60  00 [F5  7B]                                                          |  ok | AUTH-A(0)
+    3638964 |    3643636 | Tag |1E  D2  4A  6A                                                           |     | AUTH: nt (lfsr16 index 18600)
+    3803174 |    3812550 | Rdr |44! 0D  59  13  C2  61! 1A  1B!                                          |     | AUTH: nr ar (enc)
+    3821274 |    3825946 | Tag |58! B8! 14  2C!                                                          |     | AUTH: at (enc)
+    3940318 |    3945022 | Rdr |44  70! 9A! 44                                                           |     |
+            |            |  *  |                                              key A0A1A2A3A4A5 prng WEAK |     |
+            |            |  *  |30  00  02  A8                                                           |  ok | READBLOCK(0)
+    3960978 |    3981778 | Tag |F7  6C  8F! DD  04! 49  1F! 01  41  74  2B! E5  CE! 10! DE  ED  9C  0A   |     |
+            |            |  *  |56  DD  89  78  7A  88  04  00  C8  23  00  20  00  00  00  19  D3  99   |  ok |
+    4115144 |    4119848 | Rdr |CC! 1E  08  08!                                                          |     |
+            |            |  *  |30  01  8B  B9                                                           |  ok | READBLOCK(1)
+    4135932 |    4156796 | Tag |65! 20! 97  43! 23  65! F9  68  70  F5! 8D  56  C8  9F! 1F  6F  76! EC   |     |
+            |            |  *  |1A  02  00  00  01  3D  01  3D  00  00  00  00  00  00  00  00  B2  B4   |  ok |
+    4289828 |    4294532 | Rdr |6F! 2F! 55! 31!                                                          |     |
+            |            |  *  |30  02  10  8B                                                           |  ok | READBLOCK(2)
+    4310488 |    4331288 | Tag |80  CD  BB! 83! 38! F6  2A! B4  62  E3! 7C! 06  B8! ED! 57! 08  12  6C   |     |
+            |            |  *  |00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  37  49   |  ok |
+    4464378 |    4469082 | Rdr |3B  74  11  16!                                                          |     |
+            |            |  *  |30  03  99  9A                                                           |  ok | READBLOCK(3)
+    4485358 |    4506158 | Tag |7C! 30! 97! D6! 2C! BA  D9! 43! 52  E2  F1  2F  39! 47! 0B! C4  31! 6F   |     |
+            |            |  *  |00  00  00  00  00  00  78  77  88  C1  00  00  00  00  00  00  3E  30   |  ok |
+    4664670 |    4669374 | Rdr |E8! 5D! 1E! CC                                                           |     |
+            |            |  *  |60  08  BD  F7                                                           |  ok | AUTH-A(8)
+    4676370 |    4681042 | Tag |A5  1E  C8  D8                                                           |     | AUTH: nt (enc)
+    4841474 |    4850786 | Rdr |34  D8! D0  2C! 58! 90  82! AD!                                          |     | AUTH: nr ar (enc)
+    4859830 |    4864502 | Tag |8B  3C! 44! F3                                                           |     | AUTH: at (enc)
+    4979202 |    4983906 | Rdr |54  03  DD  07!                                                          |     |
+            |            |  *  |                                                         key 3B7E4FD575AD|     |
+            |            |  *  |30  08  4A  24                                                           |  ok | READBLOCK(8)
+    4999862 |    5020726 | Tag |C8  D6! 14  92! 58  5D  46! 4E! F7! F2! F8! CA! 55! 6A  2E  33  D5! AB   |     |
+            |            |  *  |30  2F  81  02  97  27  A5  02  05  00  A6  08  81  01  01  04  DE  AF   |  ok |
+    5160648 |    5165352 | Rdr |D1! CD  5E  F2!                                                          |     |
+            |            |  *  |30  08  4A  24                                                           |  ok | READBLOCK(8)
+    5181436 |    5202300 | Tag |5E! 3D! D4! 2F! F8! 06! 1C  61  77  CA! FB! 6A! AB  BC  39! 2E! 24! 06!  |     |
+            |            |  *  |30  2F  81  02  97  27  A5  02  05  00  A6  08  81  01  01  04  DE  AF   |  ok |
+    5338370 |    5343138 | Rdr |41  3B  B6  78!                                                          |     |
+            |            |  *  |30  09  C3  35                                                           |  ok | READBLOCK(9)
+    5358902 |    5379702 | Tag |2A! E9! 58! E4! 1F! 98! 9F  C4  0F  B8! E2! 6E  14! 88  28  00! 8A  D3!  |     |
+            |            |  *  |03  03  00  08  A7  17  85  15  05  B6  80  94  A8  E4  54  F1  62  B5   |  ok |
+    5516544 |    5521248 | Rdr |57! F2! F2  0F                                                           |     |
+            |            |  *  |30  0A  58  07                                                           |  ok | READBLOCK(10)
+    5537204 |    5558004 | Tag |30  CB  72  16! 06! A2  7C  5D! 09  1B! 7C  FF! 86  77  C4  D1! B6  00   |     |
+            |            |  *  |DB  4B  F3  2A  B7  7F  92  07  FC  59  9F  2A  64  A9  02  05  49  B4   |  ok |
+    5695304 |    5700008 | Rdr |B2  FA  F9! 72                                                           |     |
+            |            |  *  |60  0C  99  B1                                                           |  ok | AUTH-A(12)
+    5707132 |    5711804 | Tag |A5  1E  C8  D8                                                           |     | AUTH: nt (enc)
+    5870244 |    5879556 | Rdr |A7  E3  D2  FD! A1! 52! 94  99                                           |     | AUTH: nr ar (enc)
+    5888600 |    5893272 | Tag |C9! 95! 84! 77                                                           |     | AUTH: at (enc)
+    6004828 |    6009532 | Rdr |F8! 16  37  D0!                                                          |     |
+            |            |  *  |                                               last used key 3B7E4FD575AD|     |
+            |            |  *  |30  0C  6E  62                                                           |  ok | READBLOCK(12)
+    6025488 |    6046352 | Tag |9B! 0D! 14  A4  5F  FA! 29! 48! C1! 0E! 8A  45  5B! 5A  72! 19! D6! 28!  |     |
+            |            |  *  |00  05  00  00  00  00  00  00  00  00  00  00  00  00  00  00  A4  29   |  ok |
+   12173860 |   12174852 | Rdr |52(7)                                                                    |     | WUPA
+   12175960 |   12178328 | Tag |04  00                                                                   |     |
+   12182708 |   12185172 | Rdr |93  20                                                                   |     | ANTICOLL
+   12186216 |   12192104 | Tag |56  DD  89  78  7A                                                       |     |
+   12196958 |   12207422 | Rdr |93  70  56  DD  89  78  7A [BA  96]                                      |  ok | SELECT_UID
+   12208530 |   12212050 | Tag |08 [B6  DD]                                                              |  ok |

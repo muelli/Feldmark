@@ -144,6 +144,19 @@ Do the parts that you have cards for. Use only cards, chips and readers that you
 10. NTAG or Ultralight: tap Read card. Then write the dump to a magic card, and emulate it with a phone as the reader.
 11. Export the log with redaction on.
 
+## WP12: sniff and engagement log
+
+You need your own cards and a reader that accepts them.
+
+1. On the Sniff tab, choose MIFARE Classic and tap Start. Hold the Proxmark between card and reader, use the card three times, then tap Stop. Expected: messages of reader and card. If the client knows the key or can work it out, it is on top and some messages are decrypted.
+2. Do the same with an NTAG or Ultralight and "Ultralight and other ISO 14443-A". A phone can be the reader.
+3. iCLASS, then ISO 15693: tap Start and use the card. Expected: no Stop button. Press the button on the Proxmark. Expected: the messages appear. If the button does nothing, note that: the only way out is then to disconnect.
+4. 125 kHz badge: hold Proxmark and badge to the reader, then tap Start. Expected: after a few seconds the badge, or "Nothing was recorded".
+5. T5577 writer: put the Proxmark between a cloner and a chip, tap Start and write at once. Expected: the commands of the cloner, and its password if it uses one.
+6. Tap Export for the desktop client. Load the file there with `trace load` and compare.
+7. Library, Engagement log: expect an entry for everything above. Export as CSV with redaction on, and check that no key is in it.
+8. Send back: the exported log, which of the steps failed, and the CSV if the card numbers in it may be shared.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

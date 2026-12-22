@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 14a list -1. Card: hf_14a_mfu.trace of the client's repository.
+[+] Recorded activity ( 372 bytes )
+[=] start = start of start frame. end = end of frame. src = source of transfer.
+[=] ISO14443A - all times are in carrier periods (1/13.56MHz)
+
+      Start |        End | Src | Data (! denotes parity error)                                           | CRC | Annotation
+------------+------------+-----+-------------------------------------------------------------------------+-----+--------------------
+          0 |       1056 | Rdr |26(7)                                                                    |     | REQA
+       2228 |       4596 | Tag |44  00                                                                   |     |
+     419818 |     422282 | Rdr |93  20                                                                   |     | ANTICOLL
+     423454 |     429278 | Tag |88  04  A8  1D  39                                                       |     |
+     839624 |     850152 | Rdr |93  70  88  04  A8  1D  39 [BB  3B]                                      |  ok | SELECT_UID
+     851324 |     854844 | Tag |04 [DA  17]                                                              |  ok |
+    1286526 |    1288990 | Rdr |95  20                                                                   |     | ANTICOLL-2
+    1290162 |    1296050 | Tag |12  DE  5F  80  13                                                       |     |
+    1706296 |    1716760 | Rdr |95  70  12  DE  5F  80  13 [51  12]                                      |  ok | SELECT_UID-2
+    1717996 |    1721580 | Tag |00 [FE  51]                                                              |  ok |
+    2112566 |    2120726 | Rdr |1B  DA  E5  57  96 [70  88]                                              |  ok | PWD-AUTH: DAE55796
+    2123114 |    2127850 | Tag |AB  DA [20  2C]                                                          |  ok |
+    2518840 |    2523544 | Rdr |30  04 [26  EE]                                                          |  ok | READBLOCK(4)
+    2527084 |    2547948 | Tag |00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00 [37  49]  |  ok |
+    2938678 |    2943382 | Rdr |30  05 [AF  FF]                                                          |  ok | READBLOCK(5)
+    2946922 |    2967786 | Tag |00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00 [37  49]  |  ok |
+    3358548 |    3363316 | Rdr |30  06 [34  CD]                                                          |  ok | READBLOCK(6)
+    3366600 |    3387464 | Tag |00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00 [37  49]  |  ok |
+    3778338 |    3783106 | Rdr |30  07 [BD  DC]                                                          |  ok | READBLOCK(7)
+    3786582 |    3807446 | Tag |00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00 [37  49]  |  ok |
+    4198106 |    4202810 | Rdr |30  08 [4A  24]                                                          |  ok | READBLOCK(8)
+    4206350 |    4227214 | Tag |00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00 [37  49]  |  ok |

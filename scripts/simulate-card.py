@@ -17,6 +17,7 @@ A low frequency tag can be on the antenna too: --low em410x, or a capture in the
 It ends when the client disconnects.
 """
 import argparse
+import pathlib
 import random
 import socket
 import struct
@@ -24,6 +25,7 @@ import struct
 PING, CAPABILITIES, GET_DEBUG, SET_DEBUG = 0x0109, 0x0112, 0x0120, 0x0114
 LF_READ, LF_CONFIG, DOWNLOAD, DOWNLOADED, T55XX_READ = 0x0205, 0x0228, 0x0207, 0x0208, 0x0214
 SET_FPGA = 0x013F
+SNIFF_14A, SNIFF_15, SNIFF_ICLASS, SNIFF_LF = 0x0383, 0x0312, 0x0392, 0x0360
 READER_14A, COMMAND_15, READER_ICLASS, DROP_FIELD = 0x0385, 0x0313, 0x0394, 0x0430
 MAGIC, STATIC_NONCE = 0x0607, 0x0731
 EML_CLEAR, EML_SET, EML_GET, EML_LOAD = 0x0601, 0x0602, 0x0603, 0x0604
@@ -503,7 +505,8 @@ def capture(path):
 
 
 class Proxmark:
-    def __init__(self, card, field, page1=None, reader=None, chip=None):
+    def __init__(self, card, field, page1=None, reader=None, chip=None, trace=b""):
+        self.trace = trace
         self.card, self.page1, self.reader, self.chip = card, page1, reader, chip
         self.quiet = field
         self.samples = self.field
@@ -528,11 +531,20 @@ class Proxmark:
             # No answer as long as no reader comes.
             login = self.reader.login(int.from_bytes(data[3:7], "big")) if self.reader else b""
             return [(command, SUCCESS, login)] if login else []
+        if command in (SNIFF_15, SNIFF_ICLASS):
+            # Only the button of the Proxmark ends these. Here it is pressed at once.
+            self.samples = self.trace
+            return [(command, SUCCESS, b"")]
+        if command == SNIFF_14A:
+            self.running, self.samples = command, self.trace
+            return []
         if command in SIMULATIONS:
             self.running = command
             return []
         if command == BREAK_LOOP:
             stopped, self.running = self.running, None
+            if stopped == SNIFF_14A:
+                return [(stopped, SUCCESS, b"")]
             if stopped == SIMULATE_ICLASS:
                 return [(stopped, SUCCESS, bytes(2))]
             return [(stopped, STOPPED, b"")] if stopped and stopped != SIMULATE_14A else []
@@ -550,6 +562,9 @@ class Proxmark:
         if command == T55XX_READ:
             self.samples = self.chip.read(data) if self.chip else self.page1 or noise()
             return [(command, SUCCESS, b"")]
+        if command == SNIFF_LF:
+            self.samples = self.field
+            return [(command, SUCCESS, struct.pack("<I", 8 * len(self.samples)))]
         if command == LF_READ:
             self.samples = self.field
             wanted, = struct.unpack_from("<I", data)
@@ -557,7 +572,7 @@ class Proxmark:
                 return (self.field * (1 + (wanted & SAMPLES) // len(self.field)))[:wanted & SAMPLES]
             return [(command, SUCCESS, struct.pack("<I", 8 * len(self.samples)))]
         if command == DOWNLOAD:
-            return self.download(command, DOWNLOADED, data, self.samples)
+            return self.download(command, DOWNLOADED, data, self.samples, len(self.trace))
         if command == DOWNLOAD_EML:
             return self.download(command, DOWNLOADED_EML, data, bytes(self.card.memory))
         replies = self.card.answer(command, data) if self.card else None
@@ -566,12 +581,12 @@ class Proxmark:
         return [(command, *reply) for reply in replies] if replies else [(command, TIMEOUT, b"")]
 
     @staticmethod
-    def download(command, part_command, data, memory):
+    def download(command, part_command, data, memory, trace=0):
         start, size = struct.unpack_from("<II", data)
         wanted = memory[start:start + size].ljust(size, b"\x80")
         parts = [wanted[i:i + 500] for i in range(0, size, 500)]
         return [(part_command, SUCCESS, struct.pack("<I", 500 * i) + part) for i, part in enumerate(parts)] + [
-            (command, SUCCESS, b"")]
+            (command, SUCCESS, struct.pack("<II", size, trace) if trace else b"")]
 
     def serve(self, connection):
         buffer = b""
@@ -597,6 +612,7 @@ def main():
     parser.add_argument("card", help="one of: " + ", ".join(CARDS))
     parser.add_argument("--reader", action="store_true", help="with mifare-classic-keys: a reader that knows two of its keys")
     parser.add_argument("--low", help="em410x, t5577, t5577-password, or a .pm3 file")
+    parser.add_argument("--trace", type=pathlib.Path, help="a .trace file: what the Proxmark has sniffed")
     parser.add_argument("--page1", help="a .pm3 file that a T5577 answers with when its page 1 is read")
     parser.add_argument("--port", type=int, default=18889)
     parser.add_argument("--ready", action="store_true", help="print a line once the client can connect")
@@ -609,7 +625,8 @@ def main():
     else:
         field = capture(args.low) if args.low else noise()
     proxmark = Proxmark(CARDS[args.card], field, args.page1 and capture(args.page1),
-                         Reader(CARDS[args.card]) if args.reader else None, chip)
+                         Reader(CARDS[args.card]) if args.reader else None, chip,
+                         args.trace.read_bytes() if args.trace else b"")
     with socket.create_server(("127.0.0.1", args.port)) as server:
         if args.ready:
             print("ready", flush=True)

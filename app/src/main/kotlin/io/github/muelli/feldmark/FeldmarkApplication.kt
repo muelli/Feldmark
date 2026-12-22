@@ -15,6 +15,7 @@ import io.github.muelli.feldmark.log.Redactor
 import io.github.muelli.feldmark.log.RotatingLogFile
 import io.github.muelli.feldmark.store.CardStore
 import io.github.muelli.feldmark.store.DictionaryStore
+import io.github.muelli.feldmark.store.EngagementLog
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -30,9 +31,12 @@ class FeldmarkApplication : Application() {
 
     /** For all files of the library: one thread at a time, so that changes reach the disk in their order. */
     val io = Dispatchers.IO.limitedParallelism(1)
+    val engagement by lazy { EngagementLog(File(filesDir, "engagement.log")) }
+    val journal by lazy { Journal(engagement, scope, io) }
+    private val scope = CoroutineScope(SupervisorJob())
     val work by lazy {
         val keys = { name: String -> ClientDictionaries(this).read(name).decodeToString() }
-        CardWork(engine.session, cards, dictionaries, clientHome, keys, CoroutineScope(SupervisorJob()), io)
+        CardWork(engine.session, journal, cards, dictionaries, clientHome, keys, scope, io)
     }
 
     override fun onCreate() {
@@ -46,7 +50,10 @@ class FeldmarkApplication : Application() {
             Log.error("App", error) { "crash" }
             previous?.uncaughtException(thread, error)
         }
-        if (process == "ui") engine.find()
+        if (process == "ui") {
+            journal.follow(engine.session)
+            engine.find()
+        }
     }
 }
 

@@ -10,6 +10,7 @@ import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.KeyType
 import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.parser.WriteMethod
+import io.github.muelli.feldmark.store.Action
 import io.github.muelli.feldmark.store.Card
 import io.github.muelli.feldmark.store.CardKey
 import java.io.File
@@ -66,6 +67,7 @@ internal class WorkEnd(val status: WorkStatus) : Exception()
 /** Runs one piece of work at a time, and knows how far it is. [home] is the client's folder. */
 internal class WorkRunner(
     private val session: EngineSession,
+    private val journal: Journal,
     val home: File,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher,
@@ -74,11 +76,12 @@ internal class WorkRunner(
     val changed = MutableSharedFlow<String>(extraBufferCapacity = 64)
     private var job: Job? = null
 
-    fun start(new: WorkState, what: suspend () -> WorkStatus) {
+    fun start(card: Card, new: WorkState, what: suspend () -> WorkStatus) {
         if (job?.isActive == true) return
         state.value = new
+        val deed = Deed(Action.valueOf(new.kind.name), card, new.overwrite?.tag)
         val kind = "${new.family} ${new.kind}"
-        job = scope.launch(io) {
+        job = scope.launch(io + deed) {
             Log.info(TAG) { "$kind starts" }
             val status = try {
                 what()
@@ -91,6 +94,7 @@ internal class WorkRunner(
             }
             state.update { it?.copy(status = status) }
             Log.info(TAG) { "$kind: $status" }
+            journal.outcome(deed, Journal.words(status))
         }
     }
 

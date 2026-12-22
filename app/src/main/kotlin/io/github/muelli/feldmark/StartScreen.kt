@@ -59,6 +59,7 @@ import io.github.muelli.feldmark.transport.FoundProxmark
 
 private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
     SCAN(R.string.tab_scan, R.drawable.ic_symbol_contactless),
+    SNIFF(R.string.tab_sniff, R.drawable.ic_symbol_hearing),
     LIBRARY(R.string.tab_library, R.drawable.ic_symbol_folder_open),
     COMMANDS(R.string.tab_commands, R.drawable.ic_symbol_terminal),
 }
@@ -72,7 +73,9 @@ fun StartScreen(
     viewModel: ConnectViewModel,
     identifyViewModel: IdentifyViewModel,
     libraryViewModel: LibraryViewModel,
+    sniffViewModel: SniffViewModel,
     onOpenLog: () -> Unit,
+    onOpenEngagement: () -> Unit = {},
     onConnect: () -> Unit = {},
     onSearch: () -> Unit = {},
     onUsb: () -> Unit = {},
@@ -94,7 +97,10 @@ fun StartScreen(
     val inLibrary = !searching && tab == Tab.LIBRARY
     val connected = !searching && engine.link == Link.CONNECTED
     val identifying = connected && tab == Tab.SCAN
+    val sniffing = connected && tab == Tab.SNIFF
+    val sniff by sniffViewModel.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
+    SniffMessages(sniffViewModel, sniff, snackbar)
     LibraryMessages(libraryViewModel, library, snackbar)
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -116,12 +122,16 @@ fun StartScreen(
                 ) {
                     when {
                         searching -> WideTonalButton(R.string.cancel, viewModel::endSearch)
-                        inLibrary -> ImportDictionaryButton(libraryViewModel)
+                        inLibrary -> {
+                            WideTonalButton(R.string.engagement_title, onOpenEngagement)
+                            ImportDictionaryButton(libraryViewModel)
+                        }
+                        sniffing -> SniffControls(sniffViewModel, sniff, engine, viewModel::stop)
                         identifying -> if (engine.running) StopButton(engine, viewModel::stop)
                         connected -> CommandControls(viewModel, engine, settingPasskey) { settingPasskey = it }
                         else -> ConnectControls(viewModel, engine, connect, onSearch, onUsb)
                     }
-                    if (!identifying && !inLibrary) WideTonalButton(R.string.open_log, onOpenLog)
+                    if (!identifying && !inLibrary && !sniffing) WideTonalButton(R.string.open_log, onOpenLog)
                 }
                 if (!searching) Tabs(tab) { tab = it }
             }
@@ -140,6 +150,7 @@ fun StartScreen(
                     viewModel.connect(it)
                 }
                 inLibrary -> Library(libraryViewModel, library, Modifier.fillMaxWidth().weight(1f))
+                sniffing -> Sniff(sniffViewModel, sniff, !engine.running && !sniff.running, Modifier.fillMaxWidth().weight(1f), libraryViewModel::save)
                 identifying -> {
                     if (remember(engine.address, engine.running) { viewModel.isOpenToAll() }) {
                         Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
