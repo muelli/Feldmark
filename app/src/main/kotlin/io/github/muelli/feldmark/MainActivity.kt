@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,6 +74,15 @@ class MainActivity : ComponentActivity() {
             initializer {
                 val app = application as FeldmarkApplication
                 TerminalViewModel(app.engine.session, app.history, app.snippets, app.io)
+            }
+        }
+    }
+
+    private val deviceViewModel: DeviceViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as FeldmarkApplication
+                DeviceViewModel(app.engine.session, app.io, connectViewModel::setAddress)
             }
         }
     }
@@ -195,11 +205,16 @@ class MainActivity : ComponentActivity() {
                     libraryViewModel,
                     sniffViewModel,
                     terminalViewModel,
+                    deviceViewModel,
                     onOpenLog = { screen = Screen.LOG },
                     onOpenEngagement = { screen = Screen.ENGAGEMENT },
                     onConnect = ::askForNotifications,
                     onSearch = ::search,
                     onUsb = ::connectUsb,
+                    traceSwitch = {
+                        val log by logViewModel.state.collectAsState()
+                        TraceSwitch(log.recordsTrace, logViewModel::recordTrace)
+                    },
                 )
             }
             Screen.LOG -> LogScreen(logViewModel, onBack = { screen = Screen.START })

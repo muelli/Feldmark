@@ -69,7 +69,7 @@ fun Sniff(viewModel: SniffViewModel, state: SniffState, enabled: Boolean, modifi
 }
 
 @Composable
-private fun Labelled(@StringRes label: Int, value: String) = Column(Modifier.fillMaxWidth()) {
+fun Labelled(@StringRes label: Int, value: String) = Column(Modifier.fillMaxWidth()) {
     Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
     Text(value, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace)
 }

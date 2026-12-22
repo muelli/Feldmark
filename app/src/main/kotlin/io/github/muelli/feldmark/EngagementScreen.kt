@@ -150,6 +150,7 @@ private fun label(action: Action): Int = when (action) {
     Action.EMULATE -> R.string.deed_emulate
     Action.ERASE -> R.string.deed_erase
     Action.SNIFF -> R.string.tab_sniff
+    Action.DEVICE -> R.string.tab_device
 }
 
 private val ROW_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT).withZone(ZoneId.systemDefault())

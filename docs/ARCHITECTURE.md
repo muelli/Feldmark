@@ -17,7 +17,7 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 | `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
 | `:transport` | search and link over BLE, link over USB, local socket bridge | done |
 | `:parser` | client text output to typed results, pure Kotlin | searches, work on cards, recorded sniffs, list of commands |
-| `:store` | cards, dumps, key dictionaries and the engagement log as plain files, pure Kotlin | done; settings follow in WP14 |
+| `:store` | cards, dumps, key dictionaries and the engagement log as plain files, pure Kotlin | done |
 
 A module arrives with the work package that fills it.
 
@@ -102,6 +102,15 @@ A module arrives with the work package that fills it.
 - The bar above the command line shows snippets while the line is empty, and completions otherwise.
 - History (200 commands) and snippets are plain files in the app's folder. They can hold keys, are never exported, and are not in a backup.
 - The console, the history and the engagement log are separate: clearing one leaves the others.
+
+## Device settings
+
+- `DeviceViewModel` asks for battery, firmware and the settings of the wireless module once in each connection, when the Device tab opens. `DeviceOutput` reads the answers and builds the commands.
+- The settings are on the Proxmark, not in the app. What an older firmware or module does not answer is shown as "Not reported".
+- The client has no escapes for quotes. A network name or password that it would misread cannot be entered.
+- A Wi-Fi password goes to the Proxmark as part of a command, so it is in the console, the log and the engagement log on this phone. Exports leave it out unless the user chooses otherwise.
+- After joining a network, the new address is filled in as the Wi-Fi address to connect to.
+- The switch for the log level is the same as in the log viewer. The engine process takes a new level when it next starts.
 
 ## Engagement log
 
