@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.update
  */
 class CardWork(
     private val session: EngineSession,
+    journal: Journal,
     private val cards: CardStore,
     private val dictionaries: DictionaryStore,
     private val home: File,
@@ -43,7 +44,7 @@ class CardWork(
     scope: CoroutineScope,
     io: CoroutineDispatcher,
 ) {
-    private val runner = WorkRunner(session, home, scope, io)
+    private val runner = WorkRunner(session, journal, home, scope, io)
     private val _state = runner.state
     private val files = CardFiles(cards, home)
     private val families = mapOf(
@@ -62,7 +63,7 @@ class CardWork(
 
     private fun family(card: Card): FamilyWork = families[card.family] ?: badges
 
-    fun start(card: Card, kind: WorkKind) = runner.start(WorkState(card.id, kind, family = card.family)) {
+    fun start(card: Card, kind: WorkKind) = runner.start(card, WorkState(card.id, kind, family = card.family)) {
         when {
             card.family != Family.MIFARE_CLASSIC -> family(card).work(card, kind)
             kind == WorkKind.FIND_KEYS -> findKeys(card)
@@ -74,15 +75,15 @@ class CardWork(
 
     /** Goes on with work of [start] after the user agreed to [target]. */
     fun confirm(card: Card, kind: WorkKind, target: WriteTarget) =
-        runner.start(WorkState(card.id, kind, family = card.family, overwrite = target)) { family(card).confirmed(card, kind, target) }
+        runner.start(card, WorkState(card.id, kind, family = card.family, overwrite = target)) { family(card).confirmed(card, kind, target) }
 
     /** Looks at the card on the antenna. If it can take [image], the user has to confirm, and [write] follows. */
-    fun prepareWrite(card: Card, image: ClassicImage) = runner.start(WorkState(card.id, WorkKind.WRITE)) { findTarget(image) }
+    fun prepareWrite(card: Card, image: ClassicImage) = runner.start(card, WorkState(card.id, WorkKind.WRITE)) { findTarget(image) }
 
     fun write(card: Card, image: ClassicImage, target: WriteTarget) =
-        runner.start(WorkState(card.id, WorkKind.WRITE, overwrite = target)) { overwrite(image, target) }
+        runner.start(card, WorkState(card.id, WorkKind.WRITE, overwrite = target)) { overwrite(image, target) }
 
-    fun emulate(card: Card, image: ClassicImage) = runner.start(WorkState(card.id, WorkKind.EMULATE)) { emulate(image) }
+    fun emulate(card: Card, image: ClassicImage) = runner.start(card, WorkState(card.id, WorkKind.EMULATE)) { emulate(image) }
 
     /** The user does not want to go on. */
     fun cancelWrite() = _state.update { if (it?.status == WorkStatus.CONFIRM) null else it }

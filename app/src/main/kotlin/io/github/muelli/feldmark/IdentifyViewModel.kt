@@ -8,6 +8,7 @@ import io.github.muelli.feldmark.engine.EngineSession
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.ClientOutput
 import io.github.muelli.feldmark.parser.Tag
+import io.github.muelli.feldmark.store.Action
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,17 +22,19 @@ enum class IdentifyStatus { NOT_STARTED, HIGH_FREQUENCY, DETAILS, LOW_FREQUENCY,
 data class IdentifyState(val status: IdentifyStatus = IdentifyStatus.NOT_STARTED, val tags: List<Tag> = emptyList())
 
 /** One tap: search both frequencies, and read what the tag tells without a key. */
-class IdentifyViewModel(private val session: EngineSession) : ViewModel() {
+class IdentifyViewModel(private val session: EngineSession, private val journal: Journal) : ViewModel() {
     private val _state = MutableStateFlow(IdentifyState())
     val state: StateFlow<IdentifyState> = _state.asStateFlow()
     private var job: Job? = null
 
     fun identify() {
         if (job?.isActive == true) return
-        job = viewModelScope.launch {
+        val deed = Deed(Action.IDENTIFY)
+        job = viewModelScope.launch(deed) {
             _state.value = IdentifyState()
             val status = search()
             _state.update { it.copy(status = status) }
+            journal.outcome(deed, Journal.words(status), _state.value.tags)
             Log.info(TAG) { "$status, families: ${_state.value.tags.map { it.family }}" }
         }
     }

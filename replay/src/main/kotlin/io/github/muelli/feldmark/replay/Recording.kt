@@ -7,10 +7,17 @@ class Exchange(val request: Frame) {
     private val _replies = mutableListOf<Frame>()
     val replies: List<Frame> get() = _replies
 
-    internal val answered get() = _replies.any { it.command == request.command }
+    internal val stops get() = request.command == BREAK_LOOP
+
+    /** The Proxmark does not answer a stop, but ends the command before and answers that. */
+    internal val answered get() = _replies.any { stops || it.command == request.command }
 
     internal fun add(reply: Frame) {
         _replies += reply
+    }
+
+    private companion object {
+        const val BREAK_LOOP = 0x0118
     }
 }
 
@@ -27,7 +34,8 @@ class Recording(val exchanges: List<Exchange>) {
         /**
          * The client does not always wait for a reply before the next request, so the order of the lines
          * does not say what belongs together. The Proxmark works through its requests one by one: a reply
-         * belongs to the oldest open request, unless it names the command of a later one.
+         * belongs to the oldest open request, unless it names the command of a later one. What comes after a stop
+         * belongs to the stop, or the replay would end the command at its start.
          */
         fun parse(text: String): Recording {
             val exchanges = mutableListOf<Exchange>()
@@ -45,6 +53,7 @@ class Recording(val exchanges: List<Exchange>) {
                             exchanges[it].request.command == frame.command && !exchanges[it].answered
                         }
                         current = when {
+                            exchanges.last().stops -> exchanges.lastIndex
                             named != null -> named
                             exchanges[current].answered && current < exchanges.lastIndex -> current + 1
                             else -> current

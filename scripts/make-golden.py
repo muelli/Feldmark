@@ -55,6 +55,15 @@ OTHERS = {
     "lf-t55xx-chk": (["none", "--low", "t5577-password"], "lf t55xx chk -f client/dictionaries/t55xx_default_pwds.dic"),
     "lf-search-t5577-blank": (["none", "--low", "t5577"], "lf search"),
 }
+# Real sniffs from the client's repository: the file, and the command that shows it.
+SNIFFS = {
+    "hf-14a-list": ("trace load -f traces/hf_14a_mfu.trace", "hf 14a list -1"),
+    "hf-mf-list": ("trace load -f traces/hf_mf_hid_sio_sim.trace", "hf mf list -1"),
+    "hf-iclass-list": ("trace load -f traces/hf_iclass_sniff.trace", "hf iclass list -1"),
+    "hf-15-list": ("trace load -f traces/hf_15_reader.trace", "hf 15 list -1"),
+    "lf-t55xx-sniff": ("data load -f traces/lf_sniff_blue_cloner_em4100.pm3", "lf t55xx sniff -1"),
+    "lf-t55xx-sniff-none": ("data load -f traces/lf_sniff_ht2-BC3B8810-acg-reader.pm3", "lf t55xx sniff -1"),
+}
 # Depends on the computer and not on the card.
 VARYING = re.compile(r"^\[.\] (\[ ([0-9A-Fa-f]{2} )+]|time |bruteforce using)")
 KEY = re.compile(r"(Key\.+ )[0-9A-Fa-f ]+")
@@ -177,6 +186,9 @@ def main():
             jobs[file] = command, f"simulated, {card[-1]}", pool.submit(simulated, client, str(own), port, card, command)
         command = "hf iclass loclass -f client/resources/iclass_dump.bin"
         jobs["hf-iclass-loclass"] = command, "the client's own example", pool.submit(run, client, home, [], command, command)
+        for name, (load, command) in SNIFFS.items():
+            jobs[name] = command, f"{load.rsplit('/', 1)[1]} of the client's repository", pool.submit(
+                run, client, home, [], f"{load}; {command}", command)
         for name, (command, card, job) in jobs.items():
             write(name, commit, command.replace(home, "~"), card, job.result())
     print(f"{len(jobs)} files in {OUT.relative_to(ROOT)}")

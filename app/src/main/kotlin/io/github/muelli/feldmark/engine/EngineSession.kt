@@ -4,7 +4,12 @@ package io.github.muelli.feldmark.engine
 
 import android.os.RemoteException
 import io.github.muelli.feldmark.log.Log
+import java.time.Duration
+import java.time.Instant
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +29,21 @@ data class EngineState(
 
 /** What a command left behind. [stopped]: the user pressed Stop, so the output may be incomplete. */
 data class CommandResult(val lines: List<String>, val code: Int, val stopped: Boolean)
+
+/** Travels with a coroutine, and tells [EngineSession.onEnd] what its commands are for. */
+abstract class Purpose : AbstractCoroutineContextElement(Purpose) {
+    companion object Key : CoroutineContext.Key<Purpose>
+}
+
+/** A command that is over. [result] is null if the engine ended first. [purpose] is null if the user typed it. */
+class EndedCommand(
+    val text: String,
+    val start: Instant,
+    val duration: Duration,
+    val result: CommandResult?,
+    val connected: Boolean,
+    val purpose: Purpose?,
+)
 
 /**
  * The UI's side of the engine: connection state, the running command and its output. It outlives the
@@ -47,6 +67,16 @@ class EngineSession(private val host: Host) {
     /** Waits for the end of the running command. */
     private var waiting: CompletableDeferred<CommandResult?>? = null
     private var onLine: (String) -> Unit = {}
+
+    private class Sent(val text: String, val purpose: Purpose?) {
+        val start: Instant = Instant.now()
+        val clock = System.nanoTime()
+    }
+    private var sent: Sent? = null
+
+    /** Hears of the end of every command. Must not block, and must not call the session. */
+    @Volatile
+    var onEnd: (EndedCommand) -> Unit = {}
 
     /** The address to connect to as soon as there is an engine. */
     private var wanted: String? = null
@@ -81,6 +111,8 @@ class EngineSession(private val host: Host) {
         Log.info(TAG) { "engine $pid gone, link ${before.link}, command ${before.running}" }
         engine = null
         running = 0
+        // Before the new connection, which is a command too.
+        tellEnd(null)
         _state.update { it.copy(running = false, stopping = false) }
         when {
             before.link == Link.CONNECTED -> start(before.address, Link.RECONNECTING)
@@ -88,7 +120,7 @@ class EngineSession(private val host: Host) {
             wanted != null -> start(wanted, before.link)
             before.link == Link.CONNECTING || before.link == Link.RECONNECTING -> _state.update { it.copy(link = Link.FAILED) }
         }
-        reportEnd(null)
+        release(null)
     }
 
     @Synchronized
@@ -111,15 +143,17 @@ class EngineSession(private val host: Host) {
     private fun sendConnect() {
         val address = wanted ?: return
         wanted = null
-        send { id -> connect(id, address) }
+        send("connect $address") { id -> connect(id, address) }
     }
 
     /** False if there is no connection or another command runs. */
     @Synchronized
-    fun execute(command: String): Boolean {
+    fun execute(command: String): Boolean = execute(command, null)
+
+    private fun execute(command: String, purpose: Purpose?): Boolean {
         if (_state.value.link != Link.CONNECTED || running != 0L) return false
         _state.update { it.copy(lines = emptyList()) }
-        send { id -> execute(id, command) }
+        send(command, purpose) { id -> execute(id, command) }
         return true
     }
 
@@ -129,23 +163,38 @@ class EngineSession(private val host: Host) {
      */
     suspend fun run(command: String, onLine: (String) -> Unit = {}): CommandResult? {
         val result = CompletableDeferred<CommandResult?>()
+        val purpose = currentCoroutineContext()[Purpose]
         synchronized(this) {
-            if (!execute(command)) return null
+            if (!execute(command, purpose)) return null
             waiting = result
             this.onLine = onLine
         }
         return result.await()
     }
 
+    private fun tellEnd(result: CommandResult?) {
+        val command = sent ?: return
+        sent = null
+        val duration = Duration.ofNanos(System.nanoTime() - command.clock)
+        val connected = result != null && _state.value.link == Link.CONNECTED
+        onEnd(EndedCommand(command.text, command.start, duration, result, connected, command.purpose))
+    }
+
     /** The last step of every end, because the next command may start before this returns. */
     private fun reportEnd(result: CommandResult?) {
+        tellEnd(result)
+        release(result)
+    }
+
+    private fun release(result: CommandResult?) {
         val command = waiting
         waiting = null
         onLine = {}
         command?.complete(result)
     }
 
-    private fun send(what: IEngine.(id: Long) -> Unit) = remote {
+    private fun send(text: String, purpose: Purpose? = null, what: IEngine.(id: Long) -> Unit) = remote {
+        sent = Sent(text, purpose)
         val id = ++lastId
         running = id
         _state.update { it.copy(running = true, stopping = false) }
@@ -200,8 +249,8 @@ class EngineSession(private val host: Host) {
                 },
             )
         }
-        if (askStatus) send { next -> execute(next, "hw status") }
         reportEnd(result)
+        if (askStatus) send("hw status") { next -> execute(next, "hw status") }
     }
 
     /** The engine is ending, so it takes no more commands. */

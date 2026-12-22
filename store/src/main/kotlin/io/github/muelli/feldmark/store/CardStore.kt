@@ -37,11 +37,15 @@ data class Card(
     companion object {
         /** The same tag always gives the same card. Null if the client found nothing that tells two tags apart. */
         fun idOf(tag: Tag): String? {
-            val numbers = listOf(Field.FACILITY_CODE, Field.CARD_NUMBER).map { tag[it] }
-            val unique = tag.id ?: tag[Field.RAW] ?: numbers.takeIf { null !in it }?.joinToString("-")
             // LF_OTHER covers many kinds, so the kind belongs to the name.
             val kind = if (tag.family == Family.LF_OTHER) tag.name else tag.family.name
-            return unique?.let { plain("$kind-$it") }
+            return numberOf(tag)?.let { plain("$kind-$it") }
+        }
+
+        /** What tells the tag from others of its kind. */
+        fun numberOf(tag: Tag): String? {
+            val numbers = listOf(Field.FACILITY_CODE, Field.CARD_NUMBER).map { tag[it] }
+            return tag.id ?: tag[Field.RAW] ?: numbers.takeIf { null !in it }?.joinToString("-")
         }
 
         fun of(tag: Tag, now: Instant): Card =
