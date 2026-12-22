@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf iclass loclass -f client/resources/iclass_dump.bin. Card: the client's own example.
+[+] Loaded 3024 bytes from binary file `client/resources/iclass_dump.bin`
+[+] --- High security custom key (Kcus) ---
+[+] Standard format... 8FA250C3CB61F41C
+[+] iCLASS format..... 5B7C62C491C11B39
+[+] Key verified ( ok )

@@ -138,7 +138,7 @@ object ClientOutput {
         // HID prints one line per format that fits. The client puts the most likely one first.
         val card = lines.firstNotNullOfOrNull { CARD.find(it) }
         val details = listOfNotNull(
-            lines.detail(Field.FORMAT, """\[.{8}] (.+?) {2,}.*"""),
+            lines.detail(Field.FORMAT, """\[.{8}] (.+?) {2,}.*""") ?: lines.detail(Field.FORMAT, """AWID - len: (\d+) .*"""),
             card?.let { Detail(Field.FACILITY_CODE, it.groupValues[1]) },
             card?.let { Detail(Field.CARD_NUMBER, it.groupValues[2]) },
             lines.detail(Field.RAW, """(?i)(?:.*\W)?raw(?::|\.+) ([0-9A-F ]+)(?: \(.*)?"""),

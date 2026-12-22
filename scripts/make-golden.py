@@ -39,6 +39,24 @@ CARDS = {
     "iso15693-plain": ["hf 15 info"], "iclass-legacy": ["hf iclass info"], "iclass-se": ["hf iclass info"],
     "none": ["hf 14a reader"], "mifare-classic-keys": ["hf 14a reader", "hf mf autopwn -v"],
 }
+# File name -> what the simulator gets, and the command.
+OTHERS = {
+    "hf-iclass-reader": (["iclass-legacy"], "hf iclass reader"),
+    "hf-iclass-chk": (["iclass-legacy"], "hf iclass chk -f client/dictionaries/iclass_default_keys.dic"),
+    "hf-iclass-chk-none": (["iclass-se"], "hf iclass chk -f client/dictionaries/iclass_elite_keys.dic --elite"),
+    "hf-iclass-dump": (["iclass-legacy"], "hf iclass dump -k AEA684A6DAB23278"),
+    "hf-15-reader": (["iso15693-slix"], "hf 15 reader"),
+    "hf-15-csetuid": (["iso15693-magic"], "hf 15 csetuid -u E004010203040506 --v3"),
+    "hf-15-csetuid-none": (["iso15693-slix"], "hf 15 csetuid -u E004010203040506"),
+    "hf-mfu-dump": (["ntag215"], "hf mfu dump"),
+    "hf-mfu-dump-locked": (["ntag215-password"], "hf mfu dump"),
+    "lf-t55xx-detect": (["none", "--low", "t5577"], "lf t55xx detect"),
+    "lf-t55xx-detect-locked": (["none", "--low", "t5577-password"], "lf t55xx detect"),
+    "lf-t55xx-chk": (["none", "--low", "t5577-password"], "lf t55xx chk -f client/dictionaries/t55xx_default_pwds.dic"),
+    "lf-search-t5577-blank": (["none", "--low", "t5577"], "lf search"),
+}
+# Depends on the computer and not on the card.
+VARYING = re.compile(r"^\[.\] (\[ ([0-9A-Fa-f]{2} )+]|time |bruteforce using)")
 KEY = re.compile(r"(Key\.+ )[0-9A-Fa-f ]+")
 # The header of the output, not of this file. REUSE-IgnoreStart
 HEADER = """\
@@ -68,6 +86,7 @@ def run(client, home, options, command, last, stop_after=None):
         time.sleep(stop_after)
     output = process.communicate(b"\n" if stop_after else None, timeout=60)[0]
     found = [line.replace(home, "~") for line in lines(output.decode(), last)]
+    found = [line for line in found if not VARYING.match(line)]
     while found and not found[-1]:
         found.pop()
     return found
@@ -151,6 +170,13 @@ def main():
                    ("hf-mf-restore", "mifare-classic-keys", f"hf mf restore --1k --ka -k {keys} -f {image}")]
         for port, (file, card, command) in enumerate(writers, port + 2):
             jobs[file] = command, f"simulated, {card}", pool.submit(simulated, client, home, port, [card], command)
+        for port, (file, (card, command)) in enumerate(OTHERS.items(), port + 1):
+            # A second file of the same name would get a number.
+            own = pathlib.Path(home, file)
+            own.mkdir()
+            jobs[file] = command, f"simulated, {card[-1]}", pool.submit(simulated, client, str(own), port, card, command)
+        command = "hf iclass loclass -f client/resources/iclass_dump.bin"
+        jobs["hf-iclass-loclass"] = command, "the client's own example", pool.submit(run, client, home, [], command, command)
         for name, (command, card, job) in jobs.items():
             write(name, commit, command.replace(home, "~"), card, job.result())
     print(f"{len(jobs)} files in {OUT.relative_to(ROOT)}")

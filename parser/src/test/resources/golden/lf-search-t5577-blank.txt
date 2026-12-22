@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search. Card: simulated, t5577.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[-] No known 125/134 kHz tags found!
+[=] Searching for auth LF and special cases...
+[+] Chipset... T55xx
+[?] Hint: Try `lf t55xx` commands

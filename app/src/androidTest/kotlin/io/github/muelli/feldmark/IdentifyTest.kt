@@ -16,11 +16,14 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.engine.Link
+import io.github.muelli.feldmark.parser.Detail
 import io.github.muelli.feldmark.parser.Family
+import io.github.muelli.feldmark.parser.Field
 import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.replay.Recording
 import io.github.muelli.feldmark.replay.ReplayServer
 import io.github.muelli.feldmark.store.Card
+import io.github.muelli.feldmark.store.CardKey
 import io.github.muelli.feldmark.store.SectorKeys
 import org.junit.After
 import org.junit.Rule
@@ -174,4 +177,52 @@ class IdentifyTest {
             app.cards.delete(id)
         }
     }
+
+    /** With a saved card for [tag]. The recordings start after the search that would have found it. */
+    private fun withCard(recording: String, tag: Tag, test: (app: FeldmarkApplication, id: String) -> Unit) {
+        val app = compose.activity.application as FeldmarkApplication
+        val id = checkNotNull(Card.idOf(tag))
+        try {
+            connect(recording)
+            compose.runOnUiThread { ViewModelProvider(compose.activity)[LibraryViewModel::class.java].save(tag) }
+            waitForText("No dumps yet")
+            test(app, id)
+            assertThat(proxmark.unknown).isEmpty()
+            assertThat(proxmark.similar).isEmpty()
+        } finally {
+            app.cards.delete(id)
+        }
+    }
+
+    @Test
+    fun aHidBadgeIsCopiedToAT5577() {
+        val tag = Tag(Family.HID_PROX, "HID Prox", details = listOf(Detail(Field.RAW, "000000000000002006ec0c86")))
+        withCard("hid-clone", tag) { _, _ ->
+            compose.onNodeWithText("Write to a T5577").performClick()
+            waitForText("It holds: no known badge")
+            compose.onNodeWithText("Overwrite").performClick()
+            waitForText("Card written")
+        }
+    }
+
+    @Test
+    fun theKeyOfAnIclassIsFoundAndTheCardRead() =
+        withCard("iclass-dump", Tag(Family.ICLASS, "iCLASS / PicoPass", "1A 2B 3C 01 F8 FF 12 E0")) { app, id ->
+            compose.onNodeWithText("Find key and read card").performClick()
+            waitForText("Card read, dump saved")
+            assertThat(app.cards.key(id)).isEqualTo(CardKey("AEA684A6DAB23278"))
+            val dump = app.cards.dumps(id).single()
+            assertThat(dump.name).isEqualTo("hf-iclass-1A2B3C01F8FF12E0-dump.bin")
+            assertThat(app.cards.readDump(id, dump.name).copyOfRange(56, 64)).isEqualTo(ByteArray(8) { 7 })
+        }
+
+    @Test
+    fun aVicinityCardIsRead() =
+        withCard("iso15693-dump", Tag(Family.ISO15693, "ISO 15693", "E0 04 01 50 12 34 56 78")) { app, id ->
+            compose.onNodeWithText("Read card").performClick()
+            waitForText("Card read, dump saved")
+            val dump = app.cards.dumps(id).single()
+            assertThat(dump.name).isEqualTo("hf-15-E004015012345678-dump.json")
+            assertThat(app.cards.readDump(id, dump.name).decodeToString()).contains("1B1B1B1B")
+        }
 }

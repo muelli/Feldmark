@@ -17,15 +17,16 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.parser.AttackStep
+import io.github.muelli.feldmark.parser.Family
 
-/** How far the work is, and how it ended. [known] of [total] keys of the card are known. */
+/** How far the work is, and how it ended. [known] of [total] keys of a MIFARE Classic are known. */
 @Composable
-fun WorkProgress(work: WorkState, known: Int, total: Int, engine: EngineState, onStop: () -> Unit) {
+fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known: Int = 0, total: Int = 0) {
     Text(workText(work), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
     val (done, all) = when (work.kind) {
         WorkKind.FIND_KEYS, WorkKind.DUMP, WorkKind.READER -> known to total
         WorkKind.WRITE -> work.written.size to work.blocks
-        WorkKind.EMULATE -> 0 to 0
+        WorkKind.EMULATE, WorkKind.ERASE -> 0 to 0
     }
     // Some commands name no block until all are written.
     val silent = work.kind == WorkKind.WRITE && work.running && done == 0
@@ -42,45 +43,70 @@ fun WorkProgress(work: WorkState, known: Int, total: Int, engine: EngineState, o
 }
 
 @Composable
-private fun workText(work: WorkState): String = when (work.status) {
-    WorkStatus.CHECKING -> stringResource(
-        if (work.kind == WorkKind.READER || work.kind == WorkKind.EMULATE) R.string.work_preparing else R.string.work_checking,
-    )
-    WorkStatus.RUNNING -> when (work.kind) {
-        WorkKind.READER -> stringResource(R.string.work_reader_hint)
-        WorkKind.DUMP -> stringResource(R.string.step_dump)
-        WorkKind.WRITE -> stringResource(R.string.work_writing)
-        WorkKind.EMULATE -> stringResource(R.string.work_emulating)
-        WorkKind.FIND_KEYS -> {
-            val step = stringResource(work.step?.let(::label) ?: R.string.step_dictionary)
-            work.target?.let { (sector, type) -> stringResource(R.string.step_target, step, sector, type.name) } ?: step
-        }
+private fun workText(work: WorkState): String {
+    val step = work.step?.let(::label)
+    val target = work.target
+    return when {
+        work.status != WorkStatus.RUNNING || work.kind != WorkKind.FIND_KEYS || step == null -> stringResource(text(work))
+        target == null -> stringResource(step)
+        else -> stringResource(R.string.step_target, stringResource(step), target.first, target.second.name)
     }
-    WorkStatus.DONE -> stringResource(
-        when (work.kind) {
+}
+
+@StringRes
+private fun text(work: WorkState): Int {
+    // A MIFARE Classic has many keys, and a wrong one hides a part of the card only.
+    val classic = work.family == Family.MIFARE_CLASSIC
+    // The T5577 is the chip that all copies of badges go on.
+    val chip = work.family in LOW_FREQUENCY
+    return when (work.status) {
+        WorkStatus.CHECKING -> if (work.kind == WorkKind.READER || work.kind == WorkKind.EMULATE) R.string.work_preparing else R.string.work_checking
+        WorkStatus.RUNNING -> when (work.kind) {
+            WorkKind.FIND_KEYS -> R.string.step_dictionary
+            WorkKind.READER -> R.string.work_reader_hint
+            WorkKind.DUMP -> R.string.step_dump
+            WorkKind.WRITE, WorkKind.ERASE -> R.string.work_writing
+            WorkKind.EMULATE -> R.string.work_emulating
+        }
+        WorkStatus.DONE -> when (work.kind) {
             WorkKind.FIND_KEYS, WorkKind.DUMP -> R.string.work_done
-            WorkKind.READER -> R.string.work_reader_done
+            WorkKind.READER -> if (classic) R.string.work_reader_done else R.string.work_reader_key
             WorkKind.WRITE -> R.string.work_written
             WorkKind.EMULATE -> R.string.work_emulated
-        },
-    )
-    WorkStatus.STOPPED -> stringResource(
-        when (work.kind) {
-            WorkKind.WRITE -> R.string.work_write_stopped
+            WorkKind.ERASE -> R.string.work_erased
+        }
+        WorkStatus.STOPPED -> when (work.kind) {
+            WorkKind.WRITE, WorkKind.ERASE -> R.string.work_write_stopped
             WorkKind.EMULATE -> R.string.work_emulated
-            else -> R.string.work_stopped
-        },
-    )
-    WorkStatus.NO_CARD -> stringResource(R.string.work_no_card)
-    WorkStatus.OTHER_CARD -> stringResource(if (work.kind == WorkKind.WRITE) R.string.work_card_changed else R.string.work_other_card)
-    WorkStatus.ENDED -> stringResource(R.string.work_ended)
-    WorkStatus.FAILED -> stringResource(R.string.work_failed)
-    WorkStatus.CONFIRM -> stringResource(R.string.work_card_found)
-    WorkStatus.NOT_WRITABLE -> stringResource(R.string.work_not_writable)
-    WorkStatus.TOO_SMALL -> stringResource(R.string.work_too_small)
-    WorkStatus.PARTLY -> stringResource(R.string.work_partly)
-    WorkStatus.UID_STAYED -> stringResource(R.string.work_uid_stayed)
+            else -> if (classic) R.string.work_stopped else R.string.work_only_stopped
+        }
+        WorkStatus.NO_CARD -> if (work.family == Family.T55XX) R.string.work_no_chip else R.string.work_no_card
+        WorkStatus.OTHER_CARD ->
+            if (work.kind == WorkKind.WRITE || work.kind == WorkKind.ERASE) R.string.work_card_changed else R.string.work_other_card
+        WorkStatus.ENDED -> R.string.work_ended
+        WorkStatus.FAILED -> R.string.work_failed
+        WorkStatus.LOCKED_PAGES -> R.string.work_locked_pages
+        WorkStatus.NO_KEY -> when {
+            work.family == Family.T55XX -> R.string.work_no_password_found
+            work.kind == WorkKind.READER -> R.string.work_reader_no_key
+            else -> R.string.work_no_key
+        }
+        WorkStatus.NO_PASSWORD -> R.string.work_no_password
+        WorkStatus.NO_DUMP -> R.string.work_no_dump
+        WorkStatus.UNCLEAR -> R.string.work_unclear
+        WorkStatus.CONFIRM -> R.string.work_card_found
+        WorkStatus.NOT_WRITABLE -> when {
+            chip -> R.string.work_no_t5577
+            work.family == Family.ICLASS -> R.string.work_no_iclass
+            else -> R.string.work_not_writable
+        }
+        WorkStatus.TOO_SMALL -> R.string.work_too_small
+        WorkStatus.PARTLY -> if (classic) R.string.work_partly else R.string.work_partly_other
+        WorkStatus.UID_STAYED -> if (chip) R.string.work_badge_stayed else R.string.work_uid_stayed
+    }
 }
+
+private val LOW_FREQUENCY = setOf(Family.EM410X, Family.HID_PROX, Family.T55XX, Family.LF_OTHER)
 
 @StringRes
 private fun label(step: AttackStep): Int = when (step) {

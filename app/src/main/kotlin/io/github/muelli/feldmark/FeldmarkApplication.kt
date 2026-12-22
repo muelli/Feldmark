@@ -31,7 +31,7 @@ class FeldmarkApplication : Application() {
     /** For all files of the library: one thread at a time, so that changes reach the disk in their order. */
     val io = Dispatchers.IO.limitedParallelism(1)
     val work by lazy {
-        val keys = { ClientDictionaries(this).read("mfc_default_keys.dic").decodeToString() }
+        val keys = { name: String -> ClientDictionaries(this).read(name).decodeToString() }
         CardWork(engine.session, cards, dictionaries, clientHome, keys, CoroutineScope(SupervisorJob()), io)
     }
 

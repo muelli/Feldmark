@@ -53,7 +53,15 @@ fun testLibrary(
     val cards = CardStore(folder.resolve("cards"))
     val dictionaries = DictionaryStore(folder.resolve("dictionaries"))
     val io = Dispatchers.Main.immediate
-    val clientKeys = { "# default\nffffffffffff\nA0A1A2A3A4A5 # MAD\n" }
+    val clientKeys = { name: String ->
+        when (name) {
+            "mfc_default_keys.dic" -> "# default\nffffffffffff\nA0A1A2A3A4A5 # MAD\n"
+            "iclass_default_keys.dic" -> "AEA684A6DAB23278 # AA1\n"
+            "iclass_elite_keys.dic" -> "5b7c62c491c11b39 # demo\n"
+            "t55xx_default_pwds.dic" -> "51243648\n000D8787\n"
+            else -> error(name)
+        }
+    }
     val work = CardWork(session, cards, dictionaries, folder.resolve("client"), clientKeys, CoroutineScope(SupervisorJob()), io)
     return LibraryViewModel(cards, dictionaries, files, work, { listOf(Dictionary("mfc_default_keys.dic", 2)) }, io)
 }

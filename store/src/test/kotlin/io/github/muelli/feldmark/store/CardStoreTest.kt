@@ -137,4 +137,33 @@ class CardStoreTest {
         }
         assertThat(outside.exists()).isTrue()
     }
+
+    @Test
+    fun aBadgeKeepsWhatACopyNeeds() {
+        val details = listOf(Detail(Field.FORMAT, "HID H10301 26-bit"), Detail(Field.RAW, "2006ec0c86"), Detail(Field.CHIP, "T55xx"))
+        val tag = Tag(Family.HID_PROX, "HID Prox", details = details)
+        val card = Card.of(tag, now)
+        assertThat(card.details).isEqualTo(details.take(2))
+        store.save(card)
+        assertThat(store.list()).containsExactly(card)
+        // Cards from before had no details.
+        assertThat(card.copy(details = emptyList(), notes = "mine").updated(tag)).isEqualTo(card.copy(notes = "mine"))
+        assertThat(card.updated(tag.copy(details = emptyList())).details).isEqualTo(details.take(2))
+    }
+
+    @Test
+    fun theOneKeyOfAnotherCard() {
+        val card = Card.of(Tag(Family.ICLASS, "iCLASS", "1A 2B 3C 01 F8 FF 12 E0"), now)
+        store.setKey(card.id, CardKey("AEA684A6DAB23278"))
+        assertThat(root.exists()).isFalse()
+        store.save(card)
+        assertThat(store.key(card.id)).isNull()
+        for (key in listOf(CardKey("AEA684A6DAB23278"), CardKey("5B7C62C491C11B39", elite = true), CardKey("51243648"), null)) {
+            store.setKey(card.id, key)
+            assertThat(CardStore(root).key(card.id)).isEqualTo(key)
+        }
+        store.setKey(card.id, CardKey("51243648"))
+        store.deleteKeys(card.id)
+        assertThat(store.key(card.id)).isNull()
+    }
 }

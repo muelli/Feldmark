@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 csetuid -u E004010203040506. Card: simulated, iso15693-slix.
+[=] Get current tag
+
+[+] UID.... E0 04 01 50 12 34 56 78
+[+] DSFID.. 00
+[+] TYPE MATCH NXP (Philips); IC SL2 ICS2002/ICS2102 ( SLIX )
+
+[=] Writing...
+[-] tag doesn't look like a blank/magic Gen1 tag ( fail )
+[?] Hint: Blocks 0x38/0x39/0x3E/0x3F must be unreadable or blank

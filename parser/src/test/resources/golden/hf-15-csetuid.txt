@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 csetuid -u E004010203040506 --v3. Card: simulated, iso15693-magic.
+[=] Get current tag
+
+[+] UID.... E0 04 01 50 11 22 33 44
+[+] DSFID.. 00
+[+] TYPE MATCH NXP (Philips); IC SL2 ICS2002/ICS2102 ( SLIX )
+
+[=] Writing...
+[=] Verifying...
+
+[+] UID.... E0 04 01 02 03 04 05 06
+[+] DSFID.. 00
+[+] TYPE MATCH NXP (Philips); IC SL2 ICS20/ICS21 ( SLI )
+
+[+] Setting new UID ( ok )

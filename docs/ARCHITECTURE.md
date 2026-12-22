@@ -58,6 +58,17 @@ A module arrives with the work package that fills it.
 - For a reader, the Proxmark gets the card's contents with the known keys. Unknown keys are zeros, so a login fails and its key can be worked out.
 - The client writes its files to its own folder. The app moves dumps to the card and deletes the rest, because key files are secret. This also happens when a card is opened, for work that outlived the UI.
 
+## Other families
+
+- `CardWork` gives the work to a `FamilyWork`: `BadgeWork` and `T55xxWork` for 125 kHz, `IclassWork`, `Iso15693Work` and `UltralightWork` for 13.56 MHz. `WorkRunner` runs all of them, one at a time.
+- A badge is only a number, so a copy needs no dump. `Badge` in `:parser` turns what the search printed into the clone and sim commands. `card.txt` keeps the format, the facility code, the card number and the raw data for that.
+- Before a write, the app asks with the name of what is on the antenna, and looks again after the answer. A T5577 has no number of its own, so the app can only compare what it holds.
+- After a write, the app reads again: the badge, all of page 0 of a T5577, or the card's number. For an iCLASS it takes the client's word.
+- `key.txt` holds the one key of an iCLASS or the password of a T5577. The client tries keys of the user's dictionaries first, then its own.
+- A question comes before the app tries passwords on a T5577, because that can write to a chip without one. Before that, it checks that the chip does not answer without a password.
+- iCLASS and the Ultralight family are saved as the client's `.bin`, ISO 15693 as `.json`, as the client knows nothing else for it. The newest dump is the one that is written or emulated.
+- An ISO 15693 card first gets the new number. If it does not take it, the app does not touch the contents. It never makes the number of a magic card final.
+
 ## Edit, write and emulate
 
 - `ClassicImage` holds the contents of a MIFARE Classic for the editor. It computes the check byte of a new 4-byte ID, and decodes the access bits. This is the one place where the app knows the card format itself: the editor has to work without a Proxmark.

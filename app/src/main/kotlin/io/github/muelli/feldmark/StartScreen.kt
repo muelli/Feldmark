@@ -322,5 +322,5 @@ fun WideButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean) =
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) { Text(stringResource(text)) }
 
 @Composable
-fun WideTonalButton(@StringRes text: Int, onClick: () -> Unit) =
-    FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(text)) }
+fun WideTonalButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean = true) =
+    FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled) { Text(stringResource(text)) }

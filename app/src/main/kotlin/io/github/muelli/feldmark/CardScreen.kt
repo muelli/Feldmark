@@ -44,7 +44,6 @@ import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.engine.Link
 import io.github.muelli.feldmark.parser.ClassicSize
 import io.github.muelli.feldmark.parser.Family
-import io.github.muelli.feldmark.store.SectorKeys
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -85,7 +84,10 @@ fun CardScreen(viewModel: LibraryViewModel, engine: EngineState, onStop: () -> U
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { if (card.family == Family.MIFARE_CLASSIC) ClassicActions(viewModel, open, work, engine, onStop) },
+        bottomBar = {
+            if (card.family == Family.MIFARE_CLASSIC) ClassicActions(viewModel, open, work, engine, onStop)
+            else OtherActions(viewModel, open, work, engine, onStop)
+        },
     ) { insets ->
         Column(
             Modifier.fillMaxSize().padding(insets).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -93,7 +95,11 @@ fun CardScreen(viewModel: LibraryViewModel, engine: EngineState, onStop: () -> U
         ) {
             if (card.family.label != card.type) Text(card.family.label, style = MaterialTheme.typography.labelLarge)
             card.uid?.let { Text(it, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace) }
+            card.details.forEach { (field, value) ->
+                label(field)?.let { Text("${stringResource(it)}: $value", style = MaterialTheme.typography.bodyMedium) }
+            }
             card.magic.forEach { Text(stringResource(R.string.magic_card, it)) }
+            MoreActions(viewModel, open, engine)
             OutlinedTextField(
                 card.name,
                 { text -> viewModel.edit { it.copy(name = text) } },
@@ -131,9 +137,15 @@ fun CardScreen(viewModel: LibraryViewModel, engine: EngineState, onStop: () -> U
                 )
             }
             WideTonalButton(R.string.dump_import, { source.launch(arrayOf("*/*")) })
-            if (open.keys.isNotEmpty()) Keys(open.keys, viewModel::deleteKeys)
+            if (open.keys.isNotEmpty() || open.key != null) Keys(open, viewModel::deleteKeys)
             // Not while the client works on it: that would bring new files.
             if (work?.running != true) WideTonalButton(R.string.card_delete, { deleting = true })
+        }
+    }
+    val asked = work?.overwrite?.takeIf { work.status == WorkStatus.CONFIRM && card.family != Family.MIFARE_CLASSIC }
+    if (work != null && asked != null) {
+        Question(question(card, work.kind, asked), confirmation(work.kind), viewModel::cancelWrite) {
+            viewModel.confirm(work.kind, asked)
         }
     }
     if (deleting) DeleteDialog(stringResource(R.string.card_delete_question), { deleting = false }, viewModel::deleteCard)
@@ -148,7 +160,7 @@ private fun ClassicActions(viewModel: LibraryViewModel, open: OpenCard, work: Wo
         Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (work != null) WorkProgress(work, known, total, engine, onStop)
+        if (work != null) WorkProgress(work, engine, onStop, known, total)
         when {
             work?.running == true -> Unit
             engine.link != Link.CONNECTED -> Text(stringResource(R.string.work_connect))
@@ -162,15 +174,13 @@ private fun ClassicActions(viewModel: LibraryViewModel, open: OpenCard, work: Wo
 }
 
 @Composable
-private fun Keys(keys: List<SectorKeys>, onDelete: () -> Unit) {
+private fun Keys(open: OpenCard, onDelete: () -> Unit) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     SectionTitle(stringResource(R.string.card_keys))
-    keys.forEach { (sector, a, b) ->
-        Text(
-            stringResource(R.string.sector_keys, sector, a ?: UNKNOWN_KEY, b ?: UNKNOWN_KEY),
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = FontFamily.Monospace,
-        )
+    val sectors = open.keys.map { (sector, a, b) -> stringResource(R.string.sector_keys, sector, a ?: UNKNOWN_KEY, b ?: UNKNOWN_KEY) }
+    val one = open.key?.let { if (it.elite) stringResource(R.string.key_elite, it.value) else it.value }
+    (sectors + listOfNotNull(one)).forEach {
+        Text(it, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
     }
     TextButton({ deleting = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.keys_delete)) }
     if (deleting) DeleteDialog(stringResource(R.string.keys_delete_question), { deleting = false }, onDelete)

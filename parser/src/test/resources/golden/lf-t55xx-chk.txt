@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf t55xx chk -f client/dictionaries/t55xx_default_pwds.dic. Card: simulated, t5577-password.
+[=] Press <Enter> to exit
+
+[+] Loaded 126 keys from dictionary file `client/dictionaries/t55xx_default_pwds.dic`
+[=] Press <Enter> to exit
+[=] testing 00000000
+[=] testing 51243648
+[=]  Chip type......... T55x7
+[=]  Modulation........ ASK
+[=]  Bit rate.......... 5 - RF/64
+[=]  Inverted.......... No
+[=]  Offset............ 32
+[=]  Seq. terminator... No
+[=]  Block0............ 00148050 (auto detect)
+[=]  Downlink mode..... default/fixed bit length
+[=]  Password set...... Yes
+[=]  Password.......... 51243648
+
+[+] found valid password: [ 51243648 ]

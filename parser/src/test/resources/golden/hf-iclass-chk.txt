@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf iclass chk -f client/dictionaries/iclass_default_keys.dic. Card: simulated, iclass-legacy.
+[+] Loaded 29 keys from dictionary file `client/dictionaries/iclass_default_keys.dic`
+[+] Reading tag CSN / CCNR...
+[+]     CSN: 1A 2B 3C 01 F8 FF 12 E0
+[+]    CCNR: FE FF FF FF FF FF FF FF 00 00 00 00
+[=] Generating diversified keys
+[+] Searching for DEBIT key...
+
+[+] Found valid key AE A6 84 A6 DA B2 32 78
+
+[+] Key already at keyslot 0
+[?] Hint: Try `hf iclass managekeys -p` to view keys
