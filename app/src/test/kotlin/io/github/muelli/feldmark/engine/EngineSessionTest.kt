@@ -1,0 +1,161 @@
+// SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.muelli.feldmark.engine
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class EngineSessionTest {
+    private val host = FakeHost()
+    private val session = host.session
+    private val state get() = session.state.value
+
+    @Test
+    fun aConnectionStartsTheEngineAndAsksForTheStatus() {
+        session.connect("pm5.local")
+        assertThat(state.link).isEqualTo(Link.CONNECTING)
+        host.engine.finish()
+        assertThat(state.link).isEqualTo(Link.CONNECTED)
+        host.engine.ui.onLine(host.engine.lastId, "[#] Memory")
+        host.engine.finish()
+        assertThat(state.running).isFalse()
+        assertThat(state.lines).containsExactly("[#] Memory")
+        assertThat(host.engine.calls).containsExactly("connect pm5.local", "hw status").inOrder()
+    }
+
+    @Test
+    fun outputOfAnotherCommandIsNotShown() {
+        host.connected()
+        session.execute("hw version")
+        host.engine.ui.onLine(host.engine.lastId - 1, "late")
+        host.engine.ui.onLine(host.engine.lastId, "in time")
+        assertThat(state.lines).containsExactly("in time")
+    }
+
+    @Test
+    fun aFailedConnectionStaysVisibleAfterTheEngineEnds() {
+        session.connect("pm5.local")
+        host.engine.finish(connected = false)
+        host.engine.ui.onShutdown()
+        host.die()
+        assertThat(state.link).isEqualTo(Link.FAILED)
+        assertThat(host.engines).hasSize(1)
+    }
+
+    @Test
+    fun theFirstStopAsksAndTheSecondEndsTheProcessAndReconnects() {
+        host.connected()
+        session.execute("hf mf autopwn")
+        session.stop()
+        assertThat(state.stopping).isTrue()
+        assertThat(host.engine.calls.last()).isEqualTo("abort")
+        assertThat(host.killed).isEmpty()
+        session.stop()
+        assertThat(host.killed).containsExactly(100)
+        assertThat(state.link).isEqualTo(Link.RECONNECTING)
+        assertThat(host.engine.calls).containsExactly("connect 192.168.43.17")
+        host.engine.finish()
+        assertThat(state).isEqualTo(EngineState(Link.CONNECTED, "192.168.43.17", lines = state.lines))
+        // The command that ended the engine must not run again.
+        assertThat(host.engine.calls).hasSize(1)
+    }
+
+    @Test
+    fun aStoppedCommandLeavesTheConnection() {
+        host.connected()
+        session.execute("hf mf autopwn")
+        session.stop()
+        host.engine.finish(code = -5)
+        assertThat(state.link).isEqualTo(Link.CONNECTED)
+        assertThat(state.running).isFalse()
+        assertThat(state.stopping).isFalse()
+    }
+
+    @Test
+    fun anEngineThatDiesWhileConnectingAgainIsNotStartedForever() {
+        host.connected()
+        host.die()
+        assertThat(host.engines).hasSize(2)
+        host.die()
+        assertThat(state.link).isEqualTo(Link.FAILED)
+        assertThat(host.engines).hasSize(2)
+    }
+
+    @Test
+    fun aLostProxmarkIsReported() {
+        host.connected()
+        session.execute("hf search")
+        host.engine.finish(code = -4, connected = false)
+        host.engine.ui.onShutdown()
+        host.die()
+        assertThat(state.link).isEqualTo(Link.LOST)
+    }
+
+    @Test
+    fun afterADisconnectNothingReconnects() {
+        host.connected()
+        session.disconnect()
+        assertThat(host.engine.calls.last()).isEqualTo("shutdown")
+        host.die()
+        assertThat(state.link).isEqualTo(Link.NONE)
+        assertThat(host.engines).hasSize(1)
+    }
+
+    @Test
+    fun aConnectionWhileTheOldEngineEndsWaitsForTheNewOne() {
+        host.connected()
+        session.disconnect()
+        session.connect("pm5.local")
+        assertThat(state.link).isEqualTo(Link.CONNECTING)
+        host.die()
+        assertThat(host.engines).hasSize(2)
+        assertThat(host.engine.calls).containsExactly("connect pm5.local")
+    }
+
+    @Test
+    fun aConnectionThatCrossesTheEndOfTheEngineIsRepeated() {
+        session.connect("pm5.local")
+        host.engine.finish(connected = false)
+        session.connect("pm5.local")
+        host.engine.ui.onShutdown()
+        assertThat(state.link).isEqualTo(Link.CONNECTING)
+        host.die()
+        assertThat(host.engines).hasSize(2)
+        assertThat(host.engine.calls).containsExactly("connect pm5.local")
+    }
+
+    @Test
+    fun aConnectionAttemptCanBeCancelled() {
+        session.connect("pm5.local")
+        session.disconnect()
+        assertThat(state.link).isEqualTo(Link.NONE)
+        host.die()
+        assertThat(state.link).isEqualTo(Link.NONE)
+        assertThat(host.engines).hasSize(1)
+    }
+
+    @Test
+    fun aNewUiFindsTheRunningEngine() {
+        val engine = FakeEngine(pid = 7, address = "192.168.43.17", pending = 5)
+        session.attach(engine)
+        assertThat(state.link).isEqualTo(Link.CONNECTED)
+        assertThat(state.running).isTrue()
+        session.stop()
+        assertThat(engine.calls).containsExactly("abort")
+        engine.finish(code = -5)
+        session.execute("hw status")
+        assertThat(engine.lastId).isGreaterThan(5)
+    }
+
+    @Test
+    fun ifAndroidRefusesToStartTheEngineTheConnectionFails() {
+        val refused = FakeHost(answers = false).session
+        refused.connect("pm5.local")
+        assertThat(refused.state.value.link).isEqualTo(Link.FAILED)
+    }
+}
