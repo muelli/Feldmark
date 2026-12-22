@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf mf cload --1k -f ~/image.bin. Card: simulated, blank-gen1a.
+[+] Loaded 1024 bytes from binary file `~/image.bin`
+[=] Copying to magic gen1a MIFARE Classic 1K
+[=] .................................................................
+
+[+] Card loaded 64 blocks from file
+[=] Done!

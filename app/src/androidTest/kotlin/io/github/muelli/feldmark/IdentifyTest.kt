@@ -4,6 +4,7 @@ package io.github.muelli.feldmark
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -120,6 +121,52 @@ class IdentifyTest {
             val dump = app.cards.dumps(id).single()
             assertThat(dump.name).isEqualTo("hf-mf-9A3B5C7D-dump.bin")
             assertThat(app.cards.readDump(id, dump.name).copyOfRange(16, 32)).isEqualTo(ByteArray(16) { 1 })
+            assertThat(proxmark.unknown).isEmpty()
+            // For hf mf sim, the client sends random memory after a short UID.
+            assertThat(proxmark.similar.filter { it.command != 0x0610 }).isEmpty()
+        } finally {
+            app.cards.delete(id)
+        }
+    }
+
+    /** On a simulated magic card of the first kind. */
+    @Test
+    fun anEditedDumpIsWrittenAndEmulated() {
+        val app = compose.activity.application as FeldmarkApplication
+        val tag = Tag(Family.MIFARE_CLASSIC, "MIFARE Classic 1K", "9A 3B 5C 7D")
+        val id = checkNotNull(Card.idOf(tag))
+        // The contents of the simulated card "mifare-classic-keys".
+        val blocks = MutableList(64) { if (it % 4 == 3) "FFFFFFFFFFFFFF078069FFFFFFFFFFFF" else "%02X".format(it).repeat(16) }
+        blocks[0] = "9A3B5C7D8008040046656C646D61726B"
+        blocks[3] = "A0A1A2A3A4A57F078869B0B1B2B3B4B5"
+        blocks[7] = "5EC2E70000017F0788695EC2E700000B"
+        blocks[11] = "FFFFFFFFFFFF7F0788695EC2E7000002"
+        try {
+            connect("write-emulate")
+            val library = ViewModelProvider(compose.activity)[LibraryViewModel::class.java]
+            compose.runOnUiThread { library.save(tag) }
+            waitForText("No dumps yet")
+            app.cards.addDump(id, "card.bin", blocks.joinToString("").hexToByteArray())
+            compose.runOnUiThread { library.open(id) }
+            waitForText("card.bin")
+            compose.onNodeWithText("Open").performScrollTo().performClick()
+            waitForText("Sector 0")
+
+            compose.onNodeWithText("01010101 01010101 01010101 01010101").performClick()
+            compose.onNode(hasSetTextAction()).performTextReplacement("FE".repeat(16))
+            compose.onNodeWithText("Apply").performClick()
+            compose.onNodeWithText("1 block changed").assertIsDisplayed()
+
+            compose.onNodeWithText("Write to card").performClick()
+            waitForText("Overwrite the card 11 22 33 44 (Gen 1a)?")
+            compose.onNodeWithText("Overwrite").performClick()
+            waitForText("Card written")
+            compose.onNodeWithText("64 of 64 blocks written").assertIsDisplayed()
+
+            compose.onNodeWithText("Emulate card").performClick()
+            waitForText("The Proxmark now acts as this card.")
+            compose.onNodeWithText("Stop").performClick()
+            waitForText("Emulation ended")
             assertThat(proxmark.unknown).isEmpty()
             // For hf mf sim, the client sends random memory after a short UID.
             assertThat(proxmark.similar.filter { it.command != 0x0610 }).isEmpty()
