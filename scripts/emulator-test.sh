@@ -31,7 +31,23 @@ echo no | "$AVDMANAGER" create avd --force --name "$AVD" --package "$IMAGE" > /d
   -no-snapshot -wipe-data -gpu swiftshader_indirect > "$OUT/emulator.log" 2>&1 &
 EMULATOR=$!
 LOGCAT=""
+# The job log must be enough to understand a failure; the files need a download.
+report() {
+  echo "==> Failed tests"
+  python3 - <<'PY'
+import glob
+import xml.etree.ElementTree as ET
+for path in glob.glob("*/build/outputs/androidTest-results/**/*.xml", recursive=True):
+    for case in ET.parse(path).iter("testcase"):
+        for failure in case.findall("failure"):
+            print(case.get("classname"), case.get("name"))
+            print("\n".join((failure.text or "").splitlines()[:25]))
+PY
+  echo "==> Logcat of the app, crashes and its services (last 400 lines)"
+  grep -E 'Feldmark/|AndroidRuntime|DEBUG +:|F libc|feldmark' "$OUT/logcat.txt" | tail -400
+}
 cleanup() {
+  [ $? -eq 0 ] || report || true
   "$ADB" exec-out screencap -p > "$OUT/last-screen.png" 2>/dev/null || true
   "$ADB" emu kill > /dev/null 2>&1 || kill "$EMULATOR" 2>/dev/null || true
   [ -z "$LOGCAT" ] || kill "$LOGCAT" 2>/dev/null || true
