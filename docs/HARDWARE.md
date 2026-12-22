@@ -177,6 +177,15 @@ You need your own cards and a reader that accepts them.
 8. Export the log with redaction on. Check that neither the Wi-Fi password nor the passkey is in it.
 9. Send back: the exported log, and the steps that failed.
 
+## WP15: polish
+
+1. Hold the app icon. Expected: the shortcuts Identify, Reader attack and Newest card. Try each, with and without a connection.
+2. Identify a card, then search again without one. Expected: a different vibration for each.
+3. Turn off "Colours of the wallpaper" on the Device tab. Expected: brown and orange colours. Turn on Android's dark theme and look again.
+4. Set the phone to German. Go through all tabs, and note texts that are wrong, clumsy or cut off.
+5. Turn on TalkBack and identify a card. Expected: it reads out the status when that changes, and every button has a name.
+6. Send back: the notes.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

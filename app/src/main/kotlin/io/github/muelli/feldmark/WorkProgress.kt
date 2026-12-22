@@ -5,7 +5,8 @@ package io.github.muelli.feldmark
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,9 +21,11 @@ import io.github.muelli.feldmark.parser.AttackStep
 import io.github.muelli.feldmark.parser.Family
 
 /** How far the work is, and how it ended. [known] of [total] keys of a MIFARE Classic are known. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known: Int = 0, total: Int = 0) {
     Text(workText(work), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
+    FeelChange(WorkProgressed(work.kind, work.status, known)) { before, now -> feel(before, now) }
     val (done, all) = when (work.kind) {
         WorkKind.FIND_KEYS, WorkKind.DUMP, WorkKind.READER -> known to total
         WorkKind.WRITE -> work.written.size to work.blocks
@@ -33,9 +36,9 @@ fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known
     if (all > 0 && !silent) Text(stringResource(if (work.kind == WorkKind.WRITE) R.string.work_blocks else R.string.work_keys, done, maxOf(all, done)))
     if (!work.running) return
     if (work.status == WorkStatus.RUNNING && all > 0 && (work.kind == WorkKind.FIND_KEYS || work.kind == WorkKind.WRITE && done > 0)) {
-        LinearProgressIndicator({ (done.toFloat() / all).coerceAtMost(1f) }, Modifier.fillMaxWidth())
+        LinearWavyProgressIndicator({ (done.toFloat() / all).coerceAtMost(1f) }, Modifier.fillMaxWidth())
     } else {
-        LinearProgressIndicator(Modifier.fillMaxWidth())
+        LinearWavyProgressIndicator(Modifier.fillMaxWidth())
     }
     // An attack can take long, and a reader needs both hands.
     StopButton(engine, onStop)

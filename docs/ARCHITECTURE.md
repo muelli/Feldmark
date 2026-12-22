@@ -112,6 +112,20 @@ A module arrives with the work package that fills it.
 - After joining a network, the new address is filled in as the Wi-Fi address to connect to.
 - The switch for the log level is the same as in the log viewer. The engine process takes a new level when it next starts.
 
+## Look and feel
+
+- **Shortcuts** of the app icon are in `res/xml/shortcuts.xml` and `Shortcut`. Identify starts at once if a Proxmark is connected. The reader shortcut opens the newest MIFARE Classic or iCLASS card, and starts nothing.
+- **Haptics**: the `feel` functions decide from two states whether there is good or bad news. `FeelChange` then vibrates.
+- **Colours** come from the wallpaper, or from the palette of the app (`Appearance`).
+- **Wide windows** have the tabs at the side instead of at the bottom.
+- **Accessibility**: `ScreenshotTest` checks on every tab that each control has a name and is at least 48 dp high. Buttons that show only a symbol are a `SymbolButton`, which has a tooltip.
+- **Right-to-left** layout is off. It would show the bytes of a card in the wrong order.
+- **Languages**: English in `values/`, German in `values-de/`. Lint fails if a string lacks its translation.
+
+## Store screenshots
+
+`ScreenshotTest` draws the tabs with invented contents, on the JVM. `scripts/store-screenshots.sh` copies the pictures for the stores to `fastlane/`. The workflow [`screenshots.yml`](../.github/workflows/screenshots.yml) does both on a branch and commits the result.
+
 ## Engagement log
 
 - `EngagementLog` appends one line per entry to `files/engagement.log`: time, action, saved card, card on the antenna, command, result and duration.

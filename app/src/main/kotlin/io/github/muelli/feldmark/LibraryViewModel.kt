@@ -115,6 +115,11 @@ class LibraryViewModel(
 
     fun open(id: String) = file { cards.load(id)?.let(::show) ?: refresh() }
 
+    /** The card that was saved last. With [families], only one of these. */
+    fun openNewest(families: Set<Family> = Family.entries.toSet()) = file {
+        cards.list().firstOrNull { it.family in families }?.let(::show)
+    }
+
     fun start(kind: WorkKind) {
         _state.value.open?.card?.let { work.start(it, kind) }
     }

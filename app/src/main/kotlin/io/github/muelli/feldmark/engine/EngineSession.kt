@@ -27,6 +27,8 @@ data class EngineState(
     val console: List<String> = emptyList(),
     /** Where in [console] the output of the latest command starts. */
     val start: Int = 0,
+    /** The latest command ended with an error, and not because of Stop. */
+    val failed: Boolean = false,
 ) {
     val lines: List<String> get() = console.drop(start)
 
@@ -36,7 +38,7 @@ data class EngineState(
         return copy(console = console.drop(extra) + line, start = (start - extra).coerceAtLeast(0))
     }
 
-    internal fun newCommand(command: String) = plus("$PROMPT$command").let { it.copy(start = it.console.size) }
+    internal fun newCommand(command: String) = plus("$PROMPT$command").let { it.copy(start = it.console.size, failed = false) }
 
     companion object {
         const val PROMPT = "pm5 --> "
@@ -261,6 +263,7 @@ class EngineSession(private val host: Host) {
             it.copy(
                 running = askStatus,
                 stopping = false,
+                failed = result.code != 0 && !result.stopped,
                 link = when {
                     connected -> Link.CONNECTED
                     connecting -> if (code == IEngineListener.NOT_PAIRED) Link.NOT_PAIRED else Link.FAILED

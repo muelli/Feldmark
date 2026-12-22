@@ -1,4 +1,14 @@
-Feldmark drives a Proxmark 5 from an Android phone. It is in early development and cannot connect to a Proxmark yet.
+Feldmark drives a Proxmark 5 from an Android phone, over Bluetooth, Wi-Fi or USB. It has the client of the Proxmark project built in, and puts buttons where you would otherwise type commands.
+
+* Identify a card or tag on 13.56 MHz and 125 kHz with one tap
+* Find the keys of a MIFARE Classic and read it, or get keys from a reader
+* Read, write and emulate MIFARE Classic, Ultralight and NTAG, iCLASS, ISO 15693, and common 125 kHz badges
+* Edit dumps, with the check byte and access bits explained
+* Listen to a card and its reader
+* Keep cards, dumps, notes and key dictionaries on the phone, and import and export them as files
+* Keep an engagement log of everything the Proxmark did, and export it as CSV or JSON, without keys unless you want them
+* Use the whole client in a terminal with completion and history
+* Set the passkey, name, Wi-Fi network and power-off of the Proxmark
 
 It is for authorised security testing and for your own cards.
 

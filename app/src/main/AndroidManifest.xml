@@ -13,12 +13,13 @@
     <!-- Shows the connection, with a Disconnect button. Optional. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- No right-to-left layout: it would show the bytes of a card in the wrong order. There is no such translation either. -->
     <application
         android:name=".FeldmarkApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:supportsRtl="true"
+        android:supportsRtl="false"
         android:theme="@style/Theme.Feldmark">
         <activity
             android:name=".MainActivity"
@@ -28,6 +29,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <!-- Android offers Feldmark when a Proxmark is plugged in. -->
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />

@@ -266,12 +266,11 @@ private fun label(message: DeviceMessage): Int = when (message) {
     DeviceMessage.RESTARTS -> R.string.device_restarts
 }
 
-/** Whether Feldmark records at trace level. */
 @Composable
-fun TraceSwitch(on: Boolean, onChange: (Boolean) -> Unit) = Row(
+fun SwitchRow(@StringRes label: Int, on: Boolean, onChange: (Boolean) -> Unit) = Row(
     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch, onValueChange = onChange),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(stringResource(R.string.log_record_trace), Modifier.weight(1f))
+    Text(stringResource(label), Modifier.weight(1f))
     Switch(checked = on, onCheckedChange = null)
 }

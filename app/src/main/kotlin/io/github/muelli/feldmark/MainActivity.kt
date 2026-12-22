@@ -150,6 +150,9 @@ class MainActivity : ComponentActivity() {
         checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
             getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(address).bondState == BluetoothDevice.BOND_BONDED
 
+    private val appearance by lazy { Appearance(getSharedPreferences("appearance", MODE_PRIVATE)) }
+    private var shortcut by mutableStateOf<Shortcut?>(null)
+
     private val usb by lazy { UsbProxmark(applicationContext) }
     private var usbWatch: Closeable? = null
 
@@ -168,6 +171,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         connectIfPluggedIn(intent)
+        shortcut = Shortcut.of(intent)
     }
 
     override fun onStart() {
@@ -185,9 +189,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            FeldmarkTheme(dynamicColor = true) { Screens() }
+            FeldmarkTheme(dynamicColor = appearance.wallpaperColours) { Screens() }
         }
-        if (savedInstanceState == null) connectIfPluggedIn(intent)
+        if (savedInstanceState == null) {
+            connectIfPluggedIn(intent)
+            shortcut = Shortcut.of(intent)
+        }
     }
 
     @Composable
@@ -195,6 +202,7 @@ class MainActivity : ComponentActivity() {
         var screen by rememberSaveable { mutableStateOf(Screen.START) }
         // Keeps the tab while another screen is open.
         val states = rememberSaveableStateHolder()
+        LaunchedEffect(shortcut) { if (shortcut != null) screen = Screen.START }
         LaunchedEffect(screen) { Log.trace("Navigation") { "show $screen" } }
         BackHandler(enabled = screen != Screen.START) { screen = Screen.START }
         when (screen) {
@@ -211,10 +219,13 @@ class MainActivity : ComponentActivity() {
                     onConnect = ::askForNotifications,
                     onSearch = ::search,
                     onUsb = ::connectUsb,
-                    traceSwitch = {
+                    appSettings = {
                         val log by logViewModel.state.collectAsState()
-                        TraceSwitch(log.recordsTrace, logViewModel::recordTrace)
+                        SwitchRow(R.string.wallpaper_colours, appearance.wallpaperColours) { appearance.wallpaperColours = it }
+                        SwitchRow(R.string.log_record_trace, log.recordsTrace, logViewModel::recordTrace)
                     },
+                    shortcut = shortcut,
+                    onShortcut = { shortcut = null },
                 )
             }
             Screen.LOG -> LogScreen(logViewModel, onBack = { screen = Screen.START })
