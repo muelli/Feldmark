@@ -6,9 +6,14 @@ name: Instrumented tests
 
 on:
   push:
-    branches-ignore: [fdroid-repo]
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# A new push to a pull request replaces its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -41,7 +46,17 @@ jobs:
         with:
           # The dependency-graph plugin adds artifacts absent from gradle/verification-metadata.xml.
           dependency-graph: disabled
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          # Pull requests save too: a new dependency is downloaded once, not in every run.
+          cache-read-only: false
+
+      # Only the downloads. Each run still starts a new, empty emulator.
+      - name: Cache the emulator and its system image
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/emulator
+            ${{ env.ANDROID_HOME }}/system-images
+          key: emulator-${{ hashFiles('scripts/emulator-test.sh') }}
 
       - name: Allow the emulator to use KVM
         run: sudo chmod a+rw /dev/kvm

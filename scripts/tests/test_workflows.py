@@ -63,6 +63,19 @@ class WorkflowTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertNotRegex(text, r"zipalign|apksigner\"? sign")
 
+    def test_checks_run_once_per_push_and_save_their_caches(self):
+        for name in ("ci.yml", "codeql.yml", "instrumented.yml", "reproducible.yml"):
+            with self.subTest(name):
+                self.assertIn("branches: [main]", triggers(WORKFLOWS[name]))
+                self.assertIn("cache-read-only: false", WORKFLOWS[name])
+                self.assertIn("cancel-in-progress:", WORKFLOWS[name])
+
+    def test_releases_only_read_caches(self):
+        for name in ("publish-fdroid.yml", "release.yml"):
+            with self.subTest(name):
+                self.assertIn("cache-read-only: true", WORKFLOWS[name])
+                self.assertNotIn("actions/cache", WORKFLOWS[name])
+
 
 if __name__ == "__main__":
     unittest.main()

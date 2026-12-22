@@ -9,10 +9,15 @@ name: Reproducible build
 
 on:
   push:
-    branches-ignore: [fdroid-repo]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+
+# A new push to a pull request replaces its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -51,7 +56,8 @@ jobs:
         with:
           # The dependency-graph plugin adds artifacts absent from gradle/verification-metadata.xml.
           dependency-graph: disabled
-          cache-read-only: true
+          # Pull requests save too: a new dependency is downloaded once, not in every run.
+          cache-read-only: false
 
       - name: Build A
         run: ./a/gradlew -p a clean :app:assembleRelease --no-build-cache --stacktrace

@@ -12,6 +12,11 @@ on:
     - cron: '41 4 * * 2'  # weekly
   workflow_dispatch:
 
+# A new push to a pull request replaces its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions: {}
 
 jobs:
@@ -54,7 +59,8 @@ jobs:
         with:
           # The dependency-graph plugin adds artifacts absent from gradle/verification-metadata.xml.
           dependency-graph: disabled
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          # Pull requests save too: a new dependency is downloaded once, not in every run.
+          cache-read-only: false
       - name: Initialise CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
