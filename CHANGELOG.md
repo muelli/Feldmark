@@ -12,6 +12,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 ### Added
 - Project skeleton: an empty app with a Material 3 Expressive theme, CI, emulator tests, reproducible-build check, and the release and F-Droid workflows.
 - Log viewer with level filter, search and export. Exports leave out keys and dumps unless you choose otherwise.
+- Identify: one tap searches at 13.56 MHz and 125 kHz, and shows a card for each tag with its type, ID and details.
 - Connection to a Proxmark 5 over Wi-Fi. The start screen shows the output of `hw status`.
 - Connection to a Proxmark 5 over USB. Android offers Feldmark when a Proxmark is plugged in.
 - Connection to a Proxmark 5 over Bluetooth, with a search, pairing, and a way to set the passkey. The app warns if anyone nearby could use the Proxmark.

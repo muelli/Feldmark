@@ -53,6 +53,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val identifyViewModel: IdentifyViewModel by viewModels {
+        viewModelFactory { initializer { IdentifyViewModel((application as FeldmarkApplication).engine.session) } }
+    }
+
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         Log.debug("Permission") { "notifications: $granted" }
     }
@@ -139,6 +143,7 @@ class MainActivity : ComponentActivity() {
         when (screen) {
             Screen.START -> StartScreen(
                 connectViewModel,
+                identifyViewModel,
                 onOpenLog = { screen = Screen.LOG },
                 onConnect = ::askForNotifications,
                 onSearch = ::search,
