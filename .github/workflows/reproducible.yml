@@ -30,12 +30,14 @@ jobs:
       - name: Checkout (copy A)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          submodules: true  # the native client
           path: a
           fetch-depth: 0
 
       - name: Checkout (copy B)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          submodules: true  # the native client
           path: build-two/b
           fetch-depth: 0
 
@@ -58,6 +60,14 @@ jobs:
           dependency-graph: disabled
           # Pull requests save too: a new dependency is downloaded once, not in every run.
           cache-read-only: false
+
+      - name: Cache the NDK and CMake
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: ndk-27.2.12479018-cmake-3.22.1
 
       - name: Build A
         run: ./a/gradlew -p a clean :app:assembleRelease --no-build-cache --stacktrace

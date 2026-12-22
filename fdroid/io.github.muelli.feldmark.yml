@@ -24,8 +24,10 @@ Builds:
     versionCode: 1
     commit: v1
     subdir: app
+    submodules: true
     gradle:
       - yes
+    ndk: 27.2.12479018
 
 MaintainerNotes: |-
   versionName and versionCode are the same single integer (the commit count);

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[submodule "third_party/lz4"]
+	path = third_party/lz4
+	url = https://github.com/lz4/lz4
+	shallow = true
+[submodule "third_party/proxmark3"]
+	path = third_party/proxmark3
+	url = https://github.com/RfidResearchGroup/proxmark3
+	shallow = true
+[submodule "third_party/bzip2"]
+	path = third_party/bzip2
+	url = https://gitlab.com/bzip2/bzip2
+	shallow = true

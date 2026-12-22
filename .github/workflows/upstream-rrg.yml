@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: Upstream RRG client
 
-# Stub. WP2 adds the client; then this bumps the pinned commit weekly, builds, and opens a pull request.
+# Stub. The client stays at its pinned commit until the next RRG release tag. Then this will build new
+# commits and open pull requests.
 
 on:
   workflow_dispatch:
@@ -16,5 +17,5 @@ jobs:
     steps:
       - name: Not implemented yet
         run: |
-          echo "::error::There is no RRG submodule yet (WP2)."
+          echo "::error::The client stays at its pinned commit until the next RRG release tag."
           exit 1

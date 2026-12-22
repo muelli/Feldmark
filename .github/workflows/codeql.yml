@@ -37,6 +37,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          submodules: true  # the native client
           fetch-depth: 0  # versionCode is the commit count
 
       - name: Set up JDK 21
@@ -67,10 +68,18 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
+      - name: Cache the NDK and CMake
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: ndk-27.2.12479018-cmake-3.22.1
+
       - name: Build
         if: matrix.build-mode == 'manual'
         # No build cache: CodeQL sees only what the compiler really compiles.
-        run: ./gradlew :app:assembleDebug --no-build-cache --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug -Pabis=x86_64 --no-build-cache --no-daemon --stacktrace
 
       - name: Analyse
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

@@ -31,4 +31,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Feldmark"
 
-include(":app", ":log")
+include(":app", ":log", ":pm3native")
