@@ -32,6 +32,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "Gradle, Inc."
 SPDX-License-Identifier = "Apache-2.0"
 
+# Material Symbols from google/material-design-icons @ 10ecc14, as in FreiStil.
+[[annotations]]
+path = ["app/src/main/res/drawable/ic_symbol_*.xml"]
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
 # The root LICENSE file duplicates LICENSES/AGPL-3.0-or-later.txt for convenience.
 [[annotations]]
 path = ["LICENSE"]

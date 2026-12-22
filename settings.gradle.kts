@@ -31,4 +31,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Feldmark"
 
-include(":app")
+include(":app", ":log")

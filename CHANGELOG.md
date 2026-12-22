@@ -11,3 +11,4 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ### Added
 - Project skeleton: an empty app with a Material 3 Expressive theme, CI, emulator tests, reproducible-build check, and the release and F-Droid workflows.
+- Log viewer with level filter, search and export. Exports leave out keys and dumps unless you choose otherwise.
