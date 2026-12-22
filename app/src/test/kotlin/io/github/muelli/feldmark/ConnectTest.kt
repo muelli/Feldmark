@@ -49,11 +49,11 @@ class ConnectTest {
 
     private fun show(model: ConnectViewModel = viewModel()) = model.let {
         compose.setContent {
-            MaterialTheme { StartScreen(model, IdentifyViewModel(host.session, testJournal()), testLibrary(), testSniff(host.session), onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
+            MaterialTheme { StartScreen(model, IdentifyViewModel(host.session, testJournal()), testLibrary(), testSniff(host.session), testTerminal(host.session), onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
         }
     }
 
-    private fun openCommands() = compose.onNodeWithText("Commands").performClick()
+    private fun openCommands() = compose.onNodeWithText("Terminal").performClick()
 
     @Before
     fun noSavedAddress() = preferences.edit().clear().commit().let { }
@@ -174,7 +174,8 @@ class ConnectTest {
         assertThat(host.engine.calls.last()).isEqualTo("abort")
         compose.onNodeWithText("Force stop").assertIsDisplayed()
         host.engine.finish(code = -5)
-        compose.onNodeWithText("Run").assertIsEnabled()
+        compose.onNodeWithText("Run").assertIsDisplayed()
+        compose.onNodeWithText("Command").assertIsEnabled()
         compose.onNodeWithText("Disconnect").performClick()
         compose.onNodeWithText("No Proxmark connected").assertIsDisplayed()
     }

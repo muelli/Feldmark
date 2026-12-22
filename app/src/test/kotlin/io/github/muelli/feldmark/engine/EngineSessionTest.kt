@@ -80,7 +80,7 @@ class EngineSessionTest {
         assertThat(state.link).isEqualTo(Link.RECONNECTING)
         assertThat(host.engine.calls).containsExactly("connect 192.168.43.17")
         host.engine.finish()
-        assertThat(state).isEqualTo(EngineState(Link.CONNECTED, "192.168.43.17", lines = state.lines))
+        assertThat(state).isEqualTo(EngineState(Link.CONNECTED, "192.168.43.17", console = state.console, start = state.start))
         // The command that ended the engine must not run again.
         assertThat(host.engine.calls).hasSize(1)
     }
@@ -157,6 +157,21 @@ class EngineSessionTest {
         host.die()
         assertThat(state.link).isEqualTo(Link.NONE)
         assertThat(host.engines).hasSize(1)
+    }
+
+    @Test
+    fun theConsoleDropsItsOldestLinesOnly() {
+        host.connected()
+        session.execute("hw version")
+        val last = EngineState.MAX_LINES + 10
+        repeat(last) { host.engine.ui.onLine(host.engine.lastId, "$it") }
+        assertThat(state.console).hasSize(EngineState.MAX_LINES)
+        assertThat(state.lines).isEqualTo(state.console)
+        host.engine.finish()
+        session.execute("hw tune")
+        host.engine.ui.onLine(host.engine.lastId, "new")
+        assertThat(state.console.takeLast(3)).containsExactly("${last - 1}", "pm5 --> hw tune", "new").inOrder()
+        assertThat(state.lines).containsExactly("new")
     }
 
     @Test

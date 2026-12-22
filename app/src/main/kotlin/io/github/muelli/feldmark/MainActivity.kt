@@ -68,6 +68,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val terminalViewModel: TerminalViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as FeldmarkApplication
+                TerminalViewModel(app.engine.session, app.history, app.snippets, app.io)
+            }
+        }
+    }
+
     private val engagementViewModel: EngagementViewModel by viewModels {
         viewModelFactory {
             initializer {
@@ -185,6 +194,7 @@ class MainActivity : ComponentActivity() {
                     identifyViewModel,
                     libraryViewModel,
                     sniffViewModel,
+                    terminalViewModel,
                     onOpenLog = { screen = Screen.LOG },
                     onOpenEngagement = { screen = Screen.ENGAGEMENT },
                     onConnect = ::askForNotifications,

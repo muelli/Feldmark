@@ -24,6 +24,7 @@ import io.github.muelli.feldmark.store.CardStore
 import io.github.muelli.feldmark.store.Dictionary
 import io.github.muelli.feldmark.store.DictionaryStore
 import io.github.muelli.feldmark.store.EngagementLog
+import io.github.muelli.feldmark.store.LineFile
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
@@ -51,6 +52,10 @@ fun testEngagement(folder: File = createTempDirectory().toFile()) = EngagementLo
 /** In the tests, everything runs at once and in order. */
 fun testJournal(folder: File = createTempDirectory().toFile()) =
     Journal(testEngagement(folder), CoroutineScope(SupervisorJob()), Dispatchers.Main.immediate)
+
+fun testTerminal(session: EngineSession, folder: File = createTempDirectory().toFile()) = TerminalViewModel(
+    session, LineFile(folder.resolve("history.txt")), LineFile(folder.resolve("snippets.txt"), TerminalViewModel.SNIPPETS), Dispatchers.Main.immediate,
+)
 
 fun testSniff(session: EngineSession, folder: File = createTempDirectory().toFile(), files: UserFiles = FakeFiles()) =
     SniffViewModel(session, testJournal(folder), files, folder.resolve("client"), Dispatchers.Main.immediate)
@@ -97,7 +102,7 @@ class LibraryTest {
         library = testLibrary(folder, files)
         compose.setContent {
             MaterialTheme {
-                StartScreen(connect, IdentifyViewModel(session, testJournal()), library, testSniff(session), onOpenLog = {})
+                StartScreen(connect, IdentifyViewModel(session, testJournal()), library, testSniff(session), testTerminal(session), onOpenLog = {})
             }
         }
         compose.onNodeWithText("Library").performClick()
