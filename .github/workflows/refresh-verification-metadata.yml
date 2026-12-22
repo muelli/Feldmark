@@ -1,0 +1,101 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from FreiStil@6686398:.github/workflows/refresh-verification-metadata.yml
+name: Refresh dependency verification metadata
+
+# Every dependency or toolchain bump fails the build until
+# gradle/verification-metadata.xml lists the new artifacts' hashes; a new
+# Gradle, for instance, brings its own embedded Kotlin onto the buildscript
+# classpath. Regenerating that by hand needs a full Android toolchain, so run
+# it here instead and push the result back to the branch.
+#
+# Usage: Actions -> Refresh dependency verification metadata -> Run workflow,
+# and pick the branch (a Dependabot branch is an ordinary branch in this
+# repository, so it appears in the list).
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}  # write back to the dispatched branch
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: disabled  # its artifacts are absent from the metadata
+          # Resolve from an empty cache: parent POMs and BOMs are only fetched (and so only
+          # recorded) on a cold resolution, and CI runs cold whenever its cache misses.
+          cache-disabled: true
+
+      - name: Regenerate the metadata
+        run: |
+          set -euo pipefail
+          # The task list has to match what CI actually builds, or entries it
+          # needs will be missing. Writing the metadata is a no-op under the
+          # configuration cache, hence --no-configuration-cache.
+          ./gradlew --no-daemon \
+            --write-verification-metadata sha256,sha512 \
+            --no-configuration-cache \
+            build :app:assembleDebugAndroidTest
+
+      - name: Check that the result actually verifies
+        run: |
+          set -euo pipefail
+          # Writing the metadata skips verification, so prove the file is
+          # usable before pushing it.
+          ./gradlew --no-daemon build :app:assembleDebugAndroidTest
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          # Intent-to-add, so a first run (file not yet tracked) shows up in git diff.
+          git add --intent-to-add gradle/verification-metadata.xml
+          if git diff --quiet -- gradle/verification-metadata.xml; then
+            echo "::notice::Metadata already current; nothing to push."
+            echo "No change: the metadata already covered every artifact." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Entries disappearing usually means this resolved less than CI does,
+          # which would break the build later rather than here.
+          REMOVED="$(git diff -U0 -- gradle/verification-metadata.xml | grep -c '^-[^-]' || true)"
+          ADDED="$(git diff -U0 -- gradle/verification-metadata.xml | grep -c '^+[^+]' || true)"
+          echo "Added $ADDED line(s), removed $REMOVED line(s)." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$REMOVED" -gt 0 ]; then
+            echo "::warning::This refresh also removes $REMOVED line(s); read the diff rather than assuming it is safe."
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh dependency verification metadata" -- gradle/verification-metadata.xml
+          git push origin "HEAD:${{ github.ref_name }}"
+
+          {
+            echo
+            echo "Pushed to \`${{ github.ref_name }}\`."
+            echo
+            echo "A push made with GITHUB_TOKEN does not start another workflow run,"
+            echo "so re-run the checks on the pull request to pick this up."
+          } >> "$GITHUB_STEP_SUMMARY"

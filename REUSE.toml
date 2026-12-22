@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+version = 1
+
+# Only for files that cannot carry an SPDX header. Every other file has one.
+[[annotations]]
+path = [
+    "fastlane/**",
+    "gradle/verification-metadata.xml",
+    "signing/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Tobias Mueller and Feldmark contributors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# The Code of Conduct is the Contributor Covenant, used under CC-BY-4.0.
+[[annotations]]
+path = ["CODE_OF_CONDUCT.md"]
+precedence = "override"
+SPDX-FileCopyrightText = "2014 Coraline Ada Ehmke and the Contributor Covenant contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# The Gradle wrapper is vendored from Gradle and stays under its own licence.
+[[annotations]]
+path = [
+    "gradlew",
+    "gradlew.bat",
+    "gradle/wrapper/gradle-wrapper.jar",
+    "gradle/wrapper/gradle-wrapper.properties",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Gradle, Inc."
+SPDX-License-Identifier = "Apache-2.0"
+
+# The root LICENSE file duplicates LICENSES/AGPL-3.0-or-later.txt for convenience.
+[[annotations]]
+path = ["LICENSE"]
+precedence = "override"
+SPDX-FileCopyrightText = "2007 Free Software Foundation, Inc. <https://fsf.org/>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

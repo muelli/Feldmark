@@ -5,12 +5,52 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Feldmark
 
-Free Software Android app that drives a Proxmark 5 in the field over Bluetooth LE, Wi-Fi and USB, with taps instead of typed commands.
+Free Software Android app that drives a Proxmark 5 (PM5) in the field over Bluetooth LE, Wi-Fi and USB, with taps instead of typed commands. It embeds the unchanged [RRG client](https://github.com/RfidResearchGroup/proxmark3) and puts a touch interface on top.
 
 **Early development. There is no usable release yet.** Unofficial; not affiliated with the Proxmark or RRG projects.
 
 For authorised security testing and your own cards.
 
+## Building
+
+```bash
+scripts/setup.sh              # once after cloning: installs the git hooks
+```
+```bash
+./gradlew assembleRelease     # what F-Droid builds (unsigned)
+```
+```bash
+scripts/ci-local.sh           # what CI runs: build, tests, lint, licence scan
+```
+```bash
+scripts/emulator-test.sh      # tests on an emulator; logcat and screenshot in build/emulator/
+```
+
+JDK 21, Android SDK with compile SDK 37.1. The app runs on Android 12 (API 31) and later.
+
+## Versioning and releasing
+
+`versionCode` is the total number of commits (`git rev-list --count HEAD`). Untagged builds are named `<code>-rc`; tagged builds `<code>`.
+
+Releases go to the project's own F-Droid repository first, and later to f-droid.org. Neither exists yet. The workflows for signing, releasing and publishing are in place, but publishing starts only by hand.
+
+## Continuous integration
+
+- [`ci.yml`](.github/workflows/ci.yml): commit hygiene, build, unit tests, lint, dependency licence scan.
+- [`instrumented.yml`](.github/workflows/instrumented.yml): tests on an emulator.
+- [`reproducible.yml`](.github/workflows/reproducible.yml): two independent builds must be byte-identical.
+- [`reuse.yml`](.github/workflows/reuse.yml): REUSE compliance.
+- [`codeql.yml`](.github/workflows/codeql.yml): code scanning.
+- [`refresh-verification-metadata.yml`](.github/workflows/refresh-verification-metadata.yml): regenerates `gradle/verification-metadata.xml` by hand; [`dependabot-verification-metadata.yml`](.github/workflows/dependabot-verification-metadata.yml) does it on Dependabot pull requests.
+- By hand only: [`bootstrap-signing.yml`](.github/workflows/bootstrap-signing.yml), [`cut-release.yml`](.github/workflows/cut-release.yml), [`publish-fdroid.yml`](.github/workflows/publish-fdroid.yml), [`transparency-monitor.yml`](.github/workflows/transparency-monitor.yml).
+- Stubs: [`upstream-rrg.yml`](.github/workflows/upstream-rrg.yml), [`screenshots.yml`](.github/workflows/screenshots.yml).
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md), [findings](docs/FINDINGS.md) and [references](REFERENCES.md)
+- [Reproducible builds](docs/REPRODUCIBLE.md) and [binary transparency](docs/TRANSPARENCY.md)
+- [Privacy](docs/PRIVACY.md), [security policy](SECURITY.md) and [contributing](CONTRIBUTING.md)
+
 ## Licence
 
-AGPL-3.0-or-later. See `LICENSE`.
+AGPL-3.0-or-later, REUSE-compliant. See `LICENSE` and `LICENSES/`.

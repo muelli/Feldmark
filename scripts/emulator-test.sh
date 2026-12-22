@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Start a clean emulator, run the instrumented tests on it, and keep the full logcat.
+# Needs ANDROID_HOME and, for a usable speed, /dev/kvm.
+#
+# Usage: scripts/emulator-test.sh [Gradle task...]   (default: connectedDebugAndroidTest)
+# Environment: API (default 34), OUT (default build/emulator)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+API="${API:-34}"
+OUT="${OUT:-build/emulator}"
+IMAGE="system-images;android-$API;aosp_atd;x86_64"  # AOSP without Google apps, made for tests
+AVD="feldmark-test-$API"
+PORT=5580
+export ANDROID_SERIAL="emulator-$PORT"
+[ $# -gt 0 ] || set -- connectedDebugAndroidTest
+
+mkdir -p "$OUT"
+SDKMANAGER="$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
+AVDMANAGER="$(command -v avdmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager | tail -1)"
+ADB="$ANDROID_HOME/platform-tools/adb"
+
+# `yes` ends with SIGPIPE, which pipefail would report.
+(yes || true) | "$SDKMANAGER" --install emulator platform-tools "$IMAGE" > "$OUT/sdkmanager.log"
+echo no | "$AVDMANAGER" create avd --force --name "$AVD" --package "$IMAGE" > /dev/null
+
+"$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim \
+  -no-snapshot -wipe-data -gpu swiftshader_indirect > "$OUT/emulator.log" 2>&1 &
+EMULATOR=$!
+LOGCAT=""
+cleanup() {
+  "$ADB" exec-out screencap -p > "$OUT/last-screen.png" 2>/dev/null || true
+  "$ADB" emu kill > /dev/null 2>&1 || kill "$EMULATOR" 2>/dev/null || true
+  [ -z "$LOGCAT" ] || kill "$LOGCAT" 2>/dev/null || true
+  wait "$EMULATOR" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+echo "==> Waiting for the emulator (API $API)"
+for _ in $(seq 150); do
+  kill -0 "$EMULATOR" 2>/dev/null || { cat "$OUT/emulator.log"; echo "The emulator stopped."; exit 1; }
+  [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+  sleep 2
+done
+[ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { echo "The emulator did not boot."; exit 1; }
+
+"$ADB" logcat -c || true
+"$ADB" logcat -v threadtime '*:V' > "$OUT/logcat.txt" &
+LOGCAT=$!
+
+echo "==> ./gradlew $*"
+./gradlew "$@"

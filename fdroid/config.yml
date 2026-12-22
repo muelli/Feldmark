@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Settings for the self-hosted F-Droid repository. publish-fdroid.yml adds the signing settings at build time.
+repo_url: "https://muelli.github.io/Feldmark/fdroid/repo"
+repo_name: "Feldmark"
+repo_description: >-
+  F-Droid repository that publishes signed Feldmark builds (Proxmark 5 in the field),
+  built automatically from this project's commits and tags in CI.
+repo_icon: icon.png
+# Keep all versions in the main repository.
+archive_older: 0

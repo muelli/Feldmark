@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+exec python3 -I "$(git rev-parse --show-toplevel)/scripts/commit_hygiene.py" message "$1"

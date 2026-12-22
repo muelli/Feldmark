@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Metadata for the own F-Droid repository, and the draft for f-droid.org.
+# For the inclusion request, copy it to metadata/ in a fork of https://gitlab.com/fdroid/fdroiddata,
+# strip these comments, and add AllowedAPKSigningKeys: the SHA-256 of signing/app-cert.pem.
+
+Categories:
+  - Security
+License: AGPL-3.0-or-later
+AuthorName: Tobias Mueller
+SourceCode: https://github.com/muelli/Feldmark
+IssueTracker: https://github.com/muelli/Feldmark/issues
+Changelog: https://github.com/muelli/Feldmark/releases
+
+AutoName: Feldmark
+
+RepoType: git
+Repo: https://github.com/muelli/Feldmark.git
+Binaries: https://github.com/muelli/Feldmark/releases/download/v%c/feldmark-%c.apk
+
+Builds:
+  - versionName: '1'
+    versionCode: 1
+    commit: v1
+    subdir: app
+    gradle:
+      - yes
+
+MaintainerNotes: |-
+  versionName and versionCode are the same single integer (the commit count);
+  release tags are v<versionCode>. Builds are byte-for-byte reproducible
+  (enforced by the upstream reproducible.yml on every push and tag).
+
+AutoUpdateMode: Version v%c
+UpdateCheckMode: Tags
+CurrentVersion: '1'
+CurrentVersionCode: 1

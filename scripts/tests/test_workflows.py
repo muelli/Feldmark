@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The rules for all workflows: pinned actions, least privilege, contained secrets."""
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+WORKFLOWS = {path.name: path.read_text() for path in (ROOT / ".github/workflows").glob("*.yml")}
+EXPECTED = {
+    "bootstrap-signing.yml", "ci.yml", "codeql.yml", "cut-release.yml",
+    "dependabot-verification-metadata.yml", "instrumented.yml", "publish-fdroid.yml",
+    "refresh-verification-metadata.yml", "release.yml", "reproducible.yml", "reuse.yml",
+    "screenshots.yml", "transparency-monitor.yml", "upstream-rrg.yml",
+}
+MAY_USE_SECRETS = {"bootstrap-signing.yml", "publish-fdroid.yml", "release.yml"}
+
+
+def triggers(text):
+    block = re.search(r"^on:\n((?: .*\n)+)", text, re.MULTILINE).group(1)
+    return re.sub(r"#.*", "", block)
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_all_workflows_of_the_plan_exist(self):
+        self.assertEqual(EXPECTED - set(WORKFLOWS), set())
+
+    def test_actions_are_pinned_by_commit_with_the_version_as_comment(self):
+        for name, text in WORKFLOWS.items():
+            for line in re.findall(r"^\s*(?:- )?uses:.*$", text, re.MULTILINE):
+                with self.subTest(name, line=line.strip()):
+                    self.assertRegex(line, r"uses: [\w./-]+@[0-9a-f]{40} # v\d")
+
+    def test_permissions_are_set_per_job(self):
+        for name, text in WORKFLOWS.items():
+            with self.subTest(name):
+                self.assertRegex(text, r"(?m)^permissions: \{\}$")
+                jobs = text.split("\njobs:\n", 1)[1]
+                blocks = re.split(r"(?m)^  (?=[\w-]+:$)", jobs)[1:]
+                self.assertTrue(blocks)
+                for block in blocks:
+                    self.assertRegex(block, r"(?m)^    permissions:")
+
+    def test_only_the_signing_workflows_read_secrets(self):
+        users = {name for name, text in WORKFLOWS.items() if "secrets." in text}
+        self.assertLessEqual(users, MAY_USE_SECRETS)
+
+    def test_one_seed_is_the_only_secret(self):
+        names = {name for text in WORKFLOWS.values() for name in re.findall(r"secrets\.(\w+)", text)}
+        self.assertEqual(names, {"SIGNING_SEED"})
+
+    def test_nothing_publishes_on_its_own_yet(self):
+        # The owner starts the first publication by hand.
+        for name in ("bootstrap-signing.yml", "cut-release.yml", "publish-fdroid.yml", "transparency-monitor.yml"):
+            with self.subTest(name):
+                self.assertEqual(triggers(WORKFLOWS[name]).split(), ["workflow_dispatch:"])
+
+    def test_signing_goes_through_the_script_that_runs_the_check_of_fdroid(self):
+        for name in ("release.yml", "publish-fdroid.yml", "reproducible.yml"):
+            with self.subTest(name):
+                self.assertIn("scripts/sign-apk.sh", WORKFLOWS[name])
+        for name, text in WORKFLOWS.items():
+            with self.subTest(name):
+                self.assertNotRegex(text, r"zipalign|apksigner\"? sign")
+
+
+if __name__ == "__main__":
+    unittest.main()
