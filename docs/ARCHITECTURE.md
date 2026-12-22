@@ -15,11 +15,19 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 | `:log` | logging facade, rotating files, redaction, export; pure Kotlin | done |
 | `:pm3native` | NDK build of libpm3, JNI bridge, one-thread command interface; Wi-Fi through the client's own `tcp:` | done |
 | `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
-| `:transport` | BLE and USB links, local socket bridge | WP5 |
+| `:transport` | search and link over BLE, local socket bridge; USB follows in WP6 | BLE done |
 | `:parser` | client text output to typed results, pure Kotlin | WP7 |
 | `:store` | card workspaces, dumps, dictionaries, engagement log, settings | WP8 |
 
 A module arrives with the work package that fills it.
+
+## Bluetooth
+
+- The PM5's wireless module offers one characteristic (`AE88` in service `AE86`) for both directions. `BleLink` uses it with the largest MTU and writes without response, one at a time.
+- The link lives in the engine process, so it survives the UI.
+- The client opens it as `socket:<name>`, an abstract local socket. `SocketBridge` picks a random 128-bit name, accepts one connection of the app's own user, and then stops listening.
+- The client takes that socket for a USB port and drops a reply that pauses for more than 20 ms. BLE delivers a reply in pieces, so `FrameAssembler` passes on whole replies only.
+- If the Proxmark requires pairing, the first subscription makes Android ask for the passkey. A refusal is reported apart from other failures.
 
 ## Replayed Proxmark
 

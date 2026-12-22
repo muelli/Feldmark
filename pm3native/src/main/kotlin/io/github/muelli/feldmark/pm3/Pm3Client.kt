@@ -46,6 +46,12 @@ class Pm3Client internal constructor(private val home: File, native: () -> Nativ
         return submit { run("hw connect -p $port", onLine) }
     }
 
+    /** Connects through a local socket of this app with the abstract name [name]. */
+    fun connectSocket(name: String, onLine: (String) -> Unit = {}): Execution {
+        require(SOCKET.matches(name)) { "Not a socket name" }
+        return submit { run("hw connect -p socket:$name", onLine) }
+    }
+
     /** Runs one command. [onLine] gets each line while the command runs, on a client thread. */
     fun execute(command: String, onLine: (String) -> Unit = {}): Execution = submit { run(command, onLine) }
 
@@ -111,6 +117,7 @@ class Pm3Client internal constructor(private val home: File, native: () -> Nativ
         private const val TAG = "Client"
         private const val STACK_BYTES = 8L * 1024 * 1024
         private val ADDRESS = Regex("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?")
+        private val SOCKET = Regex("[0-9a-f]{32}")
         private var instance: Pm3Client? = null
 
         /** The client of this process. The first call sets the folder. */

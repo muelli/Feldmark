@@ -21,9 +21,14 @@ import io.github.muelli.feldmark.R
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.pm3.Execution
 import io.github.muelli.feldmark.pm3.Pm3Client
+import io.github.muelli.feldmark.transport.AndroidGatt
+import io.github.muelli.feldmark.transport.BleLink
+import io.github.muelli.feldmark.transport.PairingException
+import io.github.muelli.feldmark.transport.SocketBridge
 import java.io.File
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 
 /**
  * Runs the native client in the `:engine` process. If the client crashes, only this process ends.
@@ -35,6 +40,7 @@ class EngineService : Service() {
     private val pending = ConcurrentSkipListMap<Long, Execution>()
     private val listeners = CopyOnWriteArrayList<IEngineListener>()
     @Volatile private var address: String? = null
+    @Volatile private var bridge: SocketBridge? = null
     private var ending = false
 
     private val binder = object : IEngine.Stub() {
@@ -47,11 +53,11 @@ class EngineService : Service() {
 
         override fun connect(id: Long, address: String) {
             Log.info(TAG) { "command $id: connect to $address" }
-            start(id, client.connect(address, line(id))) { connected ->
-                if (connected) {
-                    this@EngineService.address = address
-                    main.post { startForeground(address) }
-                }
+            val bluetooth = bluetoothAddress(address)
+            if (bluetooth != null) {
+                thread(name = "ble-open") { connectBluetooth(id, address, bluetooth) }
+            } else {
+                start(id, client.connect(address, line(id))) { if (it) connected(address) }
             }
         }
 
@@ -68,6 +74,31 @@ class EngineService : Service() {
         override fun shutdown() {
             main.post { end("requested") }
         }
+    }
+
+    private fun connected(address: String) {
+        this.address = address
+        main.post { startForeground(address) }
+    }
+
+    /** Android may show its pairing dialog meanwhile, so this can take minutes. */
+    private fun connectBluetooth(id: Long, address: String, device: String) {
+        try {
+            val link = BleLink.open { AndroidGatt(this, device) }
+            val bridge = SocketBridge(link) { main.post(::linkClosed) }
+            this.bridge = bridge
+            start(id, client.connectSocket(bridge.name, line(id))) { if (it) connected(address) }
+        } catch (e: Exception) {
+            // Also a missing permission, or an address that is none.
+            Log.error(TAG, e) { "no Bluetooth connection" }
+            tell { it.onFinished(id, if (e is PairingException) IEngineListener.NOT_PAIRED else -1, false) }
+            main.post { end("no Bluetooth connection") }
+        }
+    }
+
+    /** A running command notices by itself, and its end reports the loss. */
+    private fun linkClosed() {
+        if (pending.isEmpty()) end("connection lost", lost = true)
     }
 
     override fun onBind(intent: Intent): IBinder {
@@ -118,11 +149,11 @@ class EngineService : Service() {
         }, IDLE, IDLE_MS)
     }
 
-    private fun end(reason: String) {
+    private fun end(reason: String, lost: Boolean = false) {
         if (ending) return
         ending = true
         Log.info(TAG) { "end: $reason" }
-        tell { it.onShutdown() }
+        tell { it.onShutdown(lost) }
         pending.values.forEach { it.abort() }
         val exit = Runnable {
             Log.info(TAG) { "process ends" }
@@ -131,7 +162,11 @@ class EngineService : Service() {
             // The client keeps global state. The next connection starts with a new process.
             Process.killProcess(Process.myPid())
         }
-        client.close().whenComplete { _, _ -> main.post(exit) }
+        client.close().whenComplete { _, _ ->
+            // The client's goodbye may still be on its way.
+            bridge?.drain(DRAIN_MS)
+            main.post(exit)
+        }
         // For a command that does not react to the stop.
         main.postDelayed(exit, CLOSE_MS)
     }
@@ -152,7 +187,11 @@ class EngineService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(if (address == null) getString(R.string.connecting) else getString(R.string.connected_to, address))
+            .setContentTitle(when {
+                address == null -> getString(R.string.connecting)
+                bluetoothAddress(address) != null -> getString(R.string.connected_bluetooth)
+                else -> getString(R.string.connected_to, address)
+            })
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.disconnect), disconnect).build())
             .setOngoing(true)
@@ -172,8 +211,18 @@ class EngineService : Service() {
         private const val NOTIFICATION = 1
         private const val ACTION_DISCONNECT = "disconnect"
         private const val CLOSE_MS = 5_000L
+        private const val DRAIN_MS = 1_000L
         private const val IDLE_MS = 10 * 60_000L
         private val IDLE = Any()
+
+        private const val BLUETOOTH = "ble:"
+
+        /** The form in which [IEngine.connect] takes a Bluetooth address. */
+        fun bluetooth(address: String) = BLUETOOTH + address
+
+        /** The Bluetooth address in [address], or null if it is a network address. */
+        fun bluetoothAddress(address: String?): String? =
+            if (address != null && address.startsWith(BLUETOOTH)) address.removePrefix(BLUETOOTH) else null
 
         fun intent(context: Context) = Intent(context, EngineService::class.java)
     }

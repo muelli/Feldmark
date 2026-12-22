@@ -49,6 +49,21 @@ lsusb -v -d "$(lsusb | grep -i proxmark | grep -oE '[0-9a-f]{4}:[0-9a-f]{4}' | h
    ```
 6. Tap Disconnect in the notification. Expected: "No Proxmark connected", and no engine process is left.
 
+## WP5: Bluetooth
+
+The PM5 needs its battery and wireless module, with Bluetooth on (it is by default).
+
+1. In Feldmark, tap Search over Bluetooth, allow access to nearby devices, and tap the Proxmark. Expected: "Connected", and below it the output of `hw status`.
+2. Expected: a warning that anyone nearby can use the Proxmark. If a computer has paired it before, the warning may be missing.
+3. Run `hf search` with and without a card. Expected: a result, and no line with "Received packet frame".
+4. Tap Set passkey, enter 6 digits of your own, and tap Require passkey. Expected: "Passkey set", and then the connection ends.
+5. Search and connect again. Expected: Android asks for the passkey. First enter a wrong one: "The Proxmark refused this phone". Then connect again with the right one: "Connected", without the warning.
+6. Disconnect and connect again. Expected: Android does not ask.
+7. Switch the PM5 off while it is connected and idle. Expected: "Connection lost" within about 20 seconds.
+8. Export the log with redaction on. To see the frames, turn on Record every detail before step 1.
+
+To go back to open access, over USB with the desktop client: `pm5 bwm ble pairing --off`, and remove the Proxmark in Android's Bluetooth settings.
+
 ## Recordings for the replay
 
 They need the desktop client at the commit of `third_party/proxmark3`, because the replay compares what the client sends.

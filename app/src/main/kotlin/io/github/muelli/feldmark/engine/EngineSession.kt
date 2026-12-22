@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-enum class Link { NONE, CONNECTING, RECONNECTING, CONNECTED, FAILED, LOST }
+enum class Link { NONE, CONNECTING, RECONNECTING, CONNECTED, FAILED, NOT_PAIRED, LOST }
 
 data class EngineState(
     val link: Link = Link.NONE,
@@ -46,7 +46,7 @@ class EngineSession(private val host: Host) {
     private val listener = object : IEngineListener.Stub() {
         override fun onLine(id: Long, line: String) = output(id, line)
         override fun onFinished(id: Long, code: Int, connected: Boolean) = finished(id, code, connected)
-        override fun onShutdown() = shutdown()
+        override fun onShutdown(lost: Boolean) = shutdown(lost)
     }
 
     @Synchronized
@@ -156,7 +156,11 @@ class EngineSession(private val host: Host) {
             it.copy(
                 running = askStatus,
                 stopping = false,
-                link = if (connected) Link.CONNECTED else if (connecting) Link.FAILED else Link.LOST,
+                link = when {
+                    connected -> Link.CONNECTED
+                    connecting -> if (code == IEngineListener.NOT_PAIRED) Link.NOT_PAIRED else Link.FAILED
+                    else -> Link.LOST
+                },
             )
         }
         if (askStatus) send { next -> execute(next, "hw status") }
@@ -164,13 +168,14 @@ class EngineSession(private val host: Host) {
 
     /** The engine is ending, so it takes no more commands. */
     @Synchronized
-    private fun shutdown() {
+    private fun shutdown(lost: Boolean) {
         // A connection request that crossed this message goes to the next engine.
         if (running != 0L && _state.value.link == Link.CONNECTING) wanted = _state.value.address
         engine = null
         running = 0
         _state.update {
-            it.copy(running = false, stopping = false, link = if (it.link == Link.CONNECTED) Link.NONE else it.link)
+            val link = if (it.link != Link.CONNECTED) it.link else if (lost) Link.LOST else Link.NONE
+            it.copy(running = false, stopping = false, link = link)
         }
     }
 

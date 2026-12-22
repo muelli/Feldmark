@@ -7,6 +7,16 @@
     <string name="connecting">Connecting</string>
     <string name="connected">Connected</string>
     <string name="connected_to">Connected to %1$s</string>
+    <string name="connected_bluetooth">Connected over Bluetooth</string>
+    <string name="bluetooth_search">Search over Bluetooth</string>
+    <string name="bluetooth_searching">Searching for Proxmarks nearby</string>
+    <string name="not_paired">The Proxmark refused this phone. Check the passkey. If the phone was paired before, remove the Proxmark in Android\'s Bluetooth settings.</string>
+    <string name="pairing_open">Anyone nearby can use this Proxmark. Set a passkey.</string>
+    <string name="pairing_set">Set passkey</string>
+    <string name="pairing_explanation">Phones and computers must then enter this passkey once before they can use the Proxmark over Bluetooth. The connection ends now. Search again, and enter the passkey when Android asks for it.</string>
+    <string name="pairing_require">Require passkey</string>
+    <string name="passkey">Passkey</string>
+    <string name="passkey_hint">6 digits, but not 123456</string>
     <string name="reconnecting">The engine stopped. Connecting again.</string>
     <string name="connection_lost">Connection lost</string>
     <string name="disconnect">Disconnect</string>

@@ -13,6 +13,7 @@ interface IEngine {
     long pending();
     /** Every listener hears about every command. */
     void addListener(IEngineListener listener);
+    /** A host name or IPv4 address, or `ble:` and a Bluetooth address. */
     oneway void connect(long id, String address);
     oneway void execute(long id, String command);
     /** Asks the command to end. */
