@@ -1,0 +1,112 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf mf autopwn -v. Card: simulated, mifare-classic-keys.
+
+[=] ---- Command settings ------------------------------------------
+[=] Card sectors... 16
+[=] Key supplied... yes
+[=] Known sector... 0
+[=] Key type....... A
+[=] Known key...... A0A1A2A3A4A5
+[=] Card PRNG ..... weak
+[=] Dictionary .... n/a
+[=] Legacy mode ... no
+[=] ----------------------------------------------------------------
+[+] loaded 12 user keys
+[+] loaded 64 hardcoded keys
+[=] --- Enter dictionary recovery mode -----------------------------
+[=] Running strategy 1
+[=] Chunk 0.0s | found 29/32 keys (76)
+[=] Running strategy 2
+[=] Chunk 0.0s | found 29/32 keys (76)
+[+] Target sector   0 key type A -- found valid key [ A0A1A2A3A4A5 ]
+[+] Target sector   0 key type B -- found valid key [ B0B1B2B3B4B5 ]
+[+] Target sector   2 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   3 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   3 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   4 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   4 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   5 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   5 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   6 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   6 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   7 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   7 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   8 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   8 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   9 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector   9 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  10 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  10 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  11 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  11 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  12 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  12 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  13 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  13 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  14 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  14 key type B -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  15 key type A -- found valid key [ FFFFFFFFFFFF ]
+[+] Target sector  15 key type B -- found valid key [ FFFFFFFFFFFF ]
+
+[=] --- Enter nested key recovery mode -----------------------------
+[=] Sector   1 key type A
+[+] Found 1 key candidate
+[+] Target block    4 key type A -- found valid key [ 5EC2E7000001 ]
+[+] Target sector   1 key type A -- found valid key [ 5EC2E7000001 ]
+[=] --- Enter read B key recovery mode -----------------------
+[=] reading B key of sector   1 with key type B
+[!] Unknown B key: sector   1 key type B
+[=]  -- reading the B key was not possible, maybe due to access rights?
+
+[=] --- Enter nested key recovery mode -----------------------------
+[=] Sector   1 key type B
+[+] Found 1 key candidate
+[+] Target block    4 key type B -- found valid key [ 5EC2E700000B ]
+[+] Target sector   1 key type B -- found valid key [ 5EC2E700000B ]
+[=] --- Enter read B key recovery mode -----------------------
+[=] reading B key of sector   2 with key type B
+[!] Unknown B key: sector   2 key type B
+[=]  -- reading the B key was not possible, maybe due to access rights?
+
+[=] --- Enter nested key recovery mode -----------------------------
+[=] Sector   2 key type B
+[+] Found 1 key candidate
+[+] Target block    8 key type B -- found valid key [ 5EC2E7000002 ]
+[+] Target sector   2 key type B -- found valid key [ 5EC2E7000002 ]
+
+[+] -----+-----+--------------+---+--------------+----
+[+]  Sec | Blk | key A        |res| key B        |res
+[+] -----+-----+--------------+---+--------------+----
+[+]  000 | 003 | A0A1A2A3A4A5 | D | B0B1B2B3B4B5 | D
+[+]  001 | 007 | 5EC2E7000001 | N | 5EC2E700000B | N
+[+]  002 | 011 | FFFFFFFFFFFF | D | 5EC2E7000002 | N
+[+]  003 | 015 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  004 | 019 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  005 | 023 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  006 | 027 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  007 | 031 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  008 | 035 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  009 | 039 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  010 | 043 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  011 | 047 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  012 | 051 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  013 | 055 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  014 | 059 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+]  015 | 063 | FFFFFFFFFFFF | D | FFFFFFFFFFFF | D
+[+] -----+-----+--------------+---+--------------+----
+[=] --  D:Dictionary / S:darkSide / U:User / R:Reused / N:Nested  --
+[=] --  H:Hardnested / C:statiCnested / A:keyA                    --
+[?] Hint: MAD key detected. Try `hf mf mad` for more details
+
+
+[+] Generating binary key file
+[+] Found keys have been dumped to `~/hf-mf-9A3B5C7D-key.bin`
+[=] --[ FFFFFFFFFFFF ]-- has been inserted for unknown keys where res is 0
+[=] Transferring keys to simulator memory ( ok )
+[=] Dumping card content to emulator memory (Cmd Error: 04 can occur)
+[+] Dumped 64 / 64 blocks ( ok )
+[=] downloading card content from emulator memory
+[+] Saved 1024 bytes to binary file `~/hf-mf-9A3B5C7D-dump.bin`
+[+] Saved to json file ~/hf-mf-9A3B5C7D-dump.json
+[=] Autopwn execution time: 0.1s

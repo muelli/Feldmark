@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The generator of the golden files: the output as the app sees it, and the simulated Proxmark's frames."""
+import copy
 import importlib.util
 import pathlib
 import socket
@@ -27,6 +28,18 @@ class LinesTest(unittest.TestCase):
 
 
 class SimulatorTest(unittest.TestCase):
+    def test_the_mifare_classic_cipher(self):
+        # The example of the Proxmark project's mfkey64: a login with the key FFFFFFFFFFFF.
+        uid, nonce, reader, reader_answer, card_answer = 0x9C599B32, 0x82A4166C, 0xA1E458CE, 0x6EEA41E0, 0x5CADF439
+        cipher = simulator.Crypto1(0xFFFFFFFFFFFF)
+        cipher.word(uid ^ nonce)
+        for i in range(32):
+            # The cipher takes in the reader's plain number, but only the encrypted one is known.
+            stream = copy.copy(cipher).bit(0)
+            cipher.bit(simulator.bit(reader, i ^ 24) ^ stream)
+        self.assertEqual(simulator.successor(nonce, 64) ^ cipher.word(0), reader_answer)
+        self.assertEqual(simulator.successor(nonce, 96) ^ cipher.word(0), card_answer)
+
     def test_a_known_checksum(self):
         # The HLTA command of ISO 14443-3
         self.assertEqual(simulator.crc_a(bytes.fromhex("5000")).hex(), "500057cd")

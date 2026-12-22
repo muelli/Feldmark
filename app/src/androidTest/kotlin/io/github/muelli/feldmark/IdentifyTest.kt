@@ -9,12 +9,18 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.engine.Link
+import io.github.muelli.feldmark.parser.Family
+import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.replay.Recording
 import io.github.muelli.feldmark.replay.ReplayServer
+import io.github.muelli.feldmark.store.Card
+import io.github.muelli.feldmark.store.SectorKeys
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -80,8 +86,45 @@ class IdentifyTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("E0 04 01 50 12 34 56 78"))
         compose.onAllNodes(hasText("Save card")).onFirst().performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Import dump")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Delete card").performClick()
+        compose.onNodeWithText("Delete card").performScrollTo().performClick()
         compose.onNodeWithText("Delete for good").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Library")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun waitForText(text: String) =
+        compose.waitUntil(120_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+
+    /** The attacks are the client's own. Only the card and the reader are simulated. */
+    @Test
+    fun keysFromAReaderAndFromTheCard() {
+        val app = compose.activity.application as FeldmarkApplication
+        val tag = Tag(Family.MIFARE_CLASSIC, "MIFARE Classic 1K", "9A 3B 5C 7D")
+        val id = checkNotNull(Card.idOf(tag))
+        try {
+            connect("classic-keys")
+            // The recording has no search, so this stands in for Save after one. It gets the activity's own view model.
+            compose.runOnUiThread { ViewModelProvider(compose.activity)[LibraryViewModel::class.java].save(tag) }
+            waitForText("Get keys from a reader")
+
+            compose.onNodeWithText("Get keys from a reader").performClick()
+            waitForText("2 of 32 keys known")
+            compose.onNodeWithText("Stop").performClick()
+            waitForText("Ended. The keys that the reader used are saved.")
+            assertThat(app.cards.keys(id))
+                .containsExactly(SectorKeys(1, "5EC2E7000001", null), SectorKeys(2, null, "5EC2E7000002")).inOrder()
+
+            compose.onNodeWithText("Find keys and read card").performClick()
+            waitForText("Card read, dump saved")
+            compose.onNodeWithText("32 of 32 keys known").assertIsDisplayed()
+            assertThat(app.cards.keys(id)[1]).isEqualTo(SectorKeys(1, "5EC2E7000001", "5EC2E700000B"))
+            val dump = app.cards.dumps(id).single()
+            assertThat(dump.name).isEqualTo("hf-mf-9A3B5C7D-dump.bin")
+            assertThat(app.cards.readDump(id, dump.name).copyOfRange(16, 32)).isEqualTo(ByteArray(16) { 1 })
+            assertThat(proxmark.unknown).isEmpty()
+            // For hf mf sim, the client sends random memory after a short UID.
+            assertThat(proxmark.similar.filter { it.command != 0x0610 }).isEmpty()
+        } finally {
+            app.cards.delete(id)
+        }
     }
 }

@@ -6,8 +6,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.google.common.truth.Truth.assertThat
+import io.github.muelli.feldmark.engine.EngineSession
 import io.github.muelli.feldmark.engine.FakeHost
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.Tag
@@ -25,7 +26,9 @@ import io.github.muelli.feldmark.store.DictionaryStore
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -42,13 +45,18 @@ class FakeFiles : UserFiles {
     override fun write(target: Uri, content: ByteArray) { this.content[target] = ImportedFile("written", content) }
 }
 
-fun testLibrary(folder: File = createTempDirectory().toFile(), files: UserFiles = FakeFiles()) = LibraryViewModel(
-    CardStore(folder.resolve("cards")),
-    DictionaryStore(folder.resolve("dictionaries")),
-    files,
-    { listOf(Dictionary("mfc_default_keys.dic", 2)) },
-    Dispatchers.Main.immediate,
-)
+fun testLibrary(
+    folder: File = createTempDirectory().toFile(),
+    files: UserFiles = FakeFiles(),
+    session: EngineSession = FakeHost().session,
+): LibraryViewModel {
+    val cards = CardStore(folder.resolve("cards"))
+    val dictionaries = DictionaryStore(folder.resolve("dictionaries"))
+    val io = Dispatchers.Main.immediate
+    val clientKeys = { "# default\nffffffffffff\nA0A1A2A3A4A5 # MAD\n" }
+    val work = CardWork(session, cards, dictionaries, folder.resolve("client"), clientKeys, CoroutineScope(SupervisorJob()), io)
+    return LibraryViewModel(cards, dictionaries, files, work, { listOf(Dictionary("mfc_default_keys.dic", 2)) }, io)
+}
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -120,6 +128,11 @@ class LibraryTest {
         compose.onNodeWithText("card.bin").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Sector 15\nA FFFFFFFFFFFF\nB FFFFFFFFFFFF").performScrollTo().assertIsDisplayed()
 
+        // The keys are the card's, not the file's.
+        compose.onNodeWithText("Delete keys").performScrollTo().performClick()
+        compose.onNodeWithText("Delete for good").performClick()
+        compose.onNodeWithText("Keys").assertDoesNotExist()
+
         val target = Uri.parse("content://test/target")
         library.exportDump("card.bin", target)
         compose.waitForIdle()
@@ -130,16 +143,15 @@ class LibraryTest {
         compose.onNodeWithText("Delete card.bin?").assertIsDisplayed()
         compose.onNodeWithText("Delete for good").performClick()
         compose.onNodeWithText("No dumps yet").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Keys").assertDoesNotExist()
     }
 
     @Test
     fun aCardIsDeletedOnlyAfterAQuestion() {
         library.save(tag)
-        compose.onNodeWithText("Delete card").performClick()
+        compose.onNodeWithText("Delete card").performScrollTo().performClick()
         compose.onNodeWithText("Cancel").performClick()
         assertThat(library.state.value.open).isNotNull()
-        compose.onNodeWithText("Delete card").performClick()
+        compose.onNodeWithText("Delete card").performScrollTo().performClick()
         compose.onNodeWithText("Delete for good").performClick()
         compose.onNodeWithText("No saved cards yet", substring = true).assertIsDisplayed()
         assertThat(folder.resolve("cards").list()).isEmpty()
