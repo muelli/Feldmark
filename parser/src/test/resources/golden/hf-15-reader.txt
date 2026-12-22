@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 reader. Card: simulated, iso15693-slix.
+
+[+] UID.... E0 04 01 50 12 34 56 78
+[+] DSFID.. 00
+[+] TYPE MATCH NXP (Philips); IC SL2 ICS2002/ICS2102 ( SLIX )

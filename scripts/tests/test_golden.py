@@ -5,6 +5,7 @@ import copy
 import importlib.util
 import pathlib
 import socket
+import struct
 import threading
 import unittest
 
@@ -39,6 +40,18 @@ class SimulatorTest(unittest.TestCase):
             cipher.bit(simulator.bit(reader, i ^ 24) ^ stream)
         self.assertEqual(simulator.successor(nonce, 64) ^ cipher.word(0), reader_answer)
         self.assertEqual(simulator.successor(nonce, 96) ^ cipher.word(0), card_answer)
+
+    def test_a_t5577_sends_what_was_cloned_and_locks(self):
+        chip = simulator.T5577()
+        clone = struct.pack("<BBBII", 0, 0, 64, 0x01, 0x02030405)
+        chip.answer(simulator.EM410X_CLONE, clone)
+        self.assertEqual(chip.field, simulator.em410x(0x0102030405)[:12000])
+        locked = simulator.T5577(locked=True)
+        before = list(locked.blocks)
+        locked.answer(simulator.T55XX_WRITE, struct.pack("<IIBB", 1, 0, 1, 0))
+        self.assertEqual(locked.blocks, before)
+        locked.answer(simulator.T55XX_WRITE, struct.pack("<IIBB", 1, 0x51243648, 1, 1))
+        self.assertEqual(locked.blocks[1], 1)
 
     def test_a_known_checksum(self):
         # The HLTA command of ISO 14443-3

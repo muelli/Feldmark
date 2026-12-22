@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf iclass dump -k AEA684A6DAB23278. Card: simulated, iclass-legacy.
+[=] Card has at least 2 application areas. AA1 limit 18 (0x12) AA2 limit 31 (0x1F)
+.
+
+[=] --------------------------- Tag memory ----------------------------
+
+[=]  block#  | data                    | ascii    |lck| info
+[=] ---------+-------------------------+----------+---+----------------
+[=]   0/0x00 | 1A 2B 3C 01 F8 FF 12 E0 | .+<..... |   | CSN
+[=]   1/0x01 | 12 FF FF FF 7F 1F FF 3C | .......< |   | Config
+[=]   2/0x02 | FE FF FF FF FF FF FF FF | ........ |   | E-purse
+[=]   3/0x03 | 00 00 00 00 00 00 00 00 | ........ |   | Debit
+[=]   4/0x04 | FF FF FF FF FF FF FF FF | ........ |   | Credit
+[=]   5/0x05 | FF FF FF FF FF FF FF FF | ........ |   | AIA
+[=]   6/0x06 | 06 06 06 06 06 06 06 06 | ........ |   | User / HID CFG
+[=]   7/0x07 | 07 07 07 07 07 07 07 07 | ........ |   | User / Enc Cred
+[=]   8/0x08 | 08 08 08 08 08 08 08 08 | ........ |   | User / Enc Cred
+[=]   9/0x09 | 09 09 09 09 09 09 09 09 | ........ |   | User / Enc Cred
+[=]  10/0x0A | 0A 0A 0A 0A 0A 0A 0A 0A | ........ |   | User
+[=]  11/0x0B | 0B 0B 0B 0B 0B 0B 0B 0B | ........ |   | User
+[=]  12/0x0C | 0C 0C 0C 0C 0C 0C 0C 0C | ........ |   | User
+[=]  13/0x0D | 0D 0D 0D 0D 0D 0D 0D 0D | ........ |   | User
+[=]  14/0x0E | 0E 0E 0E 0E 0E 0E 0E 0E | ........ |   | User
+[=]  15/0x0F | 0F 0F 0F 0F 0F 0F 0F 0F | ........ |   | User
+[=]  16/0x10 | 10 10 10 10 10 10 10 10 | ........ |   | User
+[=]  17/0x11 | 11 11 11 11 11 11 11 11 | ........ |   | User
+[=]  18/0x12 | 12 12 12 12 12 12 12 12 | ........ |   | User
+[=] ---------+-------------------------+----------+---+----------------
+[?] yellow = legacy credential
+
+[+] saving dump file - 19 blocks read
+[+] Saved 152 bytes to binary file `~/hf-iclass-1A2B3C01F8FF12E0-dump.bin`
+[+] Saved to json file ~/hf-iclass-1A2B3C01F8FF12E0-dump.json
+[?] Hint: Try `hf iclass decrypt -f` to decrypt dump file
+[?] Hint: Try `hf iclass view -f` to view dump file

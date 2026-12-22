@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf t55xx detect. Card: simulated, t5577.
+[=]  Chip type......... T55x7
+[=]  Modulation........ ASK
+[=]  Bit rate.......... 2 - RF/32
+[=]  Inverted.......... Yes
+[=]  Offset............ 32
+[=]  Seq. terminator... No
+[=]  Block0............ 000880E0 (auto detect)
+[=]  Downlink mode..... default/fixed bit length
+[=]  Password set...... No

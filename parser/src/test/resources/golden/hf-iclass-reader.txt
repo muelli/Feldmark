@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf iclass reader. Card: simulated, iclass-legacy.
+
+[+] iCLASS / Picopass CSN: 1A 2B 3C 01 F8 FF 12 E0
