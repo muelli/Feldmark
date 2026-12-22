@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -66,15 +67,17 @@ class IdentifyTest {
 
     private fun searchWithoutACard(recording: String) {
         connect(recording)
-        compose.onNodeWithText("Commands").performClick()
+        compose.onNodeWithText("Terminal").performClick()
 
         // Twice, because the replay has to start again.
         repeat(2) {
-            compose.onNodeWithText("Command").performTextReplacement("hf search")
+            compose.onNodeWithText("Command").performTextReplacement("hf sear")
+            compose.waitUntil(10_000) { compose.onAllNodes(hasText("search")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("search").performClick()
             compose.onNodeWithText("Run").performClick()
             compose.waitUntil(60_000) { session.state.value.lines.any { "No known/supported 13.56 MHz tags found" in it } }
             waitUntilIdle()
-            compose.onNode(hasText("No known/supported 13.56 MHz tags found", substring = true)).assertIsDisplayed()
+            compose.onAllNodes(hasText("No known/supported 13.56 MHz tags found", substring = true)).onLast().assertIsDisplayed()
         }
         assertThat(proxmark.unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
