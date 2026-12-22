@@ -93,6 +93,17 @@ class EngineTest {
     }
 
     @Test
+    fun theClientFindsItsDictionaries() {
+        val engine = bind()
+        engine.execute(
+            1,
+            "hf iclass lookup --csn 9655a400f8ff12e0 --epurse f0ffffffffffffff --macs 0000000089cb984b -f iclass_default_keys.dic",
+        )
+        waitForLine("keys from dictionary file")
+        assertThat(codes.poll(60, TimeUnit.SECONDS)).isNotNull()
+    }
+
+    @Test
     fun theUiGoesOnWhenTheEngineDies() {
         val engine = bind()
         val pid = engine.pid()

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -43,7 +44,7 @@ class IdentifyScreenTest {
         val preferences = RuntimeEnvironment.getApplication().getSharedPreferences("test", Context.MODE_PRIVATE)
         val connect = ConnectViewModel(host.session, preferences, { null }) { true }
         val identify = IdentifyViewModel(host.session)
-        compose.setContent { MaterialTheme { StartScreen(connect, identify, onOpenLog = {}) } }
+        compose.setContent { MaterialTheme { StartScreen(connect, identify, testLibrary(), onOpenLog = {}) } }
     }
 
     private fun answer(command: String, vararg lines: String) {
@@ -83,8 +84,20 @@ class IdentifyScreenTest {
         compose.onNodeWithText("Read all details").performClick()
         answer("hf mf info", "[=] --- Keys Information")
         compose.onNodeWithText("Keys Information", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Cards").performClick()
+        compose.onNodeWithText("Scan").performClick()
         compose.onNodeWithText("MIFARE Classic 1K").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFoundCardCanBeSaved() {
+        identify()
+        answer("hf search", *classic.filterNot { "Magic" in it }.toTypedArray())
+        compose.onNodeWithText("Save card").performClick()
+        compose.onNodeWithText("Import dump").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        // The search went on meanwhile.
+        answer("lf search", noLf)
+        compose.onNodeWithText("Open saved card").assertIsDisplayed()
     }
 
     @Test

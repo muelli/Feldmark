@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -75,5 +76,12 @@ class IdentifyTest {
         compose.onNodeWithText("EM410x").assertIsDisplayed()
         assertThat(proxmark.unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("E0 04 01 50 12 34 56 78"))
+        compose.onAllNodes(hasText("Save card")).onFirst().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Import dump")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Delete card").performClick()
+        compose.onNodeWithText("Delete for good").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Library")).fetchSemanticsNodes().isNotEmpty() }
     }
 }
