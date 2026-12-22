@@ -13,3 +13,4 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - Project skeleton: an empty app with a Material 3 Expressive theme, CI, emulator tests, reproducible-build check, and the release and F-Droid workflows.
 - Log viewer with level filter, search and export. Exports leave out keys and dumps unless you choose otherwise.
 - Connection to a Proxmark 5 over Wi-Fi. The start screen shows the output of `hw status`.
+- The Proxmark client runs in its own process, so a crash does not end the app. Commands can be typed, and stopped while they run.

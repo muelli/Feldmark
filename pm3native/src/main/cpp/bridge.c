@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <jni.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "comms.h"
 #include "pm3.h"
 #include "ui.h"
 #include "util.h"
@@ -14,6 +16,8 @@
 static JavaVM *g_vm;
 static pthread_key_t g_attached;
 static jmethodID g_on_output;
+static atomic_bool g_aborting;
+static atomic_uint g_abort_polls;
 
 typedef struct {
     jobject output;
@@ -28,7 +32,7 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
         return JNI_ERR;
     }
-    jclass output = (*env)->FindClass(env, "io/github/muelli/feldmark/pm3/NativeClient$Output");
+    jclass output = (*env)->FindClass(env, "io/github/muelli/feldmark/pm3/Native$Output");
     if (output == NULL) {
         return JNI_ERR;
     }
@@ -74,6 +78,12 @@ static void on_output(const char *text, void *ctx) {
     }
 }
 
+// The client asks this wherever its terminal version would look for a key press. True on every second
+// call only: the terminal reports each press once, and a loop that drains presses must end.
+static bool abort_requested(void) {
+    return atomic_load(&g_aborting) && (atomic_fetch_add(&g_abort_polls, 1) % 2 == 0);
+}
+
 static char *to_c_string(JNIEnv *env, jbyteArray bytes) {
     jsize length = (*env)->GetArrayLength(env, bytes);
     char *text = malloc((size_t)length + 1);
@@ -95,7 +105,21 @@ Java_io_github_muelli_feldmark_pm3_NativeClient_open(JNIEnv *env, jobject self, 
     free(path);
     // The app logs the output. The client's own log file would grow without limit.
     g_printAndLog &= (uint8_t)~PRINTANDLOG_LOG;
+    kbd_set_hook(abort_requested);
     return pm3_open(NULL) != NULL;
+}
+
+// Tells the Proxmark that the session ends, and closes the port.
+JNIEXPORT void JNICALL
+Java_io_github_muelli_feldmark_pm3_NativeClient_close(JNIEnv *env, jobject self) {
+    pm3_close(pm3_get_current_dev());
+}
+
+// The only function that may be called while `run` is running.
+JNIEXPORT void JNICALL
+Java_io_github_muelli_feldmark_pm3_NativeClient_setAborting(JNIEnv *env, jobject self, jboolean aborting) {
+    atomic_store(&g_abort_polls, 0);
+    atomic_store(&g_aborting, aborting == JNI_TRUE);
 }
 
 JNIEXPORT jint JNICALL
@@ -113,7 +137,8 @@ Java_io_github_muelli_feldmark_pm3_NativeClient_run(JNIEnv *env, jobject self, j
 }
 
 // `hw connect` reports success even when it could not open the port, so ask the session.
+// The communication thread ends when the link breaks.
 JNIEXPORT jboolean JNICALL
 Java_io_github_muelli_feldmark_pm3_NativeClient_isConnected(JNIEnv *env, jobject self) {
-    return g_session.pm3_present ? JNI_TRUE : JNI_FALSE;
+    return (g_session.pm3_present && (IsCommunicationThreadDead() == false)) ? JNI_TRUE : JNI_FALSE;
 }

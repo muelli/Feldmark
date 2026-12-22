@@ -5,66 +5,47 @@ package io.github.muelli.feldmark
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import io.github.muelli.feldmark.engine.EngineSession
+import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.pm3.Pm3Client
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-enum class Link { NONE, CONNECTING, CONNECTED, FAILED }
+class ConnectViewModel(private val session: EngineSession, private val preferences: SharedPreferences) : ViewModel() {
+    val engine: StateFlow<EngineState> = session.state
 
-data class ConnectState(
-    val address: String = "",
-    val link: Link = Link.NONE,
-    /** The output of `hw status`. */
-    val status: List<String> = emptyList(),
-) {
-    val canConnect get() = link != Link.CONNECTING && Pm3Client.isAddress(address)
-}
+    private val _address = MutableStateFlow(preferences.getString(ADDRESS, "").orEmpty())
+    val address: StateFlow<String> = _address.asStateFlow()
 
-/** What the start screen needs from the client. Blocks; false or null means failed. */
-interface Pm5 {
-    fun connect(address: String): Boolean
-    fun status(): List<String>?
-}
+    private val _command = MutableStateFlow("")
+    val command: StateFlow<String> = _command.asStateFlow()
 
-class ClientPm5(private val client: Pm3Client) : Pm5 {
-    override fun connect(address: String): Boolean = client.connect(address).get()
-    override fun status(): List<String>? = client.execute("hw status").get().takeIf { it.succeeded }?.lines
-}
+    fun setAddress(address: String) {
+        _address.value = address.trim()
+    }
 
-class ConnectViewModel(private val pm5: Pm5, private val preferences: SharedPreferences) : ViewModel() {
-    private val _state = MutableStateFlow(ConnectState(address = preferences.getString(ADDRESS, "").orEmpty()))
-    val state: StateFlow<ConnectState> = _state.asStateFlow()
-
-    fun setAddress(address: String) = _state.update { it.copy(address = address.trim()) }
+    fun setCommand(command: String) {
+        _command.value = command
+    }
 
     fun connect() {
-        val address = _state.value.address
-        if (!_state.value.canConnect) return
+        val address = _address.value
+        if (!Pm3Client.isAddress(address)) return
         Log.info(TAG) { "connect to $address" }
         preferences.edit { putString(ADDRESS, address) }
-        _state.update { it.copy(link = Link.CONNECTING, status = emptyList()) }
-        viewModelScope.launch {
-            val status = withContext(Dispatchers.IO) {
-                try {
-                    if (pm5.connect(address)) pm5.status() else null
-                } catch (e: Exception) {
-                    Log.error(TAG, e) { "the client failed" }
-                    null
-                }
-            }
-            _state.update {
-                if (status == null) it.copy(link = Link.FAILED) else it.copy(link = Link.CONNECTED, status = status)
-            }
-            Log.trace(TAG) { "state: ${_state.value.link}" }
-        }
+        session.connect(address)
     }
+
+    fun run() {
+        val command = _command.value.trim()
+        if (command.isNotEmpty()) session.execute(command)
+    }
+
+    fun stop() = session.stop()
+
+    fun disconnect() = session.disconnect()
 
     private companion object {
         const val TAG = "ConnectViewModel"

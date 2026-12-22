@@ -6,6 +6,16 @@
     <string name="not_connected">No Proxmark connected</string>
     <string name="connecting">Connecting</string>
     <string name="connected">Connected</string>
+    <string name="connected_to">Connected to %1$s</string>
+    <string name="reconnecting">The engine stopped. Connecting again.</string>
+    <string name="connection_lost">Connection lost</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="command">Command</string>
+    <string name="run">Run</string>
+    <string name="stop">Stop</string>
+    <string name="stopping">Stopping. If the command does not end, force it. Results so far are then lost.</string>
+    <string name="force_stop">Force stop</string>
+    <string name="notification_channel">Connection</string>
     <string name="connection_failed">Connection failed. The log has the details.</string>
     <string name="wifi_address">Wi-Fi address of the Proxmark</string>
     <string name="wifi_address_hint">For example 192.168.43.17. The default port is 18888.</string>
