@@ -29,6 +29,26 @@ class EngineSessionTest {
     }
 
     @Test
+    fun aRefusedPhoneIsToldApartFromOtherFailures() {
+        session.connect("ble:58:2A:BD:34:F1:82")
+        host.engine.finish(code = IEngineListener.NOT_PAIRED, connected = false)
+        assertThat(state.link).isEqualTo(Link.NOT_PAIRED)
+        host.die()
+        assertThat(state.link).isEqualTo(Link.NOT_PAIRED)
+        assertThat(host.engines).hasSize(1)
+    }
+
+    @Test
+    fun aLostConnectionIsShownWithoutACommand() {
+        host.connected()
+        host.engine.ui.onShutdown(true)
+        assertThat(state.link).isEqualTo(Link.LOST)
+        host.die()
+        assertThat(state.link).isEqualTo(Link.LOST)
+        assertThat(host.engines).hasSize(1)
+    }
+
+    @Test
     fun outputOfAnotherCommandIsNotShown() {
         host.connected()
         session.execute("hw version")
@@ -41,7 +61,7 @@ class EngineSessionTest {
     fun aFailedConnectionStaysVisibleAfterTheEngineEnds() {
         session.connect("pm5.local")
         host.engine.finish(connected = false)
-        host.engine.ui.onShutdown()
+        host.engine.ui.onShutdown(false)
         host.die()
         assertThat(state.link).isEqualTo(Link.FAILED)
         assertThat(host.engines).hasSize(1)
@@ -91,7 +111,7 @@ class EngineSessionTest {
         host.connected()
         session.execute("hf search")
         host.engine.finish(code = -4, connected = false)
-        host.engine.ui.onShutdown()
+        host.engine.ui.onShutdown(false)
         host.die()
         assertThat(state.link).isEqualTo(Link.LOST)
     }
@@ -122,7 +142,7 @@ class EngineSessionTest {
         session.connect("pm5.local")
         host.engine.finish(connected = false)
         session.connect("pm5.local")
-        host.engine.ui.onShutdown()
+        host.engine.ui.onShutdown(false)
         assertThat(state.link).isEqualTo(Link.CONNECTING)
         host.die()
         assertThat(host.engines).hasSize(2)

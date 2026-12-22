@@ -3,6 +3,11 @@
 package io.github.muelli.feldmark
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.muelli.feldmark.log.Log
+import io.github.muelli.feldmark.transport.BleScanner
+
+private val BLUETOOTH = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
 private enum class Screen { START, LOG }
 
@@ -35,6 +43,8 @@ class MainActivity : ComponentActivity() {
                 ConnectViewModel(
                     (application as FeldmarkApplication).engine.session,
                     getSharedPreferences("connection", MODE_PRIVATE),
+                    BleScanner(applicationContext),
+                    ::isPaired,
                 )
             }
         }
@@ -51,6 +61,36 @@ class MainActivity : ComponentActivity() {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    private val bluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        Log.debug("Permission") { "Bluetooth: $granted" }
+        if (granted.values.all { it }) search()
+    }
+
+    private val turnOnBluetooth = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        Log.debug("Permission") { "turn on Bluetooth: ${result.resultCode}" }
+        if (result.resultCode == RESULT_OK) search()
+    }
+
+    private fun search() {
+        val missing = BLUETOOTH.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        when {
+            missing.isNotEmpty() -> bluetoothPermission.launch(BLUETOOTH)
+            connectViewModel.search() -> Unit
+            getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == false ->
+                turnOnBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun isPaired(address: String): Boolean =
+        checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
+            getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(address).bondState == BluetoothDevice.BOND_BONDED
+
+    override fun onStop() {
+        super.onStop()
+        connectViewModel.endSearch()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,6 +111,7 @@ class MainActivity : ComponentActivity() {
                 connectViewModel,
                 onOpenLog = { screen = Screen.LOG },
                 onConnect = ::askForNotifications,
+                onSearch = ::search,
             )
             Screen.LOG -> LogScreen(logViewModel, onBack = { screen = Screen.START })
         }

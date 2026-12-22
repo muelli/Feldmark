@@ -5,15 +5,25 @@ package io.github.muelli.feldmark
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
+import io.github.muelli.feldmark.engine.EngineService
 import io.github.muelli.feldmark.engine.EngineSession
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.pm3.Pm3Client
+import io.github.muelli.feldmark.transport.FoundProxmark
+import io.github.muelli.feldmark.transport.ProxmarkScanner
+import java.io.Closeable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
-class ConnectViewModel(private val session: EngineSession, private val preferences: SharedPreferences) : ViewModel() {
+class ConnectViewModel(
+    private val session: EngineSession,
+    private val preferences: SharedPreferences,
+    private val scanner: ProxmarkScanner,
+    private val isPaired: (address: String) -> Boolean,
+) : ViewModel() {
     val engine: StateFlow<EngineState> = session.state
 
     private val _address = MutableStateFlow(preferences.getString(ADDRESS, "").orEmpty())
@@ -21,6 +31,51 @@ class ConnectViewModel(private val session: EngineSession, private val preferenc
 
     private val _command = MutableStateFlow("")
     val command: StateFlow<String> = _command.asStateFlow()
+
+    /** The Proxmarks in range while a search runs, otherwise null. */
+    private val _found = MutableStateFlow<List<FoundProxmark>?>(null)
+    val found: StateFlow<List<FoundProxmark>?> = _found.asStateFlow()
+    private var search: Closeable? = null
+
+    /** False if Bluetooth is off. */
+    fun search(): Boolean {
+        endSearch()
+        _found.value = emptyList()
+        search = scanner.start { proxmark ->
+            // A device repeats its message, first perhaps without the name.
+            _found.update { list ->
+                when {
+                    list == null -> null
+                    list.none { it.address == proxmark.address } -> list + proxmark
+                    proxmark.name.isEmpty() -> list
+                    else -> list.map { if (it.address == proxmark.address) proxmark else it }
+                }
+            }
+        }
+        if (search == null) _found.value = null
+        return search != null
+    }
+
+    fun endSearch() {
+        search?.close()
+        search = null
+        _found.value = null
+    }
+
+    fun connect(proxmark: FoundProxmark) {
+        endSearch()
+        session.connect(EngineService.bluetooth(proxmark.address))
+    }
+
+    /** Whether anyone in range could use the connected Proxmark as well. */
+    fun isOpenToAll(): Boolean = EngineService.bluetoothAddress(engine.value.address)?.let { !isPaired(it) } ?: false
+
+    fun requirePairing(passkey: String) {
+        require(isPasskey(passkey))
+        session.execute("pm5 bwm ble pairing --on -k $passkey")
+    }
+
+    override fun onCleared() = endSearch()
 
     fun setAddress(address: String) {
         _address.value = address.trim()
@@ -47,8 +102,11 @@ class ConnectViewModel(private val session: EngineSession, private val preferenc
 
     fun disconnect() = session.disconnect()
 
-    private companion object {
-        const val TAG = "ConnectViewModel"
-        const val ADDRESS = "wifi-address"
+    companion object {
+        fun isPasskey(text: String) = text.length == 6 && text.all { it in '0'..'9' } && text != FACTORY_PASSKEY
+
+        private const val TAG = "ConnectViewModel"
+        private const val ADDRESS = "wifi-address"
+        private const val FACTORY_PASSKEY = "123456"
     }
 }
