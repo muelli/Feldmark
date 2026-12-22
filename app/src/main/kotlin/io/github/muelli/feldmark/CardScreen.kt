@@ -6,10 +6,8 @@ import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -38,18 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.engine.Link
-import io.github.muelli.feldmark.parser.AttackStep
 import io.github.muelli.feldmark.parser.ClassicSize
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.store.SectorKeys
@@ -65,6 +57,10 @@ fun CardScreen(viewModel: LibraryViewModel, engine: EngineState, onStop: () -> U
     val open = state.open ?: return
     val work = viewModel.workState.collectAsState().value?.takeIf { it.cardId == open.card.id }
     val card = open.card
+    state.image?.let {
+        ImageScreen(viewModel, state, it, work, engine, onStop)
+        return
+    }
     val snackbar = remember { SnackbarHostState() }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var exporting by rememberSaveable { mutableStateOf("") }
@@ -131,6 +127,7 @@ fun CardScreen(viewModel: LibraryViewModel, engine: EngineState, onStop: () -> U
                         target.launch(dump.name)
                     },
                     onDelete = { viewModel.deleteDump(dump.name) },
+                    onOpen = if (card.family == Family.MIFARE_CLASSIC) ({ viewModel.openImage(dump.name) }) else null,
                 )
             }
             WideTonalButton(R.string.dump_import, { source.launch(arrayOf("*/*")) })
@@ -151,21 +148,9 @@ private fun ClassicActions(viewModel: LibraryViewModel, open: OpenCard, work: Wo
         Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (work != null) {
-            Text(workText(work), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.work_keys, known, maxOf(total, known)))
-        }
+        if (work != null) WorkProgress(work, known, total, engine, onStop)
         when {
-            work?.running == true -> {
-                if (work.kind == WorkKind.FIND_KEYS && work.status == WorkStatus.RUNNING) {
-                    LinearProgressIndicator({ (known.toFloat() / total).coerceAtMost(1f) }, Modifier.fillMaxWidth())
-                } else {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-                // The attack can take long, and the reader needs both hands.
-                StopButton(engine, onStop)
-                Spacer(Modifier.keepScreenOn())
-            }
+            work?.running == true -> Unit
             engine.link != Link.CONNECTED -> Text(stringResource(R.string.work_connect))
             else -> {
                 WideButton(R.string.work_find_keys, { viewModel.start(WorkKind.FIND_KEYS) }, enabled = !engine.running)
@@ -174,37 +159,6 @@ private fun ClassicActions(viewModel: LibraryViewModel, open: OpenCard, work: Wo
             }
         }
     }
-}
-
-@Composable
-private fun workText(work: WorkState): String = when (work.status) {
-    WorkStatus.CHECKING -> stringResource(if (work.kind == WorkKind.READER) R.string.work_preparing else R.string.work_checking)
-    WorkStatus.RUNNING -> when (work.kind) {
-        WorkKind.READER -> stringResource(R.string.work_reader_hint)
-        WorkKind.DUMP -> stringResource(R.string.step_dump)
-        WorkKind.FIND_KEYS -> {
-            val step = stringResource(work.step?.let(::label) ?: R.string.step_dictionary)
-            work.target?.let { (sector, type) -> stringResource(R.string.step_target, step, sector, type.name) } ?: step
-        }
-    }
-    WorkStatus.DONE -> stringResource(if (work.kind == WorkKind.READER) R.string.work_reader_done else R.string.work_done)
-    WorkStatus.STOPPED -> stringResource(R.string.work_stopped)
-    WorkStatus.NO_CARD -> stringResource(R.string.work_no_card)
-    WorkStatus.OTHER_CARD -> stringResource(R.string.work_other_card)
-    WorkStatus.ENDED -> stringResource(R.string.work_ended)
-    WorkStatus.FAILED -> stringResource(R.string.work_failed)
-}
-
-@StringRes
-private fun label(step: AttackStep): Int = when (step) {
-    AttackStep.DICTIONARY -> R.string.step_dictionary
-    AttackStep.DARKSIDE -> R.string.step_darkside
-    AttackStep.NESTED -> R.string.step_nested
-    AttackStep.HARDNESTED -> R.string.step_hardnested
-    AttackStep.STATIC_NESTED -> R.string.step_static_nested
-    AttackStep.STATIC_ENCRYPTED -> R.string.step_static_encrypted
-    AttackStep.READ_B -> R.string.step_read_b
-    AttackStep.DUMP -> R.string.step_dump
 }
 
 @Composable

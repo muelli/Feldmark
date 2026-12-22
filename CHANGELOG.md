@@ -14,6 +14,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - Log viewer with level filter, search and export. Exports leave out keys and dumps unless you choose otherwise.
 - Identify: one tap searches at 13.56 MHz and 125 kHz, and shows a card for each tag with its type, ID and details.
 - Library: save cards with a name, location and notes, and keep their dumps. Import and export of dumps and key dictionaries. It also works without a Proxmark.
+- MIFARE Classic: edit a dump block by block, with the check byte of the ID, the meaning of the access bits, and the changes against the file. Write it to a magic card or back to its own card, or emulate it.
 - MIFARE Classic: find the keys of a saved card and read it, with progress and a Stop button. Get keys from a reader by imitating the card. Every key is saved as soon as it is known.
 - Connection to a Proxmark 5 over Wi-Fi. The start screen shows the output of `hw status`.
 - Connection to a Proxmark 5 over USB. Android offers Feldmark when a Proxmark is plugged in.

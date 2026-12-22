@@ -18,6 +18,9 @@ enum class ClassicSize(val option: String, val sectors: Int, val bytes: Int) {
             "2K" in type.uppercase() -> K2
             else -> K1
         }
+
+        /** Null if [bytes] is no size of a dump. A 1K EV1 has two more sectors, which belong to its maker. */
+        fun of(bytes: Int): ClassicSize? = if (bytes == 1152) K1 else entries.firstOrNull { it.bytes == bytes }
     }
 }
 

@@ -7,14 +7,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.Family
-import io.github.muelli.feldmark.parser.FoundKey
-import io.github.muelli.feldmark.parser.KeyType
 import io.github.muelli.feldmark.parser.Tag
 import io.github.muelli.feldmark.store.Card
 import io.github.muelli.feldmark.store.CardStore
+import io.github.muelli.feldmark.store.ClassicImage
 import io.github.muelli.feldmark.store.Dictionary
 import io.github.muelli.feldmark.store.DictionaryStore
 import io.github.muelli.feldmark.store.Dump
+import io.github.muelli.feldmark.store.ImageProblem
 import io.github.muelli.feldmark.store.MifareClassicDump
 import io.github.muelli.feldmark.store.SectorKeys
 import java.time.Instant
@@ -28,7 +28,13 @@ import kotlinx.coroutines.withContext
 
 data class OpenCard(val card: Card, val dumps: List<Dump> = emptyList(), val keys: List<SectorKeys> = emptyList())
 
-enum class LibraryMessage { EXPORTED, FAILED, NO_KEYS }
+/** A MIFARE Classic dump in the editor. [name] is that of the file with the [original]. */
+data class OpenImage(val name: String, val original: ClassicImage, val image: ClassicImage = original) {
+    val changes: List<Int> by lazy { image.changes(original) }
+    val problems: List<ImageProblem> by lazy { image.problems() }
+}
+
+enum class LibraryMessage { EXPORTED, FAILED, NO_KEYS, NO_IMAGE, SAVED }
 
 data class LibraryState(
     val cards: List<Card> = emptyList(),
@@ -36,6 +42,8 @@ data class LibraryState(
     val dictionaries: List<Dictionary> = emptyList(),
     val clientDictionaries: List<Dictionary> = emptyList(),
     val open: OpenCard? = null,
+    /** A dump of [open]. */
+    val image: OpenImage? = null,
     val message: LibraryMessage? = null,
 )
 
@@ -105,7 +113,42 @@ class LibraryViewModel(
         _state.value.open?.card?.let { work.start(it, kind) }
     }
 
-    fun close() = _state.update { it.copy(open = null) }
+    fun close() = _state.update { it.copy(open = null, image = null) }
+
+    fun openImage(name: String) = withOpenCard { card ->
+        val uidLength = card.uid?.split(" ")?.size ?: 4
+        val image = ClassicImage.of(cards.readDump(card.id, name), uidLength)
+        if (image == null) show(LibraryMessage.NO_IMAGE) else _state.update { it.copy(image = OpenImage(name, image)) }
+    }
+
+    fun closeImage() = _state.update { it.copy(image = null) }
+
+    /** [hex] has 32 digits. */
+    fun editBlock(number: Int, hex: String) =
+        _state.update { state -> state.copy(image = state.image?.let { it.copy(image = it.image.with(number, hex)) }) }
+
+    /** Puts one block of the file back, exactly as it was. */
+    fun undoBlock(number: Int) = _state.update { state ->
+        state.copy(image = state.image?.let { it.copy(image = it.image.restore(number, it.original)) })
+    }
+
+    /** As a new file. The one that was opened stays. */
+    fun saveImage() = withOpenCard { card ->
+        val open = _state.value.image ?: return@withOpenCard
+        val saved = cards.addDump(card.id, "${open.name.substringBeforeLast('.').removeSuffix(EDITED)}$EDITED.bin", open.image.content())
+        _state.update { it.copy(image = OpenImage(saved.name, open.image), message = LibraryMessage.SAVED) }
+        showFilesOf(card)
+    }
+
+    private fun withImage(what: (Card, ClassicImage) -> Unit) {
+        val state = _state.value
+        what(state.open?.card ?: return, state.image?.image ?: return)
+    }
+
+    fun prepareWrite() = withImage(work::prepareWrite)
+    fun write(target: WriteTarget) = withImage { card, image -> work.write(card, image, target) }
+    fun cancelWrite() = work.cancelWrite()
+    fun emulate() = withImage(work::emulate)
 
     private fun show(card: Card) {
         work.collect(card)
@@ -143,11 +186,8 @@ class LibraryViewModel(
         val file = files.read(source)
         cards.addDump(card.id, file.name, file.content)
         if (card.family == Family.MIFARE_CLASSIC) {
-            // All zeros stand for a key that the card did not give away. Known keys stay.
-            val keys = MifareClassicDump.keys(file.content).flatMap { (sector, a, b) ->
-                listOfNotNull(a?.let { FoundKey(sector, KeyType.A, it) }, b?.let { FoundKey(sector, KeyType.B, it) })
-            }
-            cards.addKeys(card.id, keys.filter { it.key != "000000000000" }, replace = false)
+            // Known keys stay.
+            cards.addKeys(card.id, MifareClassicDump.foundKeys(file.content), replace = false)
         }
         showFilesOf(card)
     }
@@ -185,5 +225,6 @@ class LibraryViewModel(
 
     private companion object {
         const val TAG = "LibraryViewModel"
+        const val EDITED = "-edited"
     }
 }

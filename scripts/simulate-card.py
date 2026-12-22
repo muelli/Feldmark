@@ -7,7 +7,8 @@ the synthetic recordings for :replay and the golden output for :parser. All card
   scripts/simulate-card.py mifare-classic-1k --port 18889
   LC_ALL=C proxmark3 -p tcp:127.0.0.1:18889 -c "hf search"
 
-The card "mifare-classic-keys" also has contents, and keys to find. With --reader, a reader is there too: it
+The cards "blank-gen1a" and "blank-gen2" can be written, the ID included. "mifare-classic-keys" has contents, and
+keys to find. With --reader, a reader is there too: it
 tries to log in to the card that the client imitates.
 
 A low frequency tag can be on the antenna too: --low em410x, or a capture in the client's own format.
@@ -25,6 +26,7 @@ READER_14A, COMMAND_15, READER_ICLASS, DROP_FIELD = 0x0385, 0x0313, 0x0394, 0x04
 MAGIC, STATIC_NONCE = 0x0607, 0x0731
 EML_CLEAR, EML_SET, EML_GET, EML_LOAD = 0x0601, 0x0602, 0x0603, 0x0604
 SIMULATE, NESTED, READ_BLOCK, CHECK_KEYS, CHECK_FAST = 0x0610, 0x0612, 0x0620, 0x0623, 0x0625
+SET_MAGIC_BLOCK, WRITE_BLOCK = 0x0605, 0x0629
 ENCRYPTED_NONCE, DOWNLOAD_EML, DOWNLOADED_EML, BREAK_LOOP = 0x0732, 0x0110, 0x0111, 0x0118
 REALTIME, SAMPLES = 1 << 30, (1 << 30) - 1  # lf_sample_payload_t
 SUCCESS, TIMEOUT, FAILED = 0, -4, -10
@@ -32,6 +34,7 @@ BUFFER = 20000  # Smaller than the real one, because the client reads all of it,
 
 # ISO14A_COMMAND in include/mifare.h
 CONNECT, APDU, RAW, NO_RATS = 1, 4, 8, 512
+GEN_1A, GEN_2 = 0x0001, 0x0004  # MAGIC_FLAG in include/protocols.h
 WEAK_NONCE = bytes.fromhex("01200145")
 
 FEATURES = ("via_fpc via_usb flash sc fpc fpcdev fpchost lf hitag em4x50 em4x70 zx hfsniff hfplot a b v15 felica legic "
@@ -137,9 +140,8 @@ class Card14A:
 class CardClassic(Card14A):
     """A MIFARE Classic 1K with contents. [keys]: the keys A and B of the sectors that do not have the default key."""
 
-    def __init__(self, uid, keys):
-        super().__init__(uid, "0004", 0x08, nonce=WEAK_NONCE)
-        self.cuid = int(uid, 16)
+    def __init__(self, uid, keys, magic=0):
+        super().__init__(uid, "0004", 0x08, magic=magic, nonce=WEAK_NONCE)
         self.keys = [[bytes.fromhex(key) for key in keys.get(sector, ("FFFFFFFFFFFF",) * 2)] for sector in range(16)]
         self.blocks = [bytes([block]) * 16 for block in range(64)]
         self.blocks[0] = self.uid + bytes([self.uid[0] ^ self.uid[1] ^ self.uid[2] ^ self.uid[3], 0x08, 0x04, 0]) + b"Feldmark"
@@ -148,6 +150,17 @@ class CardClassic(Card14A):
             access = "FF078069" if key_b == b"\xFF" * 6 else "7F078869"
             self.blocks[sector * 4 + 3] = key_a + bytes.fromhex(access) + key_b
         self.memory = bytearray(4096)
+
+    @property
+    def cuid(self):
+        return int.from_bytes(self.uid, "big")
+
+    def write(self, block, data):
+        self.blocks[block] = data
+        if block == 0:
+            self.uid = data[:4]
+        if block % 4 == 3:
+            self.keys[block // 4] = [data[:6], data[10:]]
 
     def is_key(self, block, kind, key):
         return block < 64 and self.keys[block // 4][kind & 1] == key
@@ -212,6 +225,15 @@ class CardClassic(Card14A):
             return [(SUCCESS, self.read(block))] if self.is_key(block, kind, data[2:8]) else [(FAILED, b"")]
         if command == EML_LOAD:
             return [(SUCCESS, self.load())]
+        if command == SET_MAGIC_BLOCK and self.magic == GEN_1A:
+            self.write(data[1], data[2:18])
+            return [(SUCCESS, data[2:18])]
+        if command == WRITE_BLOCK:
+            _, kind, *_, block = data[:10]
+            if not self.is_key(block, kind, data[2:8]) or block == 0 and self.magic != GEN_2:
+                return [(FAILED, b"")]
+            self.write(block, data[10:26])
+            return [(SUCCESS, b"")]
         return self.emulator(command, data) or super().answer(command, data)
 
     def emulator(self, command, data):
@@ -282,6 +304,8 @@ CARDS = {
         "00000000000002090978009102BDAC19131011121314151604001800FF0002FD")),
     "mifare-classic-keys": CardClassic("9A3B5C7D", {
         0: ("A0A1A2A3A4A5", "B0B1B2B3B4B5"), 1: ("5EC2E7000001", "5EC2E700000B"), 2: ("FFFFFFFFFFFF", "5EC2E7000002")}),
+    "blank-gen1a": CardClassic("11223344", {}, GEN_1A),
+    "blank-gen2": CardClassic("11223344", {}, GEN_2),
     "ntag215": Card14A("04A1B2C3D4E5F6", "0044", 0x00, version="0004040201001103"),
     "desfire-ev2": Card14A("04A1B2C3D4E5F6", "0344", 0x20, ats="067577810280", version_l4="04010112001A0591AF"),
     "seos": Card14A("08A1B2C3", "0001", 0x20, ats="0578778002"),
