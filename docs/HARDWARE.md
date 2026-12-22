@@ -35,3 +35,16 @@ On a Linux computer with the PM5 on USB, also record how it enumerates. The outp
 ```bash
 lsusb -v -d "$(lsusb | grep -i proxmark | grep -oE '[0-9a-f]{4}:[0-9a-f]{4}' | head -1)"
 ```
+
+## WP3: stopping a long command
+
+1. Connect as in WP2, with a MIFARE Classic card on the antenna.
+2. Enter `hf mf autopwn` and tap Run. While it runs, tap Stop. Expected: the command ends within a few seconds, and the state is "Connected" again. If it is in the hardnested solver, Stop has no effect; tap Force stop, and the app connects again by itself.
+3. Run `hw status`. Expected: it works.
+4. Run `hf mf autopwn` again and turn the screen off for a minute. Expected: it goes on.
+5. End the engine from the computer (debug build). Expected: the app stays open and connects again.
+
+   ```bash
+   adb shell run-as io.github.muelli.feldmark sh -c 'kill -9 $(pidof io.github.muelli.feldmark:engine)'
+   ```
+6. Tap Disconnect in the notification. Expected: "No Proxmark connected", and no engine process is left.

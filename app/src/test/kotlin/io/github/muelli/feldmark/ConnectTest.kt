@@ -3,24 +3,22 @@
 package io.github.muelli.feldmark
 
 import android.content.Context
-import android.os.Looper
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.google.common.truth.Truth.assertThat
+import io.github.muelli.feldmark.engine.FakeHost
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -30,25 +28,12 @@ class ConnectTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private class FakePm5(private val answers: Boolean) : Pm5 {
-        val addresses = mutableListOf<String>()
-        override fun connect(address: String): Boolean {
-            addresses += address
-            return answers
-        }
-        override fun status() = listOf("[#] Memory", "[#]   BIGBUF_SIZE............. 42000")
-    }
-
+    private val host = FakeHost()
     private val preferences =
         RuntimeEnvironment.getApplication().getSharedPreferences("test", Context.MODE_PRIVATE)
 
-    private fun show(pm5: Pm5) = compose.setContent {
-        MaterialTheme { StartScreen(ConnectViewModel(pm5, preferences), onOpenLog = {}) }
-    }
-
-    private fun waitForText(text: String) = compose.waitUntil(10_000) {
-        shadowOf(Looper.getMainLooper()).idle()
-        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun show() = compose.setContent {
+        MaterialTheme { StartScreen(ConnectViewModel(host.session, preferences), onOpenLog = {}) }
     }
 
     @Before
@@ -56,23 +41,42 @@ class ConnectTest {
 
     @Test
     fun theStatusOfTheProxmarkIsShown() {
-        val pm5 = FakePm5(answers = true)
-        show(pm5)
+        show()
         compose.onNodeWithText("Connect").assertIsNotEnabled()
         compose.onNodeWithText("Wi-Fi address of the Proxmark").performTextInput("192.168.43.17")
         compose.onNodeWithText("Connect").assertIsEnabled().performClick()
-        waitForText("BIGBUF_SIZE")
+        host.engine.finish()
+        host.engine.ui.onLine(host.engine.lastId, "[#]   BigBuf_size............. 381.5 KB")
+        host.engine.finish()
+        compose.onNodeWithText("BigBuf_size", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Connected").assertIsDisplayed()
-        assertThat(pm5.addresses).containsExactly("192.168.43.17")
-        assertThat(ConnectViewModel(pm5, preferences).state.value.address).isEqualTo("192.168.43.17")
+        assertThat(ConnectViewModel(host.session, preferences).address.value).isEqualTo("192.168.43.17")
     }
 
     @Test
     fun aFailureSaysSoAndCanBeRetried() {
-        show(FakePm5(answers = false))
+        show()
         compose.onNodeWithText("Wi-Fi address of the Proxmark").performTextInput("192.168.43.17")
         compose.onNodeWithText("Connect").performClick()
-        waitForText("Connection failed")
+        host.engine.finish(connected = false)
+        host.die()
+        compose.onNodeWithText("Connection failed", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Connect").assertIsEnabled()
+    }
+
+    @Test
+    fun aRunningCommandHasAStopButton() {
+        host.connected()
+        show()
+        compose.onNodeWithText("Command").performTextInput("hf mf autopwn")
+        compose.onNodeWithText("Run").performClick()
+        assertThat(host.engine.calls.last()).isEqualTo("hf mf autopwn")
+        compose.onNodeWithText("Stop").performClick()
+        assertThat(host.engine.calls.last()).isEqualTo("abort")
+        compose.onNodeWithText("Force stop").assertIsDisplayed()
+        host.engine.finish(code = -5)
+        compose.onNodeWithText("Run").assertIsEnabled()
+        compose.onNodeWithText("Disconnect").performClick()
+        compose.onNodeWithText("No Proxmark connected").assertIsDisplayed()
     }
 }

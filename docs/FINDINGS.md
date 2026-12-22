@@ -10,7 +10,7 @@ Results for the assumptions in the build plan. Checked on 2026-12-22 in the sour
 | Question | Result | Evidence |
 | --- | --- | --- |
 | Is the newest release tag usable for the app? | No. It has no `pm3_console_stream`, no `pm3_flash`, no `pm5` command group and no keyboard hook. Master has all four. | `client/include/pm3.h`, `client/src/cmdpm5.c`, `client/src/util.c` |
-| How do long commands abort without stdin? | Partly answered. Master has `kbd_set_hook()`, and `kbd_enter_pressed()` asks that hook before it reads stdin. WP3 checks it with `hf mf autopwn`. | `client/src/util.c:57-70` |
+| How do long commands abort without stdin? | Through `kbd_set_hook()`, without a patch. `kbd_enter_pressed()` asks the hook first, and `autopwn` calls it between and inside its attacks. The hardnested solver never calls it, so the app can also end the engine process. | `client/src/util.c`, `client/src/mifare/mifarehost.c`, `EngineTest`; a real `hf mf autopwn` is still to be tested |
 | Do `hf iclass autopwn` and `hf iclass clone` exist? | No. Both are commented out in the command table, at the tag and on master. | `client/src/cmdhficlass.c` |
 | Is usb-serial-for-android available from an allowed repository? | No. The project publishes on JitPack. Maven Central has only a repackage by a third party. | project README, Maven Central search |
 | Does the client accept an abstract Unix socket? | Yes, as `socket:<name>`. | `client/src/uart/uart_posix.c` |

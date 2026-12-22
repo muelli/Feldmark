@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import io.github.muelli.feldmark.engine.EngineConnection
 import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.log.LogLevel
 import io.github.muelli.feldmark.log.LogSink
@@ -16,6 +17,9 @@ import java.io.IOException
 
 /** Runs once in each process: the UI, and `:engine`. */
 class FeldmarkApplication : Application() {
+    /** For the UI process only. */
+    val engine by lazy { EngineConnection(this) }
+
     override fun onCreate() {
         super.onCreate()
         val process = getProcessName().substringAfter(':', "ui")
@@ -27,6 +31,7 @@ class FeldmarkApplication : Application() {
             Log.error("App", error) { "crash" }
             previous?.uncaughtException(thread, error)
         }
+        if (process == "ui") engine.find()
     }
 }
 

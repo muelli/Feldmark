@@ -4,41 +4,91 @@ package io.github.muelli.feldmark.pm3
 
 import io.github.muelli.feldmark.log.Log
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
 
-/** The result of one client command. */
-data class CommandResult(val code: Int, val lines: List<String>) {
+/** The result of one client command. [connected] says whether the Proxmark was still there afterwards. */
+data class CommandResult(val code: Int, val lines: List<String>, val connected: Boolean = false) {
     val succeeded get() = code == 0
+
+    companion object {
+        /** The client's own code for a command that the user stopped (`PM3_EOPABORTED`). */
+        const val ABORTED = -5
+    }
+}
+
+/** A command in the queue. */
+class Execution internal constructor(private val client: Pm3Client) : CompletableFuture<CommandResult>() {
+    internal var aborted = false
+
+    /** Asks the command to end. One that still waits in the queue never starts. */
+    fun abort() = client.abort(this)
 }
 
 /**
- * The RRG client. It keeps global state, so there is one per process and all commands run on one thread.
- * [home] is the folder for the client's own settings and files.
+ * The RRG client. It keeps global state, so there is one per process and all commands run on one thread,
+ * in the order in which they arrive. [home] is the folder for the client's own settings and files.
  */
-class Pm3Client private constructor(private val home: File) {
+class Pm3Client internal constructor(private val home: File, native: () -> Native) {
+    private val native by lazy(native)
     private var open = false
+
+    // Guards `running` and every `aborted`, so that a stop can never hit the next command.
+    private val lock = Any()
+    private var running: Execution? = null
 
     // The client's commands put large buffers on the stack; Java's default of 1 MB is too small.
     private val thread = Executors.newSingleThreadExecutor { Thread(null, it, "pm3", STACK_BYTES) }
 
     /** Connects to a PM5 in the same Wi-Fi network. [address] is a host name or IPv4 address, with or without port. */
-    fun connect(address: String): Future<Boolean> {
+    fun connect(address: String, onLine: (String) -> Unit = {}): Execution {
         val port = tcpPort(address)
-        return thread.submit<Boolean> {
-            run("hw connect -p $port") {}
-            NativeClient.isConnected().also { Log.info(TAG) { "connected: $it" } }
-        }
+        return submit { run("hw connect -p $port", onLine) }
     }
 
     /** Runs one command. [onLine] gets each line while the command runs, on a client thread. */
-    fun execute(command: String, onLine: (String) -> Unit = {}): Future<CommandResult> =
-        thread.submit<CommandResult> { run(command, onLine) }
+    fun execute(command: String, onLine: (String) -> Unit = {}): Execution = submit { run(command, onLine) }
+
+    /** Closes the connection after the commands in the queue. */
+    fun close(): Execution = submit {
+        if (open) native.close()
+        open = false
+        CommandResult(0, emptyList())
+    }
+
+    internal fun abort(execution: Execution) = synchronized(lock) {
+        Log.debug(TAG) { "abort, running: ${running === execution}" }
+        execution.aborted = true
+        if (running === execution) native.setAborting(true)
+    }
+
+    private fun submit(block: () -> CommandResult): Execution {
+        val execution = Execution(this)
+        thread.execute {
+            val start = synchronized(lock) {
+                if (!execution.aborted) {
+                    running = execution
+                    native.setAborting(false)
+                }
+                !execution.aborted
+            }
+            try {
+                val result = if (start) block() else CommandResult(CommandResult.ABORTED, emptyList(), open && native.isConnected())
+                synchronized(lock) { running = null }
+                execution.complete(result)
+            } catch (e: Exception) {
+                Log.error(TAG, e) { "the client failed" }
+                synchronized(lock) { running = null }
+                execution.completeExceptionally(e)
+            }
+        }
+        return execution
+    }
 
     private fun run(command: String, onLine: (String) -> Unit): CommandResult {
         if (!open) {
             home.mkdirs()
-            open = NativeClient.open(home.path.encodeToByteArray())
+            open = native.open(home.path.encodeToByteArray())
             check(open) { "The client did not start" }
             Log.debug(TAG) { "client started" }
         }
@@ -50,10 +100,11 @@ class Pm3Client private constructor(private val home: File) {
             synchronized(lines) { lines += line }
             onLine(line)
         }
-        val code = NativeClient.run(command.encodeToByteArray()) { assembler.add(it.decodeToString()) }
+        val code = native.run(command.encodeToByteArray()) { assembler.add(it.decodeToString()) }
         assembler.end()
-        Log.trace(TAG) { "exit code $code after ${(System.nanoTime() - start) / 1_000_000} ms" }
-        return CommandResult(code, synchronized(lines) { lines.toList() })
+        val connected = native.isConnected()
+        Log.trace(TAG) { "exit code $code after ${(System.nanoTime() - start) / 1_000_000} ms, connected: $connected" }
+        return CommandResult(code, synchronized(lines) { lines.toList() }, connected)
     }
 
     companion object {
@@ -64,7 +115,7 @@ class Pm3Client private constructor(private val home: File) {
 
         /** The client of this process. The first call sets the folder. */
         @Synchronized
-        fun get(home: File): Pm3Client = instance ?: Pm3Client(home).also { instance = it }
+        fun get(home: File): Pm3Client = instance ?: Pm3Client(home) { NativeClient }.also { instance = it }
 
         fun isAddress(text: String) = ADDRESS.matches(text)
 

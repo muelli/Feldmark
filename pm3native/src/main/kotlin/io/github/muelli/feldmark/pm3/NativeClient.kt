@@ -2,18 +2,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.feldmark.pm3
 
-/** The JNI functions in bridge.c. Not thread-safe: only [Pm3Client] calls them, on its one thread. */
-internal object NativeClient {
+/** What [Pm3Client] needs from the native side. Not thread-safe, except for [setAborting]. */
+internal interface Native {
     fun interface Output {
         /** Text as the client prints it, in UTF-8. May come from another native thread. */
         fun onOutput(text: ByteArray)
     }
 
+    fun open(home: ByteArray): Boolean
+    fun run(command: ByteArray, output: Output): Int
+    fun isConnected(): Boolean
+    fun close()
+
+    /** While true, a running command sees a key press and ends, if it looks for one. */
+    fun setAborting(aborting: Boolean)
+}
+
+/** The JNI functions in bridge.c. */
+internal object NativeClient : Native {
     init {
         System.loadLibrary("feldmark_pm3")
     }
 
-    external fun open(home: ByteArray): Boolean
-    external fun run(command: ByteArray, output: Output): Int
-    external fun isConnected(): Boolean
+    external override fun open(home: ByteArray): Boolean
+    external override fun run(command: ByteArray, output: Native.Output): Int
+    external override fun isConnected(): Boolean
+    external override fun close()
+    external override fun setAborting(aborting: Boolean)
 }

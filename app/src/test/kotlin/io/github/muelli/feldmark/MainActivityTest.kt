@@ -44,10 +44,16 @@ class MainActivityTest {
     }
 
     @Test
-    fun theAppAsksForNetworkAccessOnly() {
+    fun theAppAsksOnlyForWhatTheConnectionNeeds() {
         val info = compose.activity.packageManager
             .getPackageInfo(compose.activity.packageName, PackageManager.GET_PERMISSIONS)
         val asked = info.requestedPermissions.orEmpty().filter { it.startsWith("android.") }
-        assertThat(asked).containsExactly("android.permission.INTERNET")
+        assertThat(asked).containsExactly(
+            "android.permission.INTERNET",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
+            "android.permission.CHANGE_NETWORK_STATE",
+            "android.permission.POST_NOTIFICATIONS",
+        )
     }
 }

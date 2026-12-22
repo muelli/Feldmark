@@ -5,6 +5,13 @@
 
     <!-- For the TCP connection to the Proxmark. Feldmark opens no other. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Keeps the connection to the Proxmark and a running command alive while the screen is off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Android wants one permission of this kind for that service type. Feldmark does not change the network. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- Shows the connection, with a Disconnect button. Optional. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".FeldmarkApplication"
@@ -21,5 +28,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".engine.EngineService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice"
+            android:process=":engine" />
     </application>
 </manifest>

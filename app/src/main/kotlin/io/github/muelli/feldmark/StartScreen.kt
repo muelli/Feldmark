@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.feldmark
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -22,69 +25,129 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.muelli.feldmark.engine.EngineState
+import io.github.muelli.feldmark.engine.Link
+import io.github.muelli.feldmark.pm3.Pm3Client
 
+/** [onConnect] is called before the connection starts. */
 @Composable
-fun StartScreen(viewModel: ConnectViewModel, onOpenLog: () -> Unit) {
-    val state by viewModel.state.collectAsState()
+fun StartScreen(viewModel: ConnectViewModel, onOpenLog: () -> Unit, onConnect: () -> Unit = {}) {
+    val engine by viewModel.engine.collectAsState()
+    val connect = {
+        onConnect()
+        viewModel.connect()
+    }
     Scaffold(
         bottomBar = {
             Column(
                 modifier = Modifier.navigationBarsPadding().imePadding().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
-                    value = state.address,
-                    onValueChange = viewModel::setAddress,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.link != Link.CONNECTING,
-                    label = { Text(stringResource(R.string.wifi_address)) },
-                    supportingText = { Text(stringResource(R.string.wifi_address_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Go,
-                    ),
-                    keyboardActions = KeyboardActions(onGo = { viewModel.connect() }),
-                )
-                Button(
-                    onClick = viewModel::connect,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    enabled = state.canConnect,
-                ) { Text(stringResource(R.string.connect)) }
-                FilledTonalButton(onOpenLog, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(stringResource(R.string.open_log))
-                }
+                if (engine.link == Link.CONNECTED) CommandControls(viewModel, engine) else ConnectControls(viewModel, engine, connect)
+                WideTonalButton(R.string.open_log, onOpenLog)
             }
         },
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-            Text(
-                text = stringResource(
-                    when (state.link) {
-                        Link.NONE -> R.string.not_connected
-                        Link.CONNECTING -> R.string.connecting
-                        Link.CONNECTED -> R.string.connected
-                        Link.FAILED -> R.string.connection_failed
-                    },
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            if (state.link == Link.CONNECTING) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                items(state.status) { line ->
-                    Text(line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                }
+            Text(statusText(engine), style = MaterialTheme.typography.bodyLarge)
+            if (engine.running || engine.link == Link.CONNECTING || engine.link == Link.RECONNECTING) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             }
+            Output(engine.lines, follow = engine.running, Modifier.fillMaxWidth().weight(1f))
         }
     }
 }
+
+@Composable
+private fun statusText(engine: EngineState): String = when (engine.link) {
+    Link.NONE -> stringResource(R.string.not_connected)
+    Link.CONNECTING -> stringResource(R.string.connecting)
+    Link.RECONNECTING -> stringResource(R.string.reconnecting)
+    Link.CONNECTED -> if (engine.stopping) stringResource(R.string.stopping) else stringResource(R.string.connected)
+    Link.FAILED -> stringResource(R.string.connection_failed)
+    Link.LOST -> stringResource(R.string.connection_lost)
+}
+
+@Composable
+private fun ConnectControls(viewModel: ConnectViewModel, engine: EngineState, onConnect: () -> Unit) {
+    val address by viewModel.address.collectAsState()
+    val connecting = engine.link == Link.CONNECTING || engine.link == Link.RECONNECTING
+    OutlinedTextField(
+        value = address,
+        onValueChange = viewModel::setAddress,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !connecting,
+        label = { Text(stringResource(R.string.wifi_address)) },
+        supportingText = { Text(stringResource(R.string.wifi_address_hint)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { onConnect() }),
+    )
+    if (connecting) {
+        WideTonalButton(R.string.cancel, viewModel::disconnect)
+    } else {
+        WideButton(R.string.connect, onConnect, enabled = Pm3Client.isAddress(address))
+    }
+}
+
+/** One plain command line until the terminal screen exists (WP13). */
+@Composable
+private fun CommandControls(viewModel: ConnectViewModel, engine: EngineState) {
+    val command by viewModel.command.collectAsState()
+    OutlinedTextField(
+        value = command,
+        onValueChange = viewModel::setCommand,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !engine.running,
+        label = { Text(stringResource(R.string.command)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Go,
+        ),
+        keyboardActions = KeyboardActions(onGo = { viewModel.run() }),
+    )
+    if (engine.running) {
+        Button(
+            onClick = viewModel::stop,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
+        ) { Text(stringResource(if (engine.stopping) R.string.force_stop else R.string.stop)) }
+    } else {
+        WideButton(R.string.run, viewModel::run, enabled = command.isNotBlank())
+    }
+    WideTonalButton(R.string.disconnect, viewModel::disconnect)
+}
+
+@Composable
+private fun Output(lines: List<String>, follow: Boolean, modifier: Modifier) {
+    val list = rememberLazyListState()
+    LaunchedEffect(lines, follow) {
+        if (follow && lines.isNotEmpty()) list.scrollToItem(lines.lastIndex)
+    }
+    LazyColumn(modifier, list) {
+        items(lines) { line ->
+            Text(line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+@Composable
+private fun WideButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean) =
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) { Text(stringResource(text)) }
+
+@Composable
+private fun WideTonalButton(@StringRes text: Int, onClick: () -> Unit) =
+    FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(text)) }

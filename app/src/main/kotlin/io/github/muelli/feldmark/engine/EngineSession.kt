@@ -1,0 +1,189 @@
+// SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.muelli.feldmark.engine
+
+import android.os.RemoteException
+import io.github.muelli.feldmark.log.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+enum class Link { NONE, CONNECTING, RECONNECTING, CONNECTED, FAILED, LOST }
+
+data class EngineState(
+    val link: Link = Link.NONE,
+    val address: String? = null,
+    val running: Boolean = false,
+    /** The user pressed Stop, and the command has not ended yet. */
+    val stopping: Boolean = false,
+    /** The latest output. */
+    val lines: List<String> = emptyList(),
+)
+
+/**
+ * The UI's side of the engine: connection state, the running command and its output. It outlives the
+ * engine process, and connects again once if that process dies while a Proxmark is connected.
+ */
+class EngineSession(private val host: Host) {
+    interface Host {
+        /** Starts the engine process; [attach] follows. False if Android refuses. */
+        fun start(): Boolean
+        fun kill(pid: Int)
+    }
+
+    private val _state = MutableStateFlow(EngineState())
+    val state: StateFlow<EngineState> = _state.asStateFlow()
+
+    private var engine: IEngine? = null
+    private var pid = 0
+    private var running = 0L
+    private var lastId = 0L
+
+    /** The address to connect to as soon as there is an engine. */
+    private var wanted: String? = null
+
+    private val listener = object : IEngineListener.Stub() {
+        override fun onLine(id: Long, line: String) = output(id, line)
+        override fun onFinished(id: Long, code: Int, connected: Boolean) = finished(id, code, connected)
+        override fun onShutdown() = shutdown()
+    }
+
+    @Synchronized
+    fun attach(engine: IEngine) = remote {
+        this.engine = engine
+        pid = engine.pid()
+        engine.addListener(listener)
+        val address = engine.address()
+        Log.info(TAG) { "engine $pid attached, connected to $address, wanted $wanted" }
+        when {
+            wanted != null -> sendConnect()
+            address != null -> {
+                running = engine.pending()
+                lastId = running
+                _state.update { it.copy(link = Link.CONNECTED, address = address, running = running != 0L) }
+            }
+        }
+    }
+
+    /** The engine process ended. */
+    @Synchronized
+    fun detach() {
+        val before = _state.value
+        Log.info(TAG) { "engine $pid gone, link ${before.link}, command ${before.running}" }
+        engine = null
+        running = 0
+        _state.update { it.copy(running = false, stopping = false) }
+        when {
+            before.link == Link.CONNECTED -> start(before.address, Link.RECONNECTING)
+            // The request came while the old engine was ending.
+            wanted != null -> start(wanted, before.link)
+            before.link == Link.CONNECTING || before.link == Link.RECONNECTING -> _state.update { it.copy(link = Link.FAILED) }
+        }
+    }
+
+    @Synchronized
+    fun connect(address: String) {
+        _state.update { it.copy(lines = emptyList()) }
+        start(address, Link.CONNECTING)
+    }
+
+    private fun start(address: String?, link: Link) {
+        wanted = address
+        _state.update { it.copy(link = link, address = address) }
+        if (!host.start()) {
+            wanted = null
+            _state.update { it.copy(link = Link.FAILED) }
+        } else if (engine != null) {
+            sendConnect()
+        }
+    }
+
+    private fun sendConnect() {
+        val address = wanted ?: return
+        wanted = null
+        send { id -> connect(id, address) }
+    }
+
+    @Synchronized
+    fun execute(command: String) {
+        if (_state.value.link != Link.CONNECTED || running != 0L) return
+        _state.update { it.copy(lines = emptyList()) }
+        send { id -> execute(id, command) }
+    }
+
+    private fun send(what: IEngine.(id: Long) -> Unit) = remote {
+        val id = ++lastId
+        running = id
+        _state.update { it.copy(running = true, stopping = false) }
+        engine?.what(id)
+    }
+
+    @Synchronized
+    private fun output(id: Long, line: String) {
+        if (id == running) _state.update { it.copy(lines = (it.lines + line).takeLast(MAX_LINES)) }
+    }
+
+    /** The first call asks the command to end. The second ends the engine process. */
+    @Synchronized
+    fun stop() {
+        if (running == 0L) return
+        val force = _state.value.stopping
+        Log.info(TAG) { "stop command $running, force: $force" }
+        _state.update { it.copy(stopping = true) }
+        if (force) host.kill(pid) else remote { engine?.abort(running) }
+    }
+
+    @Synchronized
+    fun disconnect() {
+        Log.info(TAG) { "disconnect" }
+        remote { engine?.shutdown() }
+        engine = null
+        wanted = null
+        running = 0
+        _state.update { it.copy(link = Link.NONE, running = false, stopping = false) }
+    }
+
+    @Synchronized
+    private fun finished(id: Long, code: Int, connected: Boolean) {
+        Log.debug(TAG) { "command $id finished: $code, connected: $connected" }
+        if (id != running) return
+        running = 0
+        val before = _state.value.link
+        val connecting = before == Link.CONNECTING || before == Link.RECONNECTING
+        _state.update {
+            it.copy(
+                running = false,
+                stopping = false,
+                link = if (connected) Link.CONNECTED else if (connecting) Link.FAILED else Link.LOST,
+            )
+        }
+        if (connected && before == Link.CONNECTING) send { next -> execute(next, "hw status") }
+    }
+
+    /** The engine is ending, so it takes no more commands. */
+    @Synchronized
+    private fun shutdown() {
+        // A connection request that crossed this message goes to the next engine.
+        if (running != 0L && _state.value.link == Link.CONNECTING) wanted = _state.value.address
+        engine = null
+        running = 0
+        _state.update {
+            it.copy(running = false, stopping = false, link = if (it.link == Link.CONNECTED) Link.NONE else it.link)
+        }
+    }
+
+    private fun remote(what: () -> Unit) {
+        try {
+            what()
+        } catch (e: RemoteException) {
+            // `detach` follows.
+            Log.warn(TAG) { "the engine does not answer: $e" }
+        }
+    }
+
+    private companion object {
+        const val TAG = "EngineSession"
+        const val MAX_LINES = 2000
+    }
+}

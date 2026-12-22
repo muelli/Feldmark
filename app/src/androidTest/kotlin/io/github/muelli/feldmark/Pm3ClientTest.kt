@@ -32,7 +32,7 @@ class Pm3ClientTest {
 
     @Test
     fun aRefusedConnectionIsReportedAndTheClientGoesOn() {
-        assertThat(client.connect("127.0.0.1:1").await()).isFalse()
+        assertThat(client.connect("127.0.0.1:1").await().connected).isFalse()
         assertThat(client.execute("hw version").await().lines).isNotEmpty()
     }
 
