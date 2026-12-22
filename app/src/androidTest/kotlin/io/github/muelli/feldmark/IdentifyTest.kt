@@ -3,10 +3,12 @@
 package io.github.muelli.feldmark
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.engine.Link
@@ -22,7 +24,7 @@ class IdentifyTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private val proxmark = ReplayServer(Recording.load("1a6737804/hf-search-none"))
+    private lateinit var proxmark: ReplayServer
     private val session get() = (compose.activity.application as FeldmarkApplication).engine.session
 
     /** The session belongs to the app, so its state would reach the next test. */
@@ -32,16 +34,22 @@ class IdentifyTest {
         proxmark.close()
     }
 
+    /** Not over the button: it asks for the notification permission, and that dialog would cover the app. */
+    private fun connect(recording: String) {
+        proxmark = ReplayServer(Recording.load("1a6737804/$recording"))
+        session.connect(proxmark.address)
+        waitUntilIdle()
+        compose.onNodeWithText("Connected").assertIsDisplayed()
+    }
+
     private fun waitUntilIdle() = compose.waitUntil(60_000) {
         session.state.value.let { it.link == Link.CONNECTED && !it.running }
     }
 
     @Test
     fun aSearchWithoutACardFindsNothing() {
-        // Not the button: it asks for the notification permission, and that dialog would cover the app.
-        session.connect(proxmark.address)
-        waitUntilIdle()
-        compose.onNodeWithText("Connected").assertIsDisplayed()
+        connect("hf-search-none")
+        compose.onNodeWithText("Commands").performClick()
 
         // Twice, because the replay has to start again.
         repeat(2) {
@@ -51,6 +59,20 @@ class IdentifyTest {
             waitUntilIdle()
             compose.onNode(hasText("No known/supported 13.56 MHz tags found", substring = true)).assertIsDisplayed()
         }
+        assertThat(proxmark.unknown).isEmpty()
+        assertThat(proxmark.similar).isEmpty()
+    }
+
+    @Test
+    fun oneTapNamesTheCardsOnBothFrequencies() {
+        connect("identify-two-cards")
+        compose.onNodeWithText("Identify").performClick()
+        compose.waitUntil(120_000) { compose.onAllNodes(hasText("Found")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("ISO 15693").assertIsDisplayed()
+        compose.onNodeWithText("E0 04 01 50 12 34 56 78").assertIsDisplayed()
+        compose.onNodeWithText("112 bytes", substring = true).assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("0102030405"))
+        compose.onNodeWithText("EM410x").assertIsDisplayed()
         assertThat(proxmark.unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
     }

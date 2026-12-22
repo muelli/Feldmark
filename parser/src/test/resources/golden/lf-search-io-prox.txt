@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_IOProx-XSF-01-3B-44725 of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] IO Prox - XSF(01)3b:44725, Raw: 00784ee03aedadc3 ( ok )
+[+] IO Prox SSF - 013b:44725
+
+[+] Valid IO Prox ID found!

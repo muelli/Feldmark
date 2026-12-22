@@ -7,6 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 CI has no Proxmark. These steps need a PM5, a computer with the RRG client, and a phone with Android 12 or later.
 
+From WP7 on, the output of commands, the command line, Disconnect and View log are under Commands.
+
 ## WP2: `hw status` over Wi-Fi
 
 1. Install the debug APK from the CI run (artefact `feldmark-debug-apk`).
@@ -76,6 +78,22 @@ You need a USB-C cable for data, or an OTG adapter.
 6. Connect the cable again, and decline Android's offer. Expected: Feldmark shows Connect over USB. Tap it. Android asks for access. Expected: "Connected".
 7. Pull the cable during `hf search`. Expected: the command ends, then "Connection lost".
 8. Export the log with redaction on.
+
+## WP7: Identify
+
+1. Connect. Put a card on the antenna and tap Identify. Expected: a result card with the type and the ID that the desktop client shows. Repeat with each of your test cards: MIFARE Classic, a magic card, NTAG or Ultralight, DESFire, ISO 15693, iCLASS, HID Prox, EM410x, T5577.
+2. Tap Read all details on one. Expected: the output of the client under Commands.
+3. Without a card. Expected: "No tag found".
+4. Tap Stop during a search. Expected: "Stopped", and the next search works.
+5. Export the log with redaction on.
+
+Then record the output for the tests, on a computer with the desktop client at the commit of `third_party/proxmark3`. For each card, with a name of your choice:
+
+```bash
+scripts/make-golden.py --client client/proxmark3 --device /dev/ttyACM0 --card ntag215
+```
+
+It writes `*-real-ntag215.txt` files to `parser/src/test/resources/golden/`. They hold the ID of the card and become public, so use cards for which that is fine.
 
 ## Recordings for the replay
 

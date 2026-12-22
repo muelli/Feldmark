@@ -4,6 +4,7 @@ package io.github.muelli.feldmark.engine
 
 import android.os.RemoteException
 import io.github.muelli.feldmark.log.Log
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,9 @@ data class EngineState(
     /** The latest output. */
     val lines: List<String> = emptyList(),
 )
+
+/** What a command left behind. [stopped]: the user pressed Stop, so the output may be incomplete. */
+data class CommandResult(val lines: List<String>, val code: Int, val stopped: Boolean)
 
 /**
  * The UI's side of the engine: connection state, the running command and its output. It outlives the
@@ -39,6 +43,9 @@ class EngineSession(private val host: Host) {
     private var pid = 0
     private var running = 0L
     private var lastId = 0L
+
+    /** Waits for the end of the running command. */
+    private var waiting: CompletableDeferred<CommandResult?>? = null
 
     /** The address to connect to as soon as there is an engine. */
     private var wanted: String? = null
@@ -80,6 +87,7 @@ class EngineSession(private val host: Host) {
             wanted != null -> start(wanted, before.link)
             before.link == Link.CONNECTING || before.link == Link.RECONNECTING -> _state.update { it.copy(link = Link.FAILED) }
         }
+        reportEnd(null)
     }
 
     @Synchronized
@@ -105,11 +113,30 @@ class EngineSession(private val host: Host) {
         send { id -> connect(id, address) }
     }
 
+    /** False if there is no connection or another command runs. */
     @Synchronized
-    fun execute(command: String) {
-        if (_state.value.link != Link.CONNECTED || running != 0L) return
+    fun execute(command: String): Boolean {
+        if (_state.value.link != Link.CONNECTED || running != 0L) return false
         _state.update { it.copy(lines = emptyList()) }
         send { id -> execute(id, command) }
+        return true
+    }
+
+    /** Runs a command to its end. Null if it did not start, or if the engine ended first. */
+    suspend fun run(command: String): CommandResult? {
+        val result = CompletableDeferred<CommandResult?>()
+        synchronized(this) {
+            if (!execute(command)) return null
+            waiting = result
+        }
+        return result.await()
+    }
+
+    /** The last step of every end, because the next command may start before this returns. */
+    private fun reportEnd(result: CommandResult?) {
+        val command = waiting
+        waiting = null
+        command?.complete(result)
     }
 
     private fun send(what: IEngine.(id: Long) -> Unit) = remote {
@@ -142,6 +169,7 @@ class EngineSession(private val host: Host) {
         wanted = null
         running = 0
         _state.update { it.copy(link = Link.NONE, running = false, stopping = false) }
+        reportEnd(null)
     }
 
     @Synchronized
@@ -149,6 +177,7 @@ class EngineSession(private val host: Host) {
         Log.debug(TAG) { "command $id finished: $code, connected: $connected" }
         if (id != running) return
         running = 0
+        val result = _state.value.run { CommandResult(lines, code, stopping) }
         val before = _state.value.link
         val connecting = before == Link.CONNECTING || before == Link.RECONNECTING
         val askStatus = connected && before == Link.CONNECTING
@@ -164,6 +193,7 @@ class EngineSession(private val host: Host) {
             )
         }
         if (askStatus) send { next -> execute(next, "hw status") }
+        reportEnd(result)
     }
 
     /** The engine is ending, so it takes no more commands. */
@@ -177,6 +207,7 @@ class EngineSession(private val host: Host) {
             val link = if (it.link != Link.CONNECTED) it.link else if (lost) Link.LOST else Link.NONE
             it.copy(running = false, stopping = false, link = link)
         }
+        reportEnd(null)
     }
 
     private fun remote(what: () -> Unit) {

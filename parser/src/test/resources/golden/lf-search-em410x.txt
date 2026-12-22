@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_EM4102-1 of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] EM 410x ID 010872E77C
+[+] EM410x ( RF/64 )
+[=] -------- Possible de-scramble patterns ---------
+[+] Unique TAG ID      : 80104EE73E
+[=] HoneyWell IdentKey
+[+]     DEZ 8          : 07530364
+[+]     DEZ 10         : 0141748092
+[+]     DEZ 5.5        : 02162.59260
+[+]     DEZ 3.5A       : 001.59260
+[+]     DEZ 3.5B       : 008.59260
+[+]     DEZ 3.5C       : 114.59260
+[+]     DEZ 14/IK2     : 00004436715388
+[+]     DEZ 15/IK3     : 000550029420350
+[+]     DEZ 20/ZK      : 08000100041414070314
+[=]
+[+] Other              : 59260_114_07530364
+[+] Pattern Paxton     : 25634172 [0x187257C]
+[+] Pattern 1          : 14204318 [0xD8BD9E]
+[+] Pattern Sebury     : 59260 114 7530364  [0xE77C 0x72 0x72E77C]
+[+] VD / ID            : 001 / 0141748092
+[+] Pattern ELECTRA    : 264 7530364
+[+] Pattern CDVI       : FC: 114 CN: 59260
+[+] Pattern EYEonGATE  : 0007530364
+[=] ------------------------------------------------
+
+[+] Valid EM410x ID found!

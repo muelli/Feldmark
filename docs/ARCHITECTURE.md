@@ -11,12 +11,12 @@ The unchanged RRG client runs inside the app as a native library (libpm3) in its
 
 | Module | Content | Status |
 | --- | --- | --- |
-| `:app` | Compose UI, view models, manual dependency injection, engine service | start screen with Wi-Fi connection and command line, engine, log viewer |
+| `:app` | Compose UI, view models, manual dependency injection, engine service | connection, Identify with result cards, command line, engine, log viewer |
 | `:log` | logging facade, rotating files, redaction, export; pure Kotlin | done |
 | `:pm3native` | NDK build of libpm3, JNI bridge, one-thread command interface; Wi-Fi through the client's own `tcp:` | done |
 | `:replay` | a recorded Proxmark on a local TCP port, for tests only; pure Kotlin | done |
 | `:transport` | search and link over BLE, link over USB, local socket bridge | done |
-| `:parser` | client text output to typed results, pure Kotlin | WP7 |
+| `:parser` | client text output to typed results, pure Kotlin | searches, details of ISO 15693, iCLASS and Gen 4 GTU cards |
 | `:store` | card workspaces, dumps, dictionaries, engagement log, settings | WP8 |
 
 A module arrives with the work package that fills it.
@@ -35,6 +35,12 @@ A module arrives with the work package that fills it.
 - `UsbLink` runs in the engine process behind the same `SocketBridge` as BLE. The USB permission counts for both processes.
 - 16 requests of one packet each wait for data. So a reply never waits in a half full buffer, and the Proxmark can send while the app handles a packet.
 - Android offers Feldmark when a Proxmark is plugged in. If the user accepts, the app connects.
+
+## Identify
+
+- One tap runs `hf search`, then one more command for tags that tell more without a key (`hf 15 info`, `hf iclass info`, and `hf mf ginfo` for Gen 4 GTU cards), then `lf search`. Nothing writes to a card. For legacy cards, `hf iclass info` tries the keys that the client knows.
+- `ClientOutput` turns the text into `Tag`s. A search counts as complete only if the client said how it ended. Otherwise the app does not claim that there is no card.
+- The golden files in `parser/src/test/resources/golden/` are output of the pinned client. `scripts/make-golden.py` writes them: low frequency from captures of real cards in the client's repository, the rest from `scripts/simulate-card.py`, which answers the client like a Proxmark with a card. A test fails if they come from another commit, so a client update must write them again.
 
 ## Replayed Proxmark
 

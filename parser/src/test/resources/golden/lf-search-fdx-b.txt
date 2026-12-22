@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_HomeAgain1600 of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+
+[+] FDX-B / ISO 11784/5 Animal
+[+] Animal code......... 985 121004515220
+[+] National ID code.... 121004515220 ( 0x1C2C6E5F94 )
+[+] Country code........ 985 - HomeAgain (Destron Fearing/Digital Angel)
+[+] Starting digit...... 0 ( 0x00 )
+[+] Reserved field...... 0 ( 0x00 )
+[+] Animal bit.......... True
+[+] Data block flag..... False
+[+] Trailer............. 0x000000
+[+] RUDI-bit............ False
+[+] User information.... 00 ( 0x00 )
+[+] Retagging counter... 0 ( 0x00 )
+[+] CRC-16.............. 0xD80A ( ok )
+[+] Raw................. 29 FA 76 34 3A 6F 00 01 50 1B 00 00 00
+
+
+[+] Valid FDX-B ID found!

@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.feldmark
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,12 +21,18 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -45,6 +55,11 @@ import io.github.muelli.feldmark.engine.Link
 import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.transport.FoundProxmark
 
+private enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
+    IDENTIFY(R.string.tab_identify, R.drawable.ic_symbol_contactless),
+    COMMANDS(R.string.tab_commands, R.drawable.ic_symbol_terminal),
+}
+
 /**
  * [onConnect] is called before a connection starts. [onSearch] looks for Proxmarks in Bluetooth range.
  * [onUsb] connects to the one on the USB port.
@@ -52,6 +67,7 @@ import io.github.muelli.feldmark.transport.FoundProxmark
 @Composable
 fun StartScreen(
     viewModel: ConnectViewModel,
+    identifyViewModel: IdentifyViewModel,
     onOpenLog: () -> Unit,
     onConnect: () -> Unit = {},
     onSearch: () -> Unit = {},
@@ -63,18 +79,36 @@ fun StartScreen(
         onConnect()
         viewModel.connect()
     }
+    var tab by rememberSaveable { mutableStateOf(Tab.IDENTIFY) }
+    var settingPasskey by rememberSaveable { mutableStateOf(false) }
+    val connected = found == null && engine.link == Link.CONNECTED
+    val identifying = connected && tab == Tab.IDENTIFY
     Scaffold(
-        bottomBar = {
-            Column(
-                modifier = Modifier.navigationBarsPadding().imePadding().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                when {
-                    found != null -> WideTonalButton(R.string.cancel, viewModel::endSearch)
-                    engine.link == Link.CONNECTED -> CommandControls(viewModel, engine)
-                    else -> ConnectControls(viewModel, engine, connect, onSearch, onUsb)
+        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButton = {
+            if (identifying && !engine.running) {
+                LargeExtendedFloatingActionButton(identifyViewModel::identify) {
+                    Icon(painterResource(R.drawable.ic_symbol_contactless), contentDescription = null)
+                    Spacer(Modifier.width(16.dp))
+                    Text(stringResource(R.string.identify))
                 }
-                WideTonalButton(R.string.open_log, onOpenLog)
+            }
+        },
+        bottomBar = {
+            Column(Modifier.imePadding()) {
+                Column(
+                    modifier = (if (connected) Modifier else Modifier.navigationBarsPadding()).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    when {
+                        found != null -> WideTonalButton(R.string.cancel, viewModel::endSearch)
+                        identifying -> if (engine.running) StopButton(engine, viewModel::stop)
+                        connected -> CommandControls(viewModel, engine, settingPasskey) { settingPasskey = it }
+                        else -> ConnectControls(viewModel, engine, connect, onSearch, onUsb)
+                    }
+                    if (!identifying) WideTonalButton(R.string.open_log, onOpenLog)
+                }
+                if (connected) Tabs(tab) { tab = it }
             }
         },
     ) { insets ->
@@ -85,17 +119,50 @@ fun StartScreen(
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             }
             val list = found
-            if (list == null) {
-                Output(engine.lines, Modifier.fillMaxWidth().weight(1f))
-            } else {
-                Found(list, Modifier.fillMaxWidth().weight(1f)) {
+            when {
+                list != null -> Found(list, Modifier.fillMaxWidth().weight(1f)) {
                     onConnect()
                     viewModel.connect(it)
                 }
+                identifying -> {
+                    if (remember(engine.address, engine.running) { viewModel.isOpenToAll() }) {
+                        Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
+                        TextButton({
+                            settingPasskey = true
+                            tab = Tab.COMMANDS
+                        }) { Text(stringResource(R.string.pairing_set)) }
+                    }
+                    val state by identifyViewModel.state.collectAsState()
+                    IdentifyResults(state, !engine.running, Modifier.fillMaxWidth().weight(1f)) { command ->
+                        viewModel.setCommand(command)
+                        viewModel.run()
+                        tab = Tab.COMMANDS
+                    }
+                }
+                else -> Output(engine.lines, Modifier.fillMaxWidth().weight(1f))
             }
         }
     }
 }
+
+@Composable
+private fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) = NavigationBar {
+    for (tab in Tab.entries) {
+        NavigationBarItem(
+            selected = tab == selected,
+            onClick = { onSelect(tab) },
+            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+            label = { Text(stringResource(tab.label)) },
+        )
+    }
+}
+
+@Composable
+private fun StopButton(engine: EngineState, onStop: () -> Unit) = Button(
+    onClick = onStop,
+    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
+) { Text(stringResource(if (engine.stopping) R.string.force_stop else R.string.stop)) }
 
 @Composable
 private fun statusText(engine: EngineState): String = when (engine.link) {
@@ -141,12 +208,16 @@ private fun ConnectControls(
 
 /** One plain command line until the terminal screen exists (WP13). */
 @Composable
-private fun CommandControls(viewModel: ConnectViewModel, engine: EngineState) {
+private fun CommandControls(
+    viewModel: ConnectViewModel,
+    engine: EngineState,
+    settingPasskey: Boolean,
+    onSetPasskey: (Boolean) -> Unit,
+) {
     val command by viewModel.command.collectAsState()
-    var settingPasskey by rememberSaveable { mutableStateOf(false) }
     if (settingPasskey) {
-        PasskeyForm(onCancel = { settingPasskey = false }) {
-            settingPasskey = false
+        PasskeyForm(onCancel = { onSetPasskey(false) }) {
+            onSetPasskey(false)
             viewModel.requirePairing(it)
         }
         return
@@ -166,18 +237,14 @@ private fun CommandControls(viewModel: ConnectViewModel, engine: EngineState) {
         keyboardActions = KeyboardActions(onGo = { viewModel.run() }),
     )
     if (engine.running) {
-        Button(
-            onClick = viewModel::stop,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
-        ) { Text(stringResource(if (engine.stopping) R.string.force_stop else R.string.stop)) }
+        StopButton(engine, viewModel::stop)
     } else {
         WideButton(R.string.run, viewModel::run, enabled = command.isNotBlank())
     }
     if (!engine.running && EngineService.bluetoothAddress(engine.address) != null) {
         val open = remember(engine.address) { viewModel.isOpenToAll() }
         if (open) Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
-        WideTonalButton(R.string.pairing_set, { settingPasskey = true })
+        WideTonalButton(R.string.pairing_set, { onSetPasskey(true) })
     }
     WideTonalButton(R.string.disconnect, viewModel::disconnect)
 }

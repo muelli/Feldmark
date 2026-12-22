@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_ATA5577_gallagher of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] GALLAGHER - Region: 1 Facility: 16640 Card No.: 201 Issue Level: 1
+[+]    Displayed: B16640
+[+]    Raw: 7FEAA30D4ED09A35968D6190
+[+]    CRC: 90 - 90 (ok)
+
+[+] Valid GALLAGHER ID found!

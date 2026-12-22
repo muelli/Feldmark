@@ -49,9 +49,11 @@ class ConnectTest {
 
     private fun show(model: ConnectViewModel = viewModel()) = model.let {
         compose.setContent {
-            MaterialTheme { StartScreen(model, onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
+            MaterialTheme { StartScreen(model, IdentifyViewModel(host.session), onOpenLog = {}, onSearch = { model.search() }, onUsb = model::connectUsb) }
         }
     }
+
+    private fun openCommands() = compose.onNodeWithText("Commands").performClick()
 
     @Before
     fun noSavedAddress() = preferences.edit().clear().commit().let { }
@@ -65,6 +67,7 @@ class ConnectTest {
         host.engine.finish()
         host.engine.ui.onLine(host.engine.lastId, "[#]   BigBuf_size............. 381.5 KB")
         host.engine.finish()
+        openCommands()
         compose.onNodeWithText("BigBuf_size", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Connected").assertIsDisplayed()
         assertThat(viewModel().address.value).isEqualTo("192.168.43.17")
@@ -124,6 +127,7 @@ class ConnectTest {
         host.connected("ble:58:2A:BD:34:F1:82")
         show()
         compose.onNodeWithText("Anyone nearby", substring = true).assertDoesNotExist()
+        openCommands()
         compose.onNodeWithText("Set passkey").assertIsDisplayed()
     }
 
@@ -131,6 +135,8 @@ class ConnectTest {
     fun overWiFiThereIsNoPasskey() {
         host.connected()
         show()
+        compose.onNodeWithText("Set passkey").assertDoesNotExist()
+        openCommands()
         compose.onNodeWithText("Set passkey").assertDoesNotExist()
     }
 
@@ -160,6 +166,7 @@ class ConnectTest {
     fun aRunningCommandHasAStopButton() {
         host.connected()
         show()
+        openCommands()
         compose.onNodeWithText("Command").performTextInput("hf mf autopwn")
         compose.onNodeWithText("Run").performClick()
         assertThat(host.engine.calls.last()).isEqualTo("hf mf autopwn")

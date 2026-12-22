@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 info. Card: simulated, iso15693-plain.
+[=] Using scan mode
+
+[=] --- Tag Information ---------------------------
+[+] UID....... E0 07 80 00 12 34 56 78
+[+] TYPE MATCH Texas Instrument; Tag-it HF-I Plus (RF-HDT-DVBB tag or Third Party Products)
+[+] DSFID..... 0x00
+[!] Tag does not support GET_SYSTEM_INFO (0x2B)

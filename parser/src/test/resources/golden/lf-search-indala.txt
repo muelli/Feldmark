@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: lf search -1. Card: capture lf_ATA5577_indala of the client's repository.
+
+[=] Note: False Positives ARE possible
+[=]
+[=] Checking for known tags...
+[=]
+[+] Indala (len 64)  Raw: a0000000af49d2a2
+[+] Fmt 26 FC: 123 Card: 1337 Parity: 11
+[=]
+[+] Possible de-scramble patterns
+[+]   Printed....... __0745__  ( 0x2E9 )
+[+]   Internal ID... 793367202
+[+]   Heden-2L...... 64579
+[+]   Keyscan 40010. FC: 140 CN: 38509
+
+
+[+] Valid Indala ID found!

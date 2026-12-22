@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf mf ginfo. Card: simulated, mifare-classic-gen4.
+
+[=] ---------- GTU Gen4 Configuration -------------------------------------
+[=] 00000000000002090978009102BDAC19131011121314151604001800FF0002FD
+[=] 32 bytes
+[=]
+[=] Config 1 - UID & modes
+[=] 0000000000000209
+[=] 00.............. MIFARE Classic mode
+[=] ..00............ UID 4 byte
+[=] ....00000000.... Password
+[=] ............02.. GTU mode disabled
+[=] ..............09 ATS length 9 bytes ( ok )
+[=]
+[=] Config 2 - ATS
+[=] 0978009102BDAC191310111213141516
+[=] 0978009102BDAC1913.............. ATS ( 9 bytes )
+[=] ..................10111213141516 Reserved for ATS
+[=]
+[=] Config 3 - Limits
+[=] 04001800FF0002FD
+[=] 0400............ ATQA
+[=] ....18.......... SAK
+[=] ......00........ Ultralight Ev1
+[=] ........FF...... Max R/W sectors
+[=] ..........00.... CUID enabled
+[=] ............02FD unknown
+[=]
