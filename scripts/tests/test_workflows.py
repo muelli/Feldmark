@@ -50,9 +50,12 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(names, {"SIGNING_SEED"})
 
     def test_nothing_is_signed_or_released_on_its_own(self):
-        for name in ("bootstrap-signing.yml", "cut-release.yml", "transparency-monitor.yml"):
+        for name in ("bootstrap-signing.yml", "cut-release.yml"):
             with self.subTest(name):
                 self.assertEqual(triggers(WORKFLOWS[name]).split(), ["workflow_dispatch:"])
+
+    def test_the_published_repository_is_checked_every_day(self):
+        self.assertIn("cron: '17 6 * * *'", triggers(WORKFLOWS["transparency-monitor.yml"]))
 
     def test_every_commit_on_main_and_every_tag_is_published(self):
         publish = triggers(WORKFLOWS["publish-fdroid.yml"])

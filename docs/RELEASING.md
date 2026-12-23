@@ -30,8 +30,7 @@ A release is a commit on `main` with the tag `v<versionCode>`. The version code 
    git fetch && git rev-list --count origin/main
    ```
 5. Run the workflow "Cut Release Button" on `main`. It sets the tag, and starts "Release", "Publish F-Droid repo", and "Reproducible build".
-6. Once the repository is live: add `schedule: [{cron: '17 6 * * *'}]` to `transparency-monitor.yml`. `test_nothing_is_signed_or_released_on_its_own` must change with it.
-7. Run "Transparency monitor". Add the repository to F-Droid on a phone, and install the app from there.
+6. Run "Transparency monitor". It also runs every day. Add the repository to F-Droid on a phone, and install the app from there.
 
 ## Inclusion in f-droid.org
 
