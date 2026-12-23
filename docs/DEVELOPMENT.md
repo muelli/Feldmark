@@ -24,6 +24,8 @@ scripts/emulator-test.sh      # tests on an emulator; logcat and screenshot in b
 
 JDK 21, Android SDK with compile SDK 37.1, NDK 27.2.12479018 and CMake 3.22.1. The app runs on Android 12 (API 31) and later.
 
+All debug builds are signed with `app/debug.p12`, so each installs over the one before. The key and its password are public: anyone can sign with it. It signs debug builds and nothing else. Install a debug build only from someone you trust. Releases and the F-Droid builds have their own key.
+
 ## Versioning and releasing
 
 `versionCode` is the total number of commits (`git rev-list --count HEAD`). Untagged builds are named `<code>-rc`; tagged builds `<code>`.

@@ -7,6 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 CI has no Proxmark. These steps need a PM5, a computer with the RRG client, and a phone with Android 12 or later.
 
+The PM5 switches itself off as soon as its USB cable is pulled, unless `pm5 bwm unplug --off` is set. Pull it before a test, not during one, and switch the PM5 on again with its button.
+
 From WP7 on, the output of commands, and the command line are under Terminal. From WP14 on, Disconnect, Set passkey and View log are under Device.
 
 ## WP2: `hw status` over Wi-Fi

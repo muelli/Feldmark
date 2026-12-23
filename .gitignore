@@ -12,3 +12,5 @@ local.properties
 *.jks
 *.keystore
 *.p12
+# Public on purpose, for debug builds only.
+!/app/debug.p12

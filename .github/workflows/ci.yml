@@ -91,6 +91,13 @@ jobs:
       - name: Check that the release build keeps the callback for the native code
         run: unzip -p app/build/outputs/apk/release/app-release-unsigned.apk 'classes*.dex' | grep -ac onOutput
 
+      # With another key, the APK would not install over an earlier debug build.
+      - name: Check that the debug APK has the fixed key
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk \
+            | grep -F 00a9e0bcbaebd0cea3ba0f0b3547d0170a0450b8418113e56ac88c1ccc057b13
+
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
