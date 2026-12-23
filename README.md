@@ -5,55 +5,33 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Feldmark
 
-Free Software Android app that drives a Proxmark 5 (PM5) in the field over Bluetooth LE, Wi-Fi and USB, with taps instead of typed commands. It embeds the unchanged [RRG client](https://github.com/RfidResearchGroup/proxmark3) and puts a touch interface on top.
+Use a Proxmark 5 from your Android phone, over Bluetooth, Wi-Fi, or USB. Tap instead of typing commands.
 
-**Early development. There is no usable release yet.** Unofficial; not affiliated with the Proxmark or RRG projects.
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Two cards found with one tap">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="A saved card with its dump and keys">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="What a card and its reader say to each other">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="24%" alt="The library of saved cards, in dark mode">
 
-For authorised security testing and your own cards.
+- **Identify** a card or tag with one tap, on 13.56 MHz and 125 kHz.
+- **Find the keys** of a MIFARE Classic, from the card or from its reader.
+- **Read, write, and emulate** MIFARE Classic, Ultralight, NTAG, iCLASS, ISO 15693, and common 125 kHz badges.
+- **Listen** to a card and its reader.
+- **Keep** cards, dumps, notes, and keys on the phone, with a log of everything you did.
+- **Type** any command of the Proxmark client in the terminal.
 
-## Building
+No account, no trackers, no Google Play Services. The app connects only to your Proxmark, see [privacy](docs/PRIVACY.md).
 
-```bash
-scripts/setup.sh              # once after cloning: git hooks and submodules
-```
-```bash
-./gradlew assembleRelease     # what F-Droid builds (unsigned)
-```
-```bash
-scripts/ci-local.sh           # what CI runs: build, tests, lint, licence scan
-```
-```bash
-scripts/emulator-test.sh      # tests on an emulator; logcat and screenshot in build/emulator/
-```
+## Install
 
-JDK 21, Android SDK with compile SDK 37.1, NDK 27.2.12479018 and CMake 3.22.1. The app runs on Android 12 (API 31) and later.
+**There is no release yet, only test builds.** You need Android 12 or later, and a Proxmark 5.
 
-## Versioning and releasing
+1. With [F-Droid](https://f-droid.org) on the phone, open [this link](https://muelli.github.io/Feldmark/fdroid/repo?fingerprint=7DD9D48F88295F37E667AE50A176BDF0F76A55FB78E7BE17083F38F2A4F14E46) to add the repository.
+2. Open Feldmark there, and choose a version that ends in `-rc`. F-Droid does not install or update these on its own.
 
-`versionCode` is the total number of commits (`git rev-list --count HEAD`). Untagged builds are named `<code>-rc`; tagged builds `<code>`.
+## Help
 
-Every commit on `main` goes to the project's own F-Droid repository as `-rc`, and F-Droid does not install those on its own. Releases go there too, and later to f-droid.org. There is no release yet, see [releasing](docs/RELEASING.md).
+Report problems as an [issue](https://github.com/muelli/Feldmark/issues), and security problems [in private](SECURITY.md). To build or change the app, see [contributing](CONTRIBUTING.md) and [development](docs/DEVELOPMENT.md).
 
-## Continuous integration
+For authorised security testing and your own cards. Unofficial; not affiliated with the Proxmark or RRG projects.
 
-- [`ci.yml`](.github/workflows/ci.yml): commit hygiene, build, unit tests, lint, dependency licence scan.
-- [`instrumented.yml`](.github/workflows/instrumented.yml): tests on an emulator.
-- [`reproducible.yml`](.github/workflows/reproducible.yml): two independent builds must be byte-identical.
-- [`reuse.yml`](.github/workflows/reuse.yml): REUSE compliance.
-- [`codeql.yml`](.github/workflows/codeql.yml): code scanning.
-- [`refresh-verification-metadata.yml`](.github/workflows/refresh-verification-metadata.yml): regenerates `gradle/verification-metadata.xml` by hand; [`dependabot-verification-metadata.yml`](.github/workflows/dependabot-verification-metadata.yml) does it on Dependabot pull requests.
-- [`publish-fdroid.yml`](.github/workflows/publish-fdroid.yml): puts every commit on `main` and every release into the F-Droid repository; [`pages.yml`](.github/workflows/pages.yml) serves it.
-- By hand only: [`bootstrap-signing.yml`](.github/workflows/bootstrap-signing.yml), [`cut-release.yml`](.github/workflows/cut-release.yml), [`transparency-monitor.yml`](.github/workflows/transparency-monitor.yml).
-- Store screenshots, by hand on a branch: [`screenshots.yml`](.github/workflows/screenshots.yml).
-- Stub: [`upstream-rrg.yml`](.github/workflows/upstream-rrg.yml).
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md), [findings](docs/FINDINGS.md) and [references](REFERENCES.md)
-- [Tests with a real Proxmark 5](docs/HARDWARE.md)
-- [Reproducible builds](docs/REPRODUCIBLE.md) and [binary transparency](docs/TRANSPARENCY.md)
-- [Privacy](docs/PRIVACY.md), [security policy](SECURITY.md) and [contributing](CONTRIBUTING.md)
-
-## Licence
-
-AGPL-3.0-or-later, REUSE-compliant. See `LICENSE` and `LICENSES/`. The app includes the RRG client (GPL-3.0-or-later), bzip2 and lz4; see [references](REFERENCES.md).
+Licence: AGPL-3.0-or-later. The app includes the RRG client and [other free software](REFERENCES.md).

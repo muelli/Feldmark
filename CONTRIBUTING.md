@@ -12,6 +12,7 @@ Contributions of code, bug reports, translations and documentation are welcome.
 1. Clone the repository and run `scripts/setup.sh`. It installs the git hooks and fetches the submodules.
 2. You need JDK 21 and the Android SDK (compile SDK 37.1, NDK 27.2.12479018, CMake 3.22.1).
 3. Build and test with `scripts/ci-local.sh`. Run `scripts/emulator-test.sh` for the tests on an emulator.
+4. More on builds, versions, and CI is in [development](docs/DEVELOPMENT.md).
 
 ## Ground rules
 
