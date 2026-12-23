@@ -221,6 +221,7 @@ fun StartScreen(
                                 tab = Tab.DEVICE
                             }
                         }
+                        LowBattery(engine)
                         if (engine.firmware == FirmwareMatch.OLDER) Text(stringResource(R.string.firmware_older))
                         IdentifyResults(
                             identified,

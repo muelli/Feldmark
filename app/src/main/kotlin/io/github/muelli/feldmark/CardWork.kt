@@ -8,6 +8,7 @@ import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.CardWriter
 import io.github.muelli.feldmark.parser.ClassicSize
 import io.github.muelli.feldmark.parser.ClientOutput
+import io.github.muelli.feldmark.parser.DeviceOutput
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.MifareClassic
 import io.github.muelli.feldmark.parser.WriteMethod
@@ -97,6 +98,8 @@ class CardWork(
 
     private suspend fun findKeys(card: Card): WorkStatus {
         checkCard(card)?.let { return it }
+        // This can take long. The connection may be old, and the battery emptier now.
+        if (session.state.value.battery != null) runner.ask(DeviceOutput.STATUS)
         val known = cards.keys(card.id).flatMap { listOfNotNull(it.a, it.b) }
         val all = allKeys("mfc_default_keys.dic", 6)
         // A second search goes on with the attacks soon. Without a known key, there is no file to leave the others out of.

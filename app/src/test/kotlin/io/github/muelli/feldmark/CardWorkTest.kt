@@ -174,6 +174,21 @@ class CardWorkTest {
     }
 
     @Test
+    fun aLowBatteryIsNamedBeforeLongWork() {
+        val warning = "The battery of the Proxmark is at 9 %. Charge it before long work."
+        fun charge(level: Int) = "[#]   Charge.............. $level %  3.60 V  23.5 C  discharging 280 mA, ~0 h 30 min left"
+        host.session.execute("hw status")
+        answer(charge(80))
+        compose.onNodeWithText(warning).assertDoesNotExist()
+        tap("Find keys and read card")
+        answer("[+]  UID: 9A 3B 5C 7D ")
+        assertThat(command).isEqualTo("hw status")
+        answer(charge(9))
+        assertThat(command).startsWith("hf mf autopwn")
+        compose.onNodeWithText(warning).assertIsDisplayed()
+    }
+
+    @Test
     fun aCardOutOfReachIsNamedDuringTheSearch() {
         tap("Find keys and read card")
         answer("[+]  UID: 9A 3B 5C 7D ")
