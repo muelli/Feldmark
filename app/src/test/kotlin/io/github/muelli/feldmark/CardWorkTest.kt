@@ -80,6 +80,12 @@ class CardWorkTest {
         compose.waitForIdle()
     }
 
+    private fun sayAllKeys() = say(
+        *(0 until 16).flatMap { sector ->
+            "AB".map { "[+] Target sector %3d key type %c -- found valid key [ FFFFFFFFFFFF ]".format(sector, it) }
+        }.toTypedArray(),
+    )
+
     private val command get() = host.engine.calls.last()
     private val file get() = File(command.substringAfterLast(' '))
     private val keys get() = library.state.value.open!!.keys
@@ -110,7 +116,7 @@ class CardWorkTest {
         client.resolve("hf-mf-9A3B5C7D-dump.json").writeText("{}")
         client.resolve("hf-mf-11223344-dump.bin").writeBytes(ByteArray(1024))
         answer()
-        compose.onNodeWithText("Card read, dump saved").assertIsDisplayed()
+        compose.onNodeWithText("Not the whole card was read", substring = true).assertIsDisplayed()
         compose.onNodeWithText("hf-mf-9A3B5C7D-dump.bin").performScrollTo().assertIsDisplayed()
         assertThat(keys).containsExactly(SectorKeys(1, "5EC2E7000001", null))
         // Copies of keys do not stay behind, and the files of other cards are not touched.
@@ -168,9 +174,25 @@ class CardWorkTest {
     }
 
     @Test
+    fun onlyAWholeCardCountsAsRead() {
+        val partial = "[-] Dump file is \u001B[31mPARTIAL\u001B[0m complete"
+        for ((line, code) in listOf(partial to 0, "" to -29, "" to 0)) {
+            tap("Find keys and read card")
+            answer("[+]  UID: 9A 3B 5C 7D ")
+            sayAllKeys()
+            client.resolve("hf-mf-9A3B5C7D-dump.bin").writeBytes(ByteArray(1024))
+            answer(line, code = code)
+            val whole = line.isEmpty() && code == 0
+            compose.onNodeWithText("Card read, dump saved").run { if (whole) assertIsDisplayed() else assertDoesNotExist() }
+            compose.onNodeWithText("Not the whole card was read", substring = true).run { if (whole) assertDoesNotExist() else assertIsDisplayed() }
+        }
+    }
+
+    @Test
     fun aScreenThatReloadsInBetweenDoesNotTakeTheDump() {
         tap("Find keys and read card")
         answer("[+]  UID: 9A 3B 5C 7D ")
+        sayAllKeys()
         client.resolve("hf-mf-9A3B5C7D-dump.bin").writeBytes(ByteArray(1024))
         // Right after the command, before the work goes on.
         val reload = CoroutineScope(Dispatchers.Unconfined).launch {

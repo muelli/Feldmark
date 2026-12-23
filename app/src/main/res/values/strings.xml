@@ -70,6 +70,7 @@
     <string name="work_preparing">Preparing the Proxmark</string>
     <string name="work_checking">Looking for the card</string>
     <string name="work_done">Card read, dump saved</string>
+    <string name="work_partly_read">Not the whole card was read, because keys are missing or the card moved. The dump is saved with gaps.</string>
     <string name="work_reader_done">Ended. The keys that the reader used are saved.</string>
     <string name="work_blocks">%1$d of %2$d blocks written</string>
     <string name="work_writing">Writing. Do not move the card.</string>

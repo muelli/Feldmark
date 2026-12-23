@@ -69,6 +69,7 @@
     <string name="work_preparing">Bereitet den Proxmark vor</string>
     <string name="work_checking">Sucht die Karte</string>
     <string name="work_done">Karte gelesen, Dump gespeichert</string>
+    <string name="work_partly_read">Nicht die ganze Karte wurde gelesen, weil Schlüssel fehlen oder die Karte sich bewegt hat. Der Dump ist mit Lücken gespeichert.</string>
     <string name="work_reader_done">Beendet. Die Schlüssel, die der Leser benutzt hat, sind gespeichert.</string>
     <string name="work_blocks">%1$d von %2$d Blöcken geschrieben</string>
     <string name="work_writing">Schreibt. Bewege die Karte nicht.</string>
