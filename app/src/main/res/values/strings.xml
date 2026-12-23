@@ -65,6 +65,7 @@
     <string name="work_keys">%1$d of %2$d keys known</string>
     <string name="work_tried">Round %1$d of %2$d: %3$d of %4$d keys tried</string>
     <string name="work_out_of_reach">The card does not answer. Move it a little on the antenna, then hold it still.</string>
+    <string name="work_silent">No answer from the Proxmark for %1$s. The app keeps asking. If that does not help, stop and start again.</string>
     <string name="work_time">Time: %1$s</string>
     <string name="work_busy">The Proxmark is still busy with another command.</string>
     <string name="work_preparing">Preparing the Proxmark</string>

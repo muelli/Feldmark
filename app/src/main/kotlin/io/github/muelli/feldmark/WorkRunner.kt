@@ -62,6 +62,8 @@ data class WorkState(
     val missed: Int = 0,
     /** The card did not answer for a time, so some keys may not have been tried at all. */
     val gaps: Boolean = false,
+    /** When the search for keys last went on. */
+    val moved: Long = System.nanoTime(),
     val overwrite: WriteTarget? = null,
     /** The numbers of the blocks that are on the card. */
     val written: Set<Int> = emptySet(),
