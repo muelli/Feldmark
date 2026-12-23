@@ -56,7 +56,7 @@ data class WorkState(
     /** The known keys that the client tries, and how many it has tried in all rounds. */
     val keys: Int = 0,
     val tried: Int = 0,
-    /** The client counts found keys before it names them. */
+    /** The client counts found keys before it names them. It keeps those of the first round, but counts anew in the second. */
     val found: Int = 0,
     /** Keys since the last report that could not be tried, because the card did not answer. */
     val missed: Int = 0,
