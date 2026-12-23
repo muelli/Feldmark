@@ -29,3 +29,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The Proxmark client runs in its own process, so a crash does not end the app. Commands can be typed, and stopped while they run.
 - Device settings: battery, firmware, passkey, paired devices, name, Wi-Fi network, and when the Proxmark switches off.
 - German. Shortcuts on the app icon, vibration for good and bad news, tabs at the side on wide screens, and a choice of colours.
+
+### Fixed
+- The app notices within about 30 seconds that a Proxmark in the Wi-Fi is gone, even while no command runs.
+- Short IPv4 addresses such as `127.1` work.

@@ -19,6 +19,8 @@ class QueueTest {
 
         override fun open(home: ByteArray) = true
         override fun isConnected() = connected
+        var keptAlive = 0
+        override fun keepAlive() = ++keptAlive
         override fun close() { closed = true }
         override fun setAborting(aborting: Boolean) { stop = aborting }
         override fun run(command: ByteArray, output: Native.Output): Int {
@@ -76,6 +78,28 @@ class QueueTest {
         done.await()
         done.abort()
         assertThat(client.execute("two").await().code).isEqualTo(0)
+    }
+
+    @Test
+    fun aCheckSendsNothing() {
+        // Before the first command there is no client to ask.
+        assertThat(client.check().await().connected).isFalse()
+        client.execute("one").await()
+        assertThat(client.check().await().connected).isTrue()
+        native.connected = false
+        assertThat(client.check().await().connected).isFalse()
+        assertThat(native.commands).containsExactly("one")
+    }
+
+    @Test
+    fun onlyAnOpenNetworkConnectionIsKeptAlive() {
+        client.connectSocket("0".repeat(32)).await()
+        assertThat(native.keptAlive).isEqualTo(0)
+        client.connect("127.1").await()
+        assertThat(native.keptAlive).isEqualTo(1)
+        native.connected = false
+        client.connect("127.1").await()
+        assertThat(native.keptAlive).isEqualTo(1)
     }
 
     @Test

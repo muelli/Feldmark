@@ -30,7 +30,8 @@ From WP7 on, the output of commands, and the command line are under Terminal. Fr
 5. In Feldmark, enter that address and tap Connect.
 6. Expected: "Connected", and below it the output of `hw status`.
 7. Then switch the PM5 off and tap Connect again. Expected: "Connection failed", and the app keeps running.
-8. Export the log (View log, Export) with redaction on.
+8. Turn the PM5 on, connect again, and wait until nothing runs. Switch the PM5 off. Expected: "Connection lost" within about 35 seconds. Then the same again, but leave it on and idle for 5 minutes. Expected: still "Connected".
+9. Export the log (View log, Export) with redaction on.
 
 On a Linux computer with the PM5 on USB, also record how it enumerates. The output can contain a serial number.
 

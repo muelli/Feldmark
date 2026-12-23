@@ -12,6 +12,9 @@ internal interface Native {
     fun open(home: ByteArray): Boolean
     fun run(command: ByteArray, output: Output): Int
     fun isConnected(): Boolean
+
+    /** Lets the system notice when the other side of a network connection is gone. Returns the number of connections. */
+    fun keepAlive(): Int
     fun close()
 
     /** While true, a running command sees a key press and ends, if it looks for one. */
@@ -27,6 +30,7 @@ internal object NativeClient : Native {
     external override fun open(home: ByteArray): Boolean
     external override fun run(command: ByteArray, output: Native.Output): Int
     external override fun isConnected(): Boolean
+    external override fun keepAlive(): Int
     external override fun close()
     external override fun setAborting(aborting: Boolean)
 }
