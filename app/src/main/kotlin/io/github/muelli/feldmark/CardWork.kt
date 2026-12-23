@@ -109,8 +109,8 @@ class CardWork(
             read(card, "hf mf autopwn -v -f $it")
         }
         val work = _state.value
-        // The first round has every key on every sector.
-        if (work != null && work.keys > 0 && work.tried >= work.keys && !work.gaps) cards.addTried(card.id, all)
+        // In the first round, the Proxmark goes on to the next keys if none fits the first sector that is still closed.
+        if (work != null && work.keys > 0 && work.tried >= work.keys * MifareClassic.ROUNDS && !work.gaps) cards.addTried(card.id, all)
         return status
     }
 

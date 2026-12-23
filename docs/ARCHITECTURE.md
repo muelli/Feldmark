@@ -46,7 +46,7 @@ A module arrives with the work package that fills it.
 
 - A card is a folder in `files/cards/` with `card.txt`, `notes.txt` and `dumps/`. Its name comes from the tag's family and number, so the same tag opens the same card. Own dictionaries are in `files/dictionaries/`.
 - Nothing is saved without a tap on Save card. Dumps and dictionaries are never replaced; a second file of the same name gets a number.
-- The known keys of a MIFARE Classic card are in `keys.txt` in its folder. An imported dump (`.bin`, `.mfd`, `.eml` or `.json` of the client) adds its keys. `tried.txt` lists the dictionary keys that a search has tried on every sector, so that the next one leaves them out. A search counts only if its first round was complete and the card always answered.
+- The known keys of a MIFARE Classic card are in `keys.txt` in its folder. An imported dump (`.bin`, `.mfd`, `.eml` or `.json` of the client) adds its keys. `tried.txt` lists the dictionary keys that a search has tried on every sector, so that the next one leaves them out. A search counts only if both rounds were complete and the card always answered. The first round alone leaves out most sectors.
 - The client's own dictionaries are assets, taken from the submodule without the 28 MB of extra word lists. The engine copies them to where the client looks for them, once after each installation.
 - Import and export go through Android's file dialog. The app asks for no storage permission.
 

@@ -85,7 +85,7 @@ object MifareClassic {
     /** The dump lacks blocks. */
     fun partial(output: List<String>) = output.any { "PARTIAL complete" in it.withoutColours() }
 
-    /** The client's "strategies": every sector with every key, but in another order. */
+    /** The client's "strategies": the first is quick and finds common keys, the second tries every key on every sector. */
     const val ROUNDS = 2
 
     /** From the output of `hf 14a reader`. Null without a card. */
