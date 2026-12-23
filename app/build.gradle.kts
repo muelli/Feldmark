@@ -23,6 +23,22 @@ val isReleaseTag = try {
     false
 }
 
+/** The data files of the client that its commands read on the phone. Not the firmware for the Proxmark. */
+abstract class ClientData : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val files: ConfigurableFileCollection
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:Inject abstract val system: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        system.sync {
+            from(files)
+            into(assets.dir("resources"))
+            includeEmptyDirs = false
+        }
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -105,6 +121,17 @@ android {
         )
     }
 }
+
+val clientData = tasks.register<ClientData>("clientData") {
+    // The hardnested attack is hopeless without its tables: 38 minutes instead of 16 seconds, and no key.
+    // The rest puts names to numbers.
+    files.from(
+        fileTree("../third_party/proxmark3/client/resources") {
+            include("hardnested_tables/*.lz4", "hardnested_bf_bench_data.bin", "**/*.json", "capk.txt")
+        },
+    )
+}
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(clientData, ClientData::assets) }
 
 // Reproducible builds: the baseline-profile tasks have produced build-dependent bytes in
 // assets/dexopt; F-Droid's guidance is to switch them off. reproducible.yml checks the result.

@@ -61,8 +61,8 @@ F-Droid asks for at least 6 months of public development, and this repository is
 >
 > - The project is younger than 6 months. I already maintain KabelWacht (`com.github.muelli.kabelwacht`) on F-Droid.
 > - The build is reproducible, and `AllowedAPKSigningKeys` is set.
-> - The scanner finds binaries in the submodules `proxmark3` and `lz4`: recordings of cards, test data, and firmware for the Proxmark itself. The app contains none of them. `scandelete` removes them, and the APK stays identical.
+> - The scanner finds binaries in the submodules `proxmark3` and `lz4`: recordings of cards, test data, and firmware for the Proxmark itself. The app contains none of them. `scandelete` removes them, and the APK stays identical. `hardnested_bf_bench_data.bin` stays, because the app contains it: numbers for a speed test, no program.
 > - `INTERNET` is needed for the Wi-Fi connection to the Proxmark. The app contacts nothing else.
-> - There is no split by ABI, because the APK has about 11 MB for each ABI.
+> - There is no split by ABI, because the native libraries take only about 11 MB for each ABI.
 
 This is a draft. Add to the second answer why you wrote the app.

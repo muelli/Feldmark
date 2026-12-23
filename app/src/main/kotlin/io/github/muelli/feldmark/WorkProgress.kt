@@ -144,7 +144,11 @@ private fun text(work: WorkState): Int {
             else -> R.string.work_not_writable
         }
         WorkStatus.TOO_SMALL -> R.string.work_too_small
-        WorkStatus.PARTLY -> if (classic) R.string.work_partly else R.string.work_partly_other
+        WorkStatus.PARTLY -> when {
+            work.kind == WorkKind.FIND_KEYS || work.kind == WorkKind.DUMP -> R.string.work_partly_read
+            classic -> R.string.work_partly
+            else -> R.string.work_partly_other
+        }
         WorkStatus.UID_STAYED -> if (chip) R.string.work_badge_stayed else R.string.work_uid_stayed
     }
 }

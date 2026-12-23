@@ -4,6 +4,7 @@
 # Metadata for the own F-Droid repository, and the draft for f-droid.org. How to submit it: docs/RELEASING.md.
 # AllowedAPKSigningKeys is the SHA-256 of signing/app-cert.pem.
 # scandelete: F-Droid's scanner finds test data and firmware for the Proxmark there. The app contains none of it.
+# scanignore: numbers for a speed test, which the app contains. They are no program.
 
 Categories:
   - Security
@@ -30,9 +31,16 @@ Builds:
     scandelete:
       - third_party/lz4/tests
       - third_party/proxmark3/client/deps/linenoise-ng-1.0.1.zip
-      - third_party/proxmark3/client/resources
+      - third_party/proxmark3/client/resources/fpga_pm5.bin
+      - third_party/proxmark3/client/resources/iclass_decryptionkey.bin
+      - third_party/proxmark3/client/resources/iclass_dump.bin
+      - third_party/proxmark3/client/resources/key_retail.bin
+      - third_party/proxmark3/client/resources/proxmark5_ble_wifi_module.bin
+      - third_party/proxmark3/client/resources/sim024.bin
       - third_party/proxmark3/tools
       - third_party/proxmark3/traces
+    scanignore:
+      - third_party/proxmark3/client/resources/hardnested_bf_bench_data.bin
     ndk: 27.2.12479018
 
 AllowedAPKSigningKeys: 8f2246be74cf1d9d274be38927b5597f3706774f56b05c0a137d8ff2176664e3

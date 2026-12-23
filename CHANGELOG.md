@@ -32,8 +32,11 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The app says when the firmware of the Proxmark is older than it expects, or another one.
 
 ### Fixed
+- The hardnested attack on cards with a good random number generator. The app lacked the tables that it needs, and over Wi-Fi and Bluetooth, the client did not wait long enough for the Proxmark.
 - The search for keys says when the card does not answer. Before, it tried all keys in vain without a word.
 - Stop also works while the Proxmark cannot reach the card. Before, a search for keys then went on until you forced it to stop.
+- Stop ends the whole search for keys. Before, it only ended the current step, and the next attack started.
+- A MIFARE Classic that was read only in part is no longer called read.
 - Long work shows its time, and the search with known keys shows how many it has tried.
 - While another command runs, a saved card says so and offers to stop it. Its buttons were grey without a reason.
 - The log keeps more than an hour of constant use instead of 20 minutes.

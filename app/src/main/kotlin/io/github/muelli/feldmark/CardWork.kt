@@ -238,10 +238,14 @@ class CardWork(
         return when {
             result == null -> WorkStatus.FAILED
             result.stopped -> WorkStatus.STOPPED
-            dumped -> WorkStatus.DONE
-            else -> WorkStatus.ENDED
+            !dumped -> WorkStatus.ENDED
+            result.code != 0 || MifareClassic.partial(result.lines) || !hasKeyForEachSector(card) -> WorkStatus.PARTLY
+            else -> WorkStatus.DONE
         }
     }
+
+    private fun hasKeyForEachSector(card: Card) =
+        cards.keys(card.id).map { it.sector }.containsAll((0 until ClassicSize.of(card.type).sectors).toList())
 
     private suspend fun attack(card: Card, command: String) = runner.run(command) { follow(card, it) }
 

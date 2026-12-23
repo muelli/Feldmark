@@ -27,7 +27,7 @@ ADB="$ANDROID_HOME/platform-tools/adb"
 (yes || true) | "$SDKMANAGER" --install emulator platform-tools "$IMAGE" > "$OUT/sdkmanager.log"
 echo no | "$AVDMANAGER" create avd --force --name "$AVD" --package "$IMAGE" > /dev/null
 
-"$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim \
+"$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "$PORT" -memory 4096 -no-window -no-audio -no-boot-anim \
   -no-snapshot -wipe-data -gpu swiftshader_indirect > "$OUT/emulator.log" 2>&1 &
 EMULATOR=$!
 LOGCAT=""

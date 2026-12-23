@@ -82,6 +82,9 @@ object MifareClassic {
     /** The Proxmark says so for each key that it could not try, after five attempts to reach the card. */
     fun missed(line: String) = "Failed at fast selecting the card" in line
 
+    /** The dump lacks blocks. */
+    fun partial(output: List<String>) = output.any { "PARTIAL complete" in it.withoutColours() }
+
     /** The client's "strategies": every sector with every key, but in another order. */
     const val ROUNDS = 2
 
