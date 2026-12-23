@@ -49,11 +49,25 @@ class WorkflowTest(unittest.TestCase):
         names = {name for text in WORKFLOWS.values() for name in re.findall(r"secrets\.(\w+)", text)}
         self.assertEqual(names, {"SIGNING_SEED"})
 
-    def test_nothing_publishes_on_its_own_yet(self):
-        # The owner starts the first publication by hand.
-        for name in ("bootstrap-signing.yml", "cut-release.yml", "publish-fdroid.yml", "transparency-monitor.yml"):
+    def test_nothing_is_signed_or_released_on_its_own(self):
+        for name in ("bootstrap-signing.yml", "cut-release.yml", "transparency-monitor.yml"):
             with self.subTest(name):
                 self.assertEqual(triggers(WORKFLOWS[name]).split(), ["workflow_dispatch:"])
+
+    def test_every_commit_on_main_and_every_tag_is_published(self):
+        publish = triggers(WORKFLOWS["publish-fdroid.yml"])
+        self.assertIn("branches: [main]", publish)
+        self.assertIn("tags: ['v*']", publish)
+        self.assertNotIn("pull_request", publish)
+        self.assertIn("tags: ['v*']", triggers(WORKFLOWS["release.yml"]))
+
+    def test_pages_gets_the_published_branch_and_never_the_folder_with_the_key(self):
+        pages = WORKFLOWS["pages.yml"]
+        self.assertIn('workflows: ["Publish F-Droid repo"]', triggers(pages))
+        self.assertIn("ref: fdroid-repo", pages)
+        self.assertNotIn("secrets.", pages)
+        self.assertNotIn("run: ", pages)
+        self.assertNotRegex(WORKFLOWS["publish-fdroid.yml"], r"pages: write|upload-pages")
 
     def test_signing_goes_through_the_script_that_runs_the_check_of_fdroid(self):
         for name in ("release.yml", "publish-fdroid.yml", "reproducible.yml"):
