@@ -62,6 +62,8 @@
     <string name="work_reader">Schlüssel vom Leser holen</string>
     <string name="work_reader_hint">Halte den Proxmark an den Leser, bis dessen Schlüssel erscheinen. Nur bei Lesern, die dir gehören oder die du prüfen darfst.</string>
     <string name="work_keys">%1$d von %2$d Schlüsseln bekannt</string>
+    <string name="work_tried">Runde %1$d von %2$d: %3$d von %4$d Schlüsseln probiert</string>
+    <string name="work_time">Zeit: %1$s</string>
     <string name="work_preparing">Bereitet den Proxmark vor</string>
     <string name="work_checking">Sucht die Karte</string>
     <string name="work_done">Karte gelesen, Dump gespeichert</string>

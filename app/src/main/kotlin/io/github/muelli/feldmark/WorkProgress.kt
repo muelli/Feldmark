@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.feldmark
 
+import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,8 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
@@ -19,6 +22,9 @@ import androidx.compose.ui.semantics.semantics
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.parser.AttackStep
 import io.github.muelli.feldmark.parser.Family
+import io.github.muelli.feldmark.parser.MifareClassic
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.delay
 
 /** How far the work is, and how it ended. [known] of [total] keys of a MIFARE Classic are known. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -27,7 +33,7 @@ fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known
     Text(workText(work), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
     FeelChange(WorkProgressed(work.kind, work.status, known)) { before, now -> feel(before, now) }
     val (done, all) = when (work.kind) {
-        WorkKind.FIND_KEYS, WorkKind.DUMP, WorkKind.READER -> known to total
+        WorkKind.FIND_KEYS, WorkKind.DUMP, WorkKind.READER -> maxOf(known, work.found) to total
         WorkKind.WRITE -> work.written.size to work.blocks
         WorkKind.EMULATE, WorkKind.ERASE -> 0 to 0
     }
@@ -35,14 +41,37 @@ fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known
     val silent = work.kind == WorkKind.WRITE && work.running && done == 0
     if (all > 0 && !silent) Text(stringResource(if (work.kind == WorkKind.WRITE) R.string.work_blocks else R.string.work_keys, done, maxOf(all, done)))
     if (!work.running) return
-    if (work.status == WorkStatus.RUNNING && all > 0 && (work.kind == WorkKind.FIND_KEYS || work.kind == WorkKind.WRITE && done > 0)) {
-        LinearWavyProgressIndicator({ (done.toFloat() / all).coerceAtMost(1f) }, Modifier.fillMaxWidth())
-    } else {
-        LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+    val trying = work.status == WorkStatus.RUNNING && work.step == AttackStep.DICTIONARY && work.keys > 0
+    if (trying) {
+        val round = ((work.tried - 1).coerceAtLeast(0) / work.keys).coerceAtMost(MifareClassic.ROUNDS - 1)
+        val now = (work.tried - round * work.keys).coerceAtMost(work.keys)
+        Text(stringResource(R.string.work_tried, round + 1, MifareClassic.ROUNDS, now, work.keys))
     }
+    Text(stringResource(R.string.work_time, elapsed(work.start)))
+    val part = when {
+        work.status != WorkStatus.RUNNING -> 0f
+        trying -> work.tried.toFloat() / (work.keys * MifareClassic.ROUNDS)
+        work.kind == WorkKind.WRITE && all > 0 -> done.toFloat() / all
+        else -> 0f
+    }
+    // An empty bar would not move. How long an attack takes, nobody knows.
+    if (part > 0) LinearWavyProgressIndicator({ part.coerceAtMost(1f) }, Modifier.fillMaxWidth()) else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
     // An attack can take long, and a reader needs both hands.
     StopButton(engine, onStop)
     Spacer(Modifier.keepScreenOn())
+}
+
+/** Changes every second, also while the client is silent for minutes. */
+@Composable
+private fun elapsed(start: Long): String {
+    fun seconds() = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start)
+    val now by produceState(seconds(), start) {
+        while (true) {
+            delay(1000)
+            value = seconds()
+        }
+    }
+    return DateUtils.formatElapsedTime(now)
 }
 
 @Composable

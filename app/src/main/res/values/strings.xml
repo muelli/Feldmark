@@ -63,6 +63,8 @@
     <string name="work_reader">Get keys from a reader</string>
     <string name="work_reader_hint">Hold the Proxmark to the reader until its keys appear. Use it only with readers that you own or may test.</string>
     <string name="work_keys">%1$d of %2$d keys known</string>
+    <string name="work_tried">Round %1$d of %2$d: %3$d of %4$d keys tried</string>
+    <string name="work_time">Time: %1$s</string>
     <string name="work_preparing">Preparing the Proxmark</string>
     <string name="work_checking">Looking for the card</string>
     <string name="work_done">Card read, dump saved</string>

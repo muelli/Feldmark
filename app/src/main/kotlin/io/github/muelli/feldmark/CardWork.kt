@@ -250,6 +250,8 @@ class CardWork(
         val target = MifareClassic.target(line)
         // A new step first has no target.
         if (step != null || target != null) _state.update { it?.copy(step = step ?: it.step, target = target) }
+        MifareClassic.loaded(line)?.let { more -> _state.update { it?.copy(keys = it.keys + more) } }
+        MifareClassic.tried(line)?.let { batch -> _state.update { it?.copy(tried = it.tried + batch.keys, found = batch.found) } }
         val keys = MifareClassic.keys(line)
         if (keys.isNotEmpty() && cards.addKeys(card.id, keys)) runner.changed.tryEmit(card.id)
     }

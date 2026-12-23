@@ -32,6 +32,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The app says when the firmware of the Proxmark is older than it expects, or another one.
 
 ### Fixed
+- Long work shows its time, and the search with known keys shows how many it has tried.
 - The log keeps more than an hour of constant use instead of 20 minutes.
 - The log has the tabs, buttons, forms, and questions too.
 - The app notices within about 30 seconds that a Proxmark in the Wi-Fi is gone, even while no command runs.

@@ -119,6 +119,25 @@ class CardWorkTest {
     }
 
     @Test
+    fun aLongSearchShowsThatItGoesOn() {
+        tap("Find keys and read card")
+        compose.onNodeWithText("Time: 00:0", substring = true).assertIsDisplayed()
+        answer("[+]  UID: 9A 3B 5C 7D ")
+        say("[+] loaded 64 hardcoded keys", "[+] Loaded 106 keys from dictionary file `feldmark.dic`")
+        say("[=] --- Enter dictionary recovery mode -----------------------------", "[=] Running strategy 1")
+        compose.onNodeWithText("Round 1 of 2: 0 of 170 keys tried").assertIsDisplayed()
+        say("[=] Chunk 61.5s | found 3/32 keys (85)")
+        compose.onNodeWithText("Round 1 of 2: 85 of 170 keys tried").assertIsDisplayed()
+        // The client names them only at the end of the round.
+        compose.onNodeWithText("3 of 32 keys known").assertIsDisplayed()
+        say("[=] Chunk 61.5s | found 3/32 keys (85)", "[=] Running strategy 2", "[=] Chunk 61.5s | found 4/32 keys (85)")
+        compose.onNodeWithText("Round 2 of 2: 85 of 170 keys tried").assertIsDisplayed()
+        say("[=] --- Enter nested key recovery mode -----------------------------")
+        compose.onNodeWithText("Round", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Time: 00:0", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun aScreenThatReloadsInBetweenDoesNotTakeTheDump() {
         tap("Find keys and read card")
         answer("[+]  UID: 9A 3B 5C 7D ")
