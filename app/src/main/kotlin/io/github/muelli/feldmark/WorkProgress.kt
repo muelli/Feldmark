@@ -54,9 +54,14 @@ fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known
         val round = ((work.tried - 1).coerceAtLeast(0) / work.keys).coerceAtMost(MifareClassic.ROUNDS - 1)
         val now = (work.tried - round * work.keys).coerceAtMost(work.keys)
         Text(stringResource(R.string.work_tried, round + 1, MifareClassic.ROUNDS, now, work.keys))
-        if (work.missed >= MISSED) Text(stringResource(R.string.work_out_of_reach), color = MaterialTheme.colorScheme.error)
+        val silence = secondsSince(work.moved)
+        if (work.missed >= MISSED) {
+            Text(stringResource(R.string.work_out_of_reach), color = MaterialTheme.colorScheme.error)
+        } else if (silence >= SILENCE_S) {
+            Text(stringResource(R.string.work_silent, DateUtils.formatElapsedTime(silence)), color = MaterialTheme.colorScheme.error)
+        }
     }
-    Text(stringResource(R.string.work_time, elapsed(work.start)))
+    Text(stringResource(R.string.work_time, DateUtils.formatElapsedTime(secondsSince(work.start))))
     val part = when {
         work.status != WorkStatus.RUNNING -> 0f
         trying -> work.tried.toFloat() / (work.keys * MifareClassic.ROUNDS)
@@ -73,17 +78,20 @@ fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known
 /** So many keys that could not be tried are no accident. */
 private const val MISSED = 20
 
+/** The client asks again after 15 s (`keys.c`), so a single lost message is no news. */
+private const val SILENCE_S = 20L
+
 /** Changes every second, also while the client is silent for minutes. */
 @Composable
-private fun elapsed(start: Long): String {
+private fun secondsSince(start: Long): Long {
     fun seconds() = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start)
     val now by produceState(seconds(), start) {
         while (true) {
-            delay(1000)
             value = seconds()
+            delay(1000)
         }
     }
-    return DateUtils.formatElapsedTime(now)
+    return now
 }
 
 /** Instead of buttons that would do nothing. */

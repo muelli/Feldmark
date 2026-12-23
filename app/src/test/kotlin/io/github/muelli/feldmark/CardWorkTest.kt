@@ -160,17 +160,19 @@ class CardWorkTest {
         val all = listOf("FFFFFFFFFFFF", "A0A1A2A3A4A5")
         val chunk = "[=] Chunk 61.5s | found 1/32 keys (50)"
         val known = listOf("A0A1A2A3A4A5")
-        // Not all keys of the first round were tried, or not on the card.
+        val round = arrayOf(chunk, chunk)
+        // Not all keys were tried, or not on the card. The first round leaves out most sectors.
         assertThat(search(chunk)).isEqualTo(all)
-        assertThat(search(chunk, "[#] chkKey: Failed at fast selecting the card!", chunk)).isEqualTo(all.reversed())
-        assertThat(search(chunk, chunk)).isEqualTo(all.reversed())
-        assertThat(search(chunk, chunk)).isEqualTo(known)
+        assertThat(search(*round, chunk)).isEqualTo(all.reversed())
+        assertThat(search(*round, chunk, "[#] chkKey: Failed at fast selecting the card!", chunk)).isEqualTo(all.reversed())
+        assertThat(search(*round, *round)).isEqualTo(all.reversed())
+        assertThat(search(*round, *round)).isEqualTo(known)
 
         val dictionary = Uri.parse("content://test/dictionary")
         files.content[dictionary] = ImportedFile("door.dic", "B0B1B2B3B4B5\n".encodeToByteArray())
         library.importDictionary(dictionary)
         compose.waitForIdle()
-        assertThat(search(chunk, chunk)).isEqualTo(known + "B0B1B2B3B4B5")
+        assertThat(search(*round)).isEqualTo(known + "B0B1B2B3B4B5")
     }
 
     @Test

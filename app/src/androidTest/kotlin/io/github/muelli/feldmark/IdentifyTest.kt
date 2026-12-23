@@ -174,8 +174,8 @@ class IdentifyTest {
             assertThat(dump.name).isEqualTo("hf-mf-9A3B5C7D-dump.bin")
             assertThat(app.cards.readDump(id, dump.name).copyOfRange(16, 32)).isEqualTo(ByteArray(16) { 1 })
             assertThat(unknown).isEmpty()
-            // For hf mf sim, the client sends random memory after a short UID.
-            assertThat(proxmark.similar.filter { it.command != 0x0610 }).isEmpty()
+            // For hf mf sim, the client sends random memory after a short UID. The recorded lists of keys are longer.
+            assertThat(proxmark.similar.map { it.command } - setOf(0x0610, 0x0625)).isEmpty()
         } finally {
             app.cards.delete(id)
         }

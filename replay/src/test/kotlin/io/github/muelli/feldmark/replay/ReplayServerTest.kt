@@ -4,7 +4,9 @@ package io.github.muelli.feldmark.replay
 
 import com.google.common.truth.Truth.assertThat
 import java.net.Socket
+import java.net.SocketTimeoutException
 import org.junit.After
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class ReplayServerTest {
@@ -78,6 +80,32 @@ class ReplayServerTest {
         send(request(1, "cc"))
         receive(reply(1, "01"))
         assertThat(server.similar.map { it.command }).containsExactly(1)
+    }
+
+    @Test
+    fun aRequestWithOtherDataGetsTheRepliesOfTheMostSimilarOne() {
+        send(request(1, "bbcc"))
+        receive(reply(1, "05"))
+    }
+
+    @Test
+    fun aLostRequestGetsNoReplyUntilItIsRepeated() {
+        val recording = Recording.parse("> ${request(1)}\n< ${reply(1, "01")}")
+        ReplayServer(recording, lost = 1).use { losing ->
+            Socket("127.0.0.1", losing.address.substringAfter(':').toInt()).use { client ->
+                fun ask() = client.getOutputStream().write(request(1).hexToByteArray())
+                val answer = reply(1, "01").hexToByteArray()
+                client.soTimeout = 10_000
+                ask()
+                assertThat(client.getInputStream().readNBytes(answer.size)).isEqualTo(answer)
+                ask()
+                client.soTimeout = 500
+                assertThrows(SocketTimeoutException::class.java) { client.getInputStream().read() }
+                client.soTimeout = 10_000
+                ask()
+                assertThat(client.getInputStream().readNBytes(answer.size)).isEqualTo(answer)
+            }
+        }
     }
 
     @Test

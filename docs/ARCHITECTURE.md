@@ -46,7 +46,7 @@ A module arrives with the work package that fills it.
 
 - A card is a folder in `files/cards/` with `card.txt`, `notes.txt` and `dumps/`. Its name comes from the tag's family and number, so the same tag opens the same card. Own dictionaries are in `files/dictionaries/`.
 - Nothing is saved without a tap on Save card. Dumps and dictionaries are never replaced; a second file of the same name gets a number.
-- The known keys of a MIFARE Classic card are in `keys.txt` in its folder. An imported dump (`.bin`, `.mfd`, `.eml` or `.json` of the client) adds its keys. `tried.txt` lists the dictionary keys that a search has tried on every sector, so that the next one leaves them out. A search counts only if its first round was complete and the card always answered.
+- The known keys of a MIFARE Classic card are in `keys.txt` in its folder. An imported dump (`.bin`, `.mfd`, `.eml` or `.json` of the client) adds its keys. `tried.txt` lists the dictionary keys that a search has tried on every sector, so that the next one leaves them out. A search counts only if both rounds were complete and the card always answered. The first round alone leaves out most sectors.
 - The client's own dictionaries are assets, taken from the submodule without the 28 MB of extra word lists. The engine copies them to where the client looks for them, once after each installation.
 - Import and export go through Android's file dialog. The app asks for no storage permission.
 
@@ -55,6 +55,8 @@ A module arrives with the work package that fills it.
 - `CardWork` belongs to the app and not to a screen. It runs `hf mf autopwn`, `hf mf dump` or `hf mf sim -x`, reads each line of the output, and saves each key at once.
 - Before it reads a card, it compares the ID on the antenna with the saved card. Keys of another card would end up in the wrong folder.
 - autopwn gets one dictionary: the known keys of the card, the user's own dictionaries, and the client's. So a second run is quick, and keys from a reader help with the card.
+- The client's own list of 255 keys fills seven Bluetooth packets. If one gets lost, the Proxmark drops the list without a word, and the client waits for 24 minutes. `keys.c` sends 38 keys at a time, which fit into one packet. Without an answer for 15 s, `repeat.c` ends the list and sends it again. It also repeats a lost request for nonces, at which the hardnested attack would end. After 20 s without progress in the search, the app says so.
+- The Proxmark names the keys it found only at the end of a round. After a stop, `keys.c` asks for them, or they would be lost.
 - For a reader, the Proxmark gets the card's contents with the known keys. Unknown keys are zeros, so a login fails and its key can be worked out.
 - The client writes its files to its own folder. The app moves dumps to the card and deletes the rest, because key files are secret. This also happens when a card is opened, for work that outlived the UI.
 

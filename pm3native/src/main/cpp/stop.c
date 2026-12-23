@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "stop.h"
+
 #include "pm3_cmd.h"
 #include "ui.h"
 #include "util.h"
@@ -9,7 +11,7 @@
 // and has already named all keys that it found.
 
 // The app reports a stop on every second call only, see bridge.c.
-static bool stopped(void) {
+bool stopped(void) {
     if (kbd_enter_pressed() || kbd_enter_pressed()) {
         PrintAndLogEx(WARNING, "aborted via keyboard");
         return true;

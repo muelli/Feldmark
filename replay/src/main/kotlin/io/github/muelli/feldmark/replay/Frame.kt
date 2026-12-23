@@ -18,6 +18,10 @@ class Frame(val bytes: ByteArray) {
 
     private fun short(at: Int) = (bytes[at].toInt() and 0xFF) or ((bytes[at + 1].toInt() and 0xFF) shl 8)
 
+    /** How many bytes after the head are the same as in [other], up to the first difference. */
+    internal fun common(other: Frame): Int =
+        (DATA until minOf(bytes.size, other.bytes.size)).takeWhile { bytes[it] == other.bytes[it] }.size
+
     override fun equals(other: Any?) = other is Frame && bytes.contentEquals(other.bytes)
     override fun hashCode() = bytes.contentHashCode()
     override fun toString() = "%04x, %d bytes".format(command, bytes.size)
@@ -26,6 +30,7 @@ class Frame(val bytes: ByteArray) {
         private const val REQUEST = "PM3a"
         private const val REPLY = "PM3b"
         private const val HEAD = 6 // magic, length
+        private const val DATA = 8 // and command
         private const val REQUEST_OVERHEAD = 10 // and command, checksum
         private const val OLD_BYTES = 544 // the format without a magic
 
