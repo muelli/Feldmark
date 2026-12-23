@@ -86,6 +86,29 @@ class Pm3ClientTest {
         }
     }
 
+    /** The Proxmark names the keys only at the end of a round. */
+    @Test
+    fun aStopKeepsTheKeysOfTheRound() {
+        val dictionary = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "many.dic")
+        dictionary.writeText((1..200).joinToString("\n") { "5EC2E8%06X".format(it) })
+        ReplayServer(Recording.load("1a6737804/classic-keys")).use { server ->
+            assertThat(client.connect(server.address).await().connected).isTrue()
+            val secondList = CountDownLatch(2)
+            val aborted = CountDownLatch(1)
+            val search = client.execute("hf mf autopwn -v -f $dictionary") {
+                if ("Chunk" in it) secondList.countDown()
+                if (secondList.count == 0L) aborted.await(30, TimeUnit.SECONDS)
+            }
+            assertThat(secondList.await(60, TimeUnit.SECONDS)).isTrue()
+            search.abort()
+            aborted.countDown()
+            val output = search.await().lines.joinToString("\n")
+            assertThat(output).doesNotContain("Running strategy 2")
+            assertThat(output).contains("found valid key")
+            client.close().await()
+        }
+    }
+
     /** Collecting nonces takes the Proxmark 2.9 s, and the client gives up after 3.0 s. The way through the air takes more. */
     @Test
     fun theHardnestedAttackWaitsForALateAnswer() {
