@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 enum class DeviceMessage { SAVED, FAILED, NO_ADDRESS, RESTARTS }
 
@@ -30,6 +31,8 @@ data class DeviceState(
     val battery: String? = null,
     val firmware: String? = null,
     val module: String? = null,
+    /** When it was asked for these three. */
+    val readAt: Instant? = null,
     val bluetooth: BluetoothSettings? = null,
     val wifi: WifiSettings? = null,
     val idle: Int? = null,
@@ -41,6 +44,7 @@ class DeviceViewModel(
     private val session: EngineSession,
     private val io: CoroutineDispatcher,
     private val offerAddress: (String) -> Unit,
+    private val clock: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DeviceState())
     val state: StateFlow<DeviceState> = _state.asStateFlow()
@@ -62,7 +66,7 @@ class DeviceViewModel(
 
     fun refresh() = act {
         _state.update { it.copy(asked = true) }
-        ask(DeviceOutput.STATUS) { lines -> copy(battery = DeviceOutput.battery(lines), module = DeviceOutput.module(lines)) } &&
+        ask(DeviceOutput.STATUS) { lines -> copy(battery = DeviceOutput.battery(lines), module = DeviceOutput.module(lines), readAt = clock()) } &&
             ask(DeviceOutput.VERSION) { copy(firmware = DeviceOutput.firmware(it)) } &&
             ask(DeviceOutput.BLUETOOTH) { copy(bluetooth = DeviceOutput.bluetooth(it)) } &&
             ask(DeviceOutput.WIFI) { copy(wifi = DeviceOutput.wifi(it)) } &&

@@ -25,6 +25,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -34,12 +36,15 @@ class DeviceScreenTest {
     val compose = createComposeRule()
 
     private val host = FakeHost()
+    private var now = at(14, 5)
+
+    private fun at(hour: Int, minute: Int) = LocalDateTime.of(2026, 12, 23, hour, minute).atZone(ZoneId.systemDefault()).toInstant()
     private val connect = ConnectViewModel(
         host.session, RuntimeEnvironment.getApplication().getSharedPreferences("test", Context.MODE_PRIVATE), { null },
     ) { true }
 
     private fun show() {
-        val device = testDevice(host.session, connect::setAddress)
+        val device = testDevice(host.session, { now }, connect::setAddress)
         compose.setContent {
             MaterialTheme {
                 StartScreen(
@@ -94,6 +99,24 @@ class DeviceScreenTest {
         compose.onNodeWithText("Disconnect").performClick()
         compose.onNodeWithText("80 %, 3.98 V").assertDoesNotExist()
         compose.onNodeWithText("View log").assertIsDisplayed()
+    }
+
+    /** The values stay while something else runs, which can be long. */
+    @Test
+    fun theTimeOfTheReadingIsShown() {
+        host.connected()
+        show()
+        compose.onNodeWithText("Read at", substring = true).assertDoesNotExist()
+        answerAll()
+        scrollTo("Read at 2:05\u202FPM.").assertIsDisplayed()
+        now = at(15, 40)
+        host.session.execute("hf mf sim")
+        compose.waitForIdle()
+        scrollTo("Read at 2:05\u202FPM.").assertIsDisplayed()
+        host.engine.finish()
+        scrollTo("Read again").performClick()
+        answerAll()
+        scrollTo("Read at 3:40\u202FPM.").assertIsDisplayed()
     }
 
     @Test

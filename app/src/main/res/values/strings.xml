@@ -193,6 +193,7 @@
     <string name="firmware_different">The firmware of this Proxmark is not the one that Feldmark expects. Some functions can fail.</string>
     <string name="device_module">Firmware of the wireless module</string>
     <string name="device_unknown">Not reported</string>
+    <string name="device_read_at">Read at %1$s.</string>
     <string name="device_refresh">Read again</string>
     <string name="device_bluetooth">Bluetooth</string>
     <string name="device_name">Name</string>

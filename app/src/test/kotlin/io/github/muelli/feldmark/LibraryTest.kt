@@ -27,6 +27,9 @@ import io.github.muelli.feldmark.store.EngagementLog
 import io.github.muelli.feldmark.store.LineFile
 import java.io.File
 import java.io.IOException
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,8 +60,11 @@ fun testTerminal(session: EngineSession, folder: File = createTempDirectory().to
     session, LineFile(folder.resolve("history.txt")), LineFile(folder.resolve("snippets.txt"), TerminalViewModel.SNIPPETS), Dispatchers.Main.immediate,
 )
 
-fun testDevice(session: EngineSession, offerAddress: (String) -> Unit = {}) =
-    DeviceViewModel(session, Dispatchers.Main.immediate, offerAddress)
+fun testDevice(
+    session: EngineSession,
+    clock: () -> Instant = { LocalDateTime.of(2026, 12, 23, 14, 5).atZone(ZoneId.systemDefault()).toInstant() },
+    offerAddress: (String) -> Unit = {},
+) = DeviceViewModel(session, Dispatchers.Main.immediate, offerAddress, clock)
 
 fun testSniff(session: EngineSession, folder: File = createTempDirectory().toFile(), files: UserFiles = FakeFiles()) =
     SniffViewModel(session, testJournal(folder), files, folder.resolve("client"), Dispatchers.Main.immediate)
