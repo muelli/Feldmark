@@ -20,9 +20,14 @@ import kotlin.concurrent.thread
  * Proxmark that does not know the command.
  *
  * To a request with the command [noisy], it prints lines until the next request, as the firmware does while a card
- * is out of reach.
+ * is out of reach. The replies to the command [late] take longer than the client waits by default.
  */
-class ReplayServer(private val recording: Recording, port: Int = 0, private val noisy: Int? = null) : Closeable {
+class ReplayServer(
+    private val recording: Recording,
+    port: Int = 0,
+    private val noisy: Int? = null,
+    private val late: Int? = null,
+) : Closeable {
     private val server = ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))
     @Volatile private var client: Socket? = null
     private val _similar = CopyOnWriteArrayList<Frame>()
@@ -73,6 +78,7 @@ class ReplayServer(private val recording: Recording, port: Int = 0, private val 
                 continue
             }
             next = index + 1
+            if (request.command == late) Thread.sleep(LATE_MS)
             for (reply in recording.exchanges[index].replies) {
                 Log.frame(TAG, "tx", reply.bytes)
                 output.write(reply.bytes)
@@ -95,6 +101,7 @@ class ReplayServer(private val recording: Recording, port: Int = 0, private val 
     private companion object {
         const val TAG = "Replay"
         const val NOISE_MS = 50L
+        const val LATE_MS = 3500L
         // CMD_DEBUG_PRINT_STRING with FLAG_LOG
         val NOISE = "chkKey: Failed at fast selecting the card!".encodeToByteArray().let { text ->
             "PM3b".encodeToByteArray() + byteArrayOf((text.size + 2).toByte(), 0x80.toByte(), 0, 0, 0, 1, 1, 0) + text + "b3".encodeToByteArray()

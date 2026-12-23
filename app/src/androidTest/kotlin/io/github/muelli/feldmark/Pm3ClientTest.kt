@@ -54,6 +54,21 @@ class Pm3ClientTest {
         }
     }
 
+    /** Collecting nonces takes the Proxmark 2.9 s, and the client gives up after 3.0 s. The way through the air takes more. */
+    @Test
+    fun theHardnestedAttackWaitsForALateAnswer() {
+        val acquire = 0x0613
+        // "Stopped with the button", as the shortest answer that the client understands.
+        val stopped = Recording.parse("> 504d3361008013066133\n< 504d33620080fb0013066233").exchanges
+        ReplayServer(Recording(Recording.load("1a6737804/device").exchanges + stopped), late = acquire).use { server ->
+            assertThat(client.connect(server.address).await().connected).isTrue()
+            val output = client.execute("hf mf hardnested --blk 0 -a -k A0A1A2A3A4A5 --tblk 4 --ta --tk A0A1A2A3A4A5").await().lines.joinToString("\n")
+            assertThat(output).contains("Button pressed")
+            assertThat(output).doesNotContain("No response")
+            client.close().await()
+        }
+    }
+
     /** The client's own test: it makes up a key and the answers of a card, and finds the key. */
     @Test
     fun theHardnestedAttackHasItsTables() {
