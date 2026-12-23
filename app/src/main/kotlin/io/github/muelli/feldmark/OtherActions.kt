@@ -61,7 +61,8 @@ fun OtherActions(viewModel: LibraryViewModel, open: OpenCard, work: WorkState?, 
         when {
             work?.running == true -> Unit
             engine.link != Link.CONNECTED -> Text(stringResource(R.string.actions_connect))
-            else -> WideButton(first.label, { viewModel.start(first.kind) }, enabled = !engine.running && first.possible)
+            engine.running -> Busy(engine, onStop)
+            else -> WideButton(first.label, { viewModel.start(first.kind) }, enabled = first.possible)
         }
     }
 }

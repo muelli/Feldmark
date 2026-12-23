@@ -27,6 +27,9 @@ enum class ClassicSize(val option: String, val sectors: Int, val bytes: Int) {
 /** What the client does during `hf mf autopwn -v`. */
 enum class AttackStep { DICTIONARY, DARKSIDE, NESTED, HARDNESTED, STATIC_NESTED, STATIC_ENCRYPTED, READ_B, DUMP }
 
+/** One batch of [keys] was tried on all sectors. [found] is what the client knows since its start. */
+data class TriedKeys(val keys: Int, val found: Int)
+
 /** Reads the output of `hf mf autopwn -v` and `hf mf sim -x`, line by line while the command runs. */
 object MifareClassic {
     private val FOUND = Regex("""Target sector +(\d+) key type ([AB]) -- found valid key \[ ([0-9A-Fa-f]{12}) ]""")
@@ -45,6 +48,8 @@ object MifareClassic {
         "Dumping card content" to AttackStep.DUMP,
     )
     private val TARGET = Regex("""^\[=] Sector +(\d+),? key type ([AB])""")
+    private val LOADED = Regex("""oaded +(\d+) (?:user keys|hardcoded keys|keys from dictionary)""")
+    private val TRIED = Regex("""Chunk [\d.]+s \| found (\d+)/\d+ keys \((\d+)\)""")
     private val UID = Regex("""^\[\+] +UID: ([0-9A-F]{2}(?: [0-9A-F]{2})*)""")
 
     /** If a dictionary has all keys, the client names them only in the table at the end. */
@@ -67,6 +72,15 @@ object MifareClassic {
     /** The sector and the key that the current step looks for. */
     fun target(line: String): Pair<Int, KeyType>? =
         TARGET.find(line.withoutColours())?.destructured?.let { (sector, type) -> sector.toInt() to KeyType.valueOf(type) }
+
+    /** The client tries all keys that such lines name, in [ROUNDS]. */
+    fun loaded(line: String): Int? = LOADED.find(line.withoutColours())?.groupValues?.get(1)?.toInt()
+
+    fun tried(line: String): TriedKeys? =
+        TRIED.find(line.withoutColours())?.destructured?.let { (found, keys) -> TriedKeys(keys.toInt(), found.toInt()) }
+
+    /** The client's "strategies": every sector with every key, but in another order. */
+    const val ROUNDS = 2
 
     /** From the output of `hf 14a reader`. Null without a card. */
     fun uid(output: List<String>): String? = output.firstNotNullOfOrNull { UID.find(it.withoutColours()) }?.groupValues?.get(1)

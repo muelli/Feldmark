@@ -212,12 +212,14 @@ private fun ImageActions(viewModel: LibraryViewModel, open: OpenImage, work: Wor
         Text(pluralStringResource(R.plurals.image_changes, open.changes.size, open.changes.size))
         WideTonalButton(R.string.image_save, viewModel::saveImage)
     }
-    if (engine.link != Link.CONNECTED) {
-        Text(stringResource(R.string.image_connect))
-    } else {
-        val ready = !engine.running && open.problems.isEmpty()
-        WideButton(R.string.image_write, viewModel::prepareWrite, enabled = ready)
-        WideButton(R.string.image_emulate, viewModel::emulate, enabled = ready)
+    when {
+        engine.link != Link.CONNECTED -> Text(stringResource(R.string.image_connect))
+        engine.running -> Busy(engine, onStop)
+        else -> {
+            val ready = open.problems.isEmpty()
+            WideButton(R.string.image_write, viewModel::prepareWrite, enabled = ready)
+            WideButton(R.string.image_emulate, viewModel::emulate, enabled = ready)
+        }
     }
 }
 

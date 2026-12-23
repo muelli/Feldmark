@@ -53,10 +53,16 @@ data class WorkState(
     val family: Family = Family.MIFARE_CLASSIC,
     val step: AttackStep? = null,
     val target: Pair<Int, KeyType>? = null,
+    /** The known keys that the client tries, and how many it has tried in all rounds. */
+    val keys: Int = 0,
+    val tried: Int = 0,
+    /** The client counts found keys before it names them. */
+    val found: Int = 0,
     val overwrite: WriteTarget? = null,
     /** The numbers of the blocks that are on the card. */
     val written: Set<Int> = emptySet(),
     val blocks: Int = 0,
+    val start: Long = System.nanoTime(),
 ) {
     val running get() = status == WorkStatus.CHECKING || status == WorkStatus.RUNNING
 }

@@ -54,6 +54,16 @@ class MifareClassicTest {
     }
 
     @Test
+    fun howManyKeysWereTried() {
+        assertThat(autopwn.mapNotNull(MifareClassic::loaded)).containsExactly(12, 64).inOrder()
+        assertThat(MifareClassic.loaded("[+] Loaded  7 keys from dictionary file `/data/feldmark.dic`")).isEqualTo(7)
+        assertThat(autopwn.mapNotNull(MifareClassic::tried)).containsExactly(TriedKeys(76, 29), TriedKeys(76, 29))
+        // Dots for the time before share its line.
+        assertThat(MifareClassic.tried("[=] ...[=] Chunk 61.5s | found 0/32 keys (85)")).isEqualTo(TriedKeys(85, 0))
+        assertThat(MifareClassic.tried("[=] Running strategy 1")).isNull()
+    }
+
+    @Test
     fun keysFromAReader() {
         assertThat(golden("hf-mf-sim-reader").flatMap(MifareClassic::keys)).containsExactly(hidden[0], hidden[2]).inOrder()
     }
