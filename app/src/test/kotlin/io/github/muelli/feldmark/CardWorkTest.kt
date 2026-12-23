@@ -145,6 +145,34 @@ class CardWorkTest {
         compose.onNodeWithText("Time: 00:0", substring = true).assertIsDisplayed()
     }
 
+    /** Runs a search that finds one key, and returns the keys that it tried. */
+    private fun search(vararg lines: String): List<String> {
+        tap("Find keys and read card")
+        answer("[+]  UID: 9A 3B 5C 7D ")
+        val tried = file.readLines()
+        say("[+] Loaded 100 keys from dictionary file `feldmark.dic`", *lines)
+        answer("[+] Target sector   0 key type A -- found valid key [ A0A1A2A3A4A5 ]")
+        return tried
+    }
+
+    @Test
+    fun aSecondSearchOnlyTriesNewKeys() {
+        val all = listOf("FFFFFFFFFFFF", "A0A1A2A3A4A5")
+        val chunk = "[=] Chunk 61.5s | found 1/32 keys (50)"
+        val known = listOf("A0A1A2A3A4A5")
+        // Not all keys of the first round were tried, or not on the card.
+        assertThat(search(chunk)).isEqualTo(all)
+        assertThat(search(chunk, "[#] chkKey: Failed at fast selecting the card!", chunk)).isEqualTo(all.reversed())
+        assertThat(search(chunk, chunk)).isEqualTo(all.reversed())
+        assertThat(search(chunk, chunk)).isEqualTo(known)
+
+        val dictionary = Uri.parse("content://test/dictionary")
+        files.content[dictionary] = ImportedFile("door.dic", "B0B1B2B3B4B5\n".encodeToByteArray())
+        library.importDictionary(dictionary)
+        compose.waitForIdle()
+        assertThat(search(chunk, chunk)).isEqualTo(known + "B0B1B2B3B4B5")
+    }
+
     @Test
     fun aCardOutOfReachIsNamedDuringTheSearch() {
         tap("Find keys and read card")

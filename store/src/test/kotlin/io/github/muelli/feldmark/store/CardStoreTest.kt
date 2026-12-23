@@ -110,6 +110,20 @@ class CardStoreTest {
     }
 
     @Test
+    fun triedKeysAddUpUntilTheKeysAreDeleted() {
+        val card = Card.of(classic, now).also(store::save)
+        assertThat(store.tried(card.id)).isEmpty()
+        store.addTried(card.id, listOf("A0A1A2A3A4A5", "FFFFFFFFFFFF"))
+        store.addTried(card.id, listOf("FFFFFFFFFFFF", "B0B1B2B3B4B5"))
+        assertThat(CardStore(root).tried(card.id)).containsExactly("A0A1A2A3A4A5", "FFFFFFFFFFFF", "B0B1B2B3B4B5")
+        store.deleteKeys(card.id)
+        assertThat(store.tried(card.id)).isEmpty()
+        store.delete(card.id)
+        store.addTried(card.id, listOf("A0A1A2A3A4A5"))
+        assertThat(root.list()).isEmpty()
+    }
+
+    @Test
     fun lateKeysDoNotBringADeletedCardBack() {
         val card = Card.of(classic, now).also(store::save)
         store.delete(card.id)
