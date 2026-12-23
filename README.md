@@ -32,7 +32,7 @@ JDK 21, Android SDK with compile SDK 37.1, NDK 27.2.12479018 and CMake 3.22.1. T
 
 `versionCode` is the total number of commits (`git rev-list --count HEAD`). Untagged builds are named `<code>-rc`; tagged builds `<code>`.
 
-Releases go to the project's own F-Droid repository first, and later to f-droid.org. Neither exists yet. Publishing starts only by hand, see [releasing](docs/RELEASING.md).
+Every commit on `main` goes to the project's own F-Droid repository as `-rc`, and F-Droid does not install those on its own. Releases go there too, and later to f-droid.org. There is no release yet, see [releasing](docs/RELEASING.md).
 
 ## Continuous integration
 
@@ -42,7 +42,8 @@ Releases go to the project's own F-Droid repository first, and later to f-droid.
 - [`reuse.yml`](.github/workflows/reuse.yml): REUSE compliance.
 - [`codeql.yml`](.github/workflows/codeql.yml): code scanning.
 - [`refresh-verification-metadata.yml`](.github/workflows/refresh-verification-metadata.yml): regenerates `gradle/verification-metadata.xml` by hand; [`dependabot-verification-metadata.yml`](.github/workflows/dependabot-verification-metadata.yml) does it on Dependabot pull requests.
-- By hand only: [`bootstrap-signing.yml`](.github/workflows/bootstrap-signing.yml), [`cut-release.yml`](.github/workflows/cut-release.yml), [`publish-fdroid.yml`](.github/workflows/publish-fdroid.yml), [`transparency-monitor.yml`](.github/workflows/transparency-monitor.yml).
+- [`publish-fdroid.yml`](.github/workflows/publish-fdroid.yml): puts every commit on `main` and every release into the F-Droid repository; [`pages.yml`](.github/workflows/pages.yml) serves it.
+- By hand only: [`bootstrap-signing.yml`](.github/workflows/bootstrap-signing.yml), [`cut-release.yml`](.github/workflows/cut-release.yml), [`transparency-monitor.yml`](.github/workflows/transparency-monitor.yml).
 - Store screenshots, by hand on a branch: [`screenshots.yml`](.github/workflows/screenshots.yml).
 - Stub: [`upstream-rrg.yml`](.github/workflows/upstream-rrg.yml).
 

@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Releasing
 
-**Nothing is released yet.** Every step below starts by hand.
+**Nothing is released yet.** Every commit on `main` is published in the project's own F-Droid repository as `<versionCode>-rc`. F-Droid does not install these on its own: the metadata names the latest release as the current version. Releases start by hand, as below.
 
 ## Before the first release
 
 1. Keep a copy of the signing seed outside GitHub. GitHub never shows a secret again, and without the seed, nobody can publish an update that installs over the old version.
 2. Do the tests in [HARDWARE.md](HARDWARE.md). None of the features has been released to anyone before.
-3. In the repository settings under Pages, choose "Deploy from a branch". The branch `fdroid-repo` with the folder `/` can be chosen after the first run of "Publish F-Droid repo".
+3. In the repository settings under Pages, the source is "GitHub Actions". "Deploy Pages" serves the branch `fdroid-repo` after each run of "Publish F-Droid repo".
 
 ## A release
 
@@ -30,7 +30,7 @@ A release is a commit on `main` with the tag `v<versionCode>`. The version code 
    git fetch && git rev-list --count origin/main
    ```
 5. Run the workflow "Cut Release Button" on `main`. It sets the tag, and starts "Release", "Publish F-Droid repo", and "Reproducible build".
-6. Only for the first release: finish the Pages setting, and then add `schedule: [{cron: '17 6 * * *'}]` to `transparency-monitor.yml`. `test_nothing_publishes_on_its_own_yet` must change with it.
+6. Once the repository is live: add `schedule: [{cron: '17 6 * * *'}]` to `transparency-monitor.yml`. `test_nothing_is_signed_or_released_on_its_own` must change with it.
 7. Run "Transparency monitor". Add the repository to F-Droid on a phone, and install the app from there.
 
 ## Inclusion in f-droid.org

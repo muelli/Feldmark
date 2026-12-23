@@ -3,8 +3,12 @@
 # Adapted from FreiStil@6686398:.github/workflows/publish-fdroid.yml
 name: Publish F-Droid repo
 
-# By hand only until the owner approves the first publication (WP16).
+# Every commit on main is published as -rc. The metadata names the latest release as the current version, so F-Droid
+# installs an -rc only if the user asks for it. A tag is published as a release.
 on:
+  push:
+    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
 
 # This job is a read-modify-write on the fdroid-repo branch: it clones the
@@ -17,7 +21,7 @@ concurrency:
   group: publish-fdroid
   cancel-in-progress: false
 
-# Push the generated repo to the fdroid-repo branch and (best-effort) enable Pages.
+# Pushes the generated repo to the fdroid-repo branch. pages.yml serves it.
 permissions: {}
 
 jobs:
@@ -25,7 +29,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pages: write
       id-token: write      # Sigstore keyless signing (binary transparency)
       attestations: write  # store the provenance attestations
     env:
@@ -327,16 +330,3 @@ jobs:
           subject-path: |
             site/fdroid/repo/feldmark-${{ steps.version.outputs.code }}*.apk
             site/fdroid/repo/entry.jar
-
-      - name: Enable GitHub Pages (best-effort, first run only)
-        if: steps.gate.outputs.ready == 'true'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl -sf -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages" \
-            -d '{"source":{"branch":"fdroid-repo","path":"/"}}' \
-            && echo "Pages enabled." || echo "Pages already enabled or must be enabled manually."
