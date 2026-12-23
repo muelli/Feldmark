@@ -3,6 +3,7 @@
 package io.github.muelli.feldmark.engine
 
 import com.google.common.truth.Truth.assertThat
+import io.github.muelli.feldmark.parser.FirmwareMatch
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,16 +17,53 @@ class EngineSessionTest {
     private val state get() = session.state.value
 
     @Test
-    fun aConnectionStartsTheEngineAndAsksForTheStatus() {
+    fun aConnectionStartsTheEngineAndAsksForTheFirmwareAndTheStatus() {
         session.connect("pm5.local")
         assertThat(state.link).isEqualTo(Link.CONNECTING)
         host.engine.finish()
         assertThat(state.link).isEqualTo(Link.CONNECTED)
+        assertThat(state.running).isTrue()
+        host.engine.finish()
+        assertThat(state.running).isTrue()
         host.engine.ui.onLine(host.engine.lastId, "[#] Memory")
         host.engine.finish()
         assertThat(state.running).isFalse()
         assertThat(state.lines).containsExactly("[#] Memory")
-        assertThat(host.engine.calls).containsExactly("connect pm5.local", "hw status").inOrder()
+        assertThat(host.engine.calls).containsExactly("connect pm5.local", "hw version", "hw status").inOrder()
+    }
+
+    private val mismatch = "[!] ARM firmware does not match the source at the time the client was compiled"
+
+    @Test
+    fun theFirmwareIsKnownUntilTheNextConnection() {
+        session.connect("pm5.local")
+        host.engine.finish()
+        host.engine.ui.onLine(host.engine.lastId, "  OS......... Iceman/master/v4")
+        host.engine.ui.onLine(host.engine.lastId, mismatch)
+        host.engine.finish()
+        assertThat(state.firmware).isEqualTo(FirmwareMatch.DIFFERENT)
+        host.engine.finish()
+        session.execute("hf search")
+        host.engine.finish()
+        assertThat(state.firmware).isEqualTo(FirmwareMatch.DIFFERENT)
+        session.disconnect()
+        host.die()
+        session.connect("pm5.local")
+        assertThat(state.firmware).isNull()
+    }
+
+    @Test
+    fun aStopEndsTheQuestionsToANewProxmark() {
+        session.connect("pm5.local")
+        host.engine.finish()
+        session.stop()
+        host.engine.finish(code = -5)
+        assertThat(state.running).isFalse()
+        assertThat(host.engine.calls).containsExactly("connect pm5.local", "hw version", "abort").inOrder()
+        session.execute("hf search")
+        host.engine.finish()
+        assertThat(state.running).isFalse()
+        assertThat(host.engine.calls.last()).isEqualTo("hf search")
     }
 
     @Test

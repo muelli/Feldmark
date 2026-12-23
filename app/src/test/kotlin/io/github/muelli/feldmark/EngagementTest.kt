@@ -60,6 +60,7 @@ class EngagementTest {
         assertThat(log.map { Triple(it.action, it.command, it.result) }).containsExactly(
             Triple(Action.CONNECT, "connect nobody", "failed"),
             Triple(Action.CONNECT, "connect 192.168.43.17", "ok"),
+            Triple(Action.COMMAND, "hw version", "ok"),
             Triple(Action.COMMAND, "hw status", "ok"),
             Triple(Action.COMMAND, "hw version", "error -5"),
             Triple(Action.COMMAND, "hf search", "connection lost"),

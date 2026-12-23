@@ -16,6 +16,9 @@ enum class WifiLink { OFF, NOT_CONNECTED, CONNECTING, NO_ADDRESS, CONNECTED }
 
 data class WifiSettings(val link: WifiLink, val address: String? = null)
 
+/** The firmware of the Proxmark against the app's client. [DIFFERENT]: perhaps newer, perhaps not. */
+enum class FirmwareMatch { SAME, OLDER, DIFFERENT }
+
 /** The settings of the PM5 and its wireless module (BWM). */
 object DeviceOutput {
     const val STATUS = "hw status"
@@ -30,7 +33,10 @@ object DeviceOutput {
     private const val MIN_PASSWORD = 8
     private const val MAX_PASSWORD = 63
 
+    private const val MISMATCH = "ARM firmware does not match"
+
     private val SPACES = Regex(" {2,}")
+    private val DATE = Regex("""\b\d{4}-\d\d-\d\d\b""")
 
     /** From `hw status`: level, voltage, temperature and state, or null without a battery. */
     fun battery(output: List<String>): String? = field(output, "Charge")?.replace(SPACES, ", ")
@@ -40,6 +46,16 @@ object DeviceOutput {
 
     /** The firmware of the Proxmark, from `hw version`. */
     fun firmware(output: List<String>): String? = field(output, "OS")
+
+    /** From `hw version`. The client compares the sources. The dates tell which is older. Null without an answer. */
+    fun firmwareMatch(output: List<String>): FirmwareMatch? {
+        val firmware = firmware(output) ?: return null
+        if (output.none { MISMATCH in it }) return FirmwareMatch.SAME
+        val client = output.dropWhile { "[ Client ]" !in it }.getOrNull(1).orEmpty()
+        val built = DATE.find(firmware)?.value ?: return FirmwareMatch.DIFFERENT
+        val expected = DATE.find(client)?.value ?: return FirmwareMatch.DIFFERENT
+        return if (built < expected) FirmwareMatch.OLDER else FirmwareMatch.DIFFERENT
+    }
 
     fun bluetooth(output: List<String>): BluetoothSettings? {
         val state = field(output, "BLE") ?: return null

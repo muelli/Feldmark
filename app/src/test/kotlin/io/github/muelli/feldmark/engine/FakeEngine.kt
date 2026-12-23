@@ -49,8 +49,7 @@ class FakeHost(private val answers: Boolean = true) : EngineSession.Host {
 
     fun connected(address: String = "192.168.43.17"): FakeHost {
         session.connect(address)
-        engine.finish()
-        engine.finish()
+        repeat(3) { engine.finish() }
         return this
     }
 }

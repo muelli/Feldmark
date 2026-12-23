@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -23,7 +22,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -177,7 +175,7 @@ private fun Keys(open: OpenCard, onDelete: () -> Unit) {
     (sectors + listOfNotNull(one)).forEach {
         Text(it, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
     }
-    TextButton({ deleting = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.keys_delete)) }
+    SmallButton(R.string.keys_delete) { deleting = true }
     if (deleting) DeleteDialog(stringResource(R.string.keys_delete_question), { deleting = false }, onDelete)
 }
 

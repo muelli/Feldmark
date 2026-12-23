@@ -91,9 +91,9 @@ class TerminalTest {
 
     @Test
     fun theConsoleKeepsEarlierCommands() {
-        run("hw version", "one")
+        run("hf search", "one")
         run("hw tune", "two")
-        for (text in listOf("pm5 --> hw version", "one", "pm5 --> hw tune", "two")) compose.onNodeWithText(text).assertIsDisplayed()
+        for (text in listOf("pm5 --> hf search", "one", "pm5 --> hw tune", "two")) compose.onNodeWithText(text).assertIsDisplayed()
         line.performTextInput("clear")
         tap("Run")
         compose.onNodeWithText("one").assertDoesNotExist()

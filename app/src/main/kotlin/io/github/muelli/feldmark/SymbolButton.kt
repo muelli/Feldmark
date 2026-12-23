@@ -27,7 +27,7 @@ fun SymbolButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> U
         tooltip = { PlainTooltip { Text(text) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(onClick, enabled = enabled) { Icon(painterResource(icon), text) }
+        IconButton(tap(label, onClick), enabled = enabled) { Icon(painterResource(icon), text) }
     }
 }
 

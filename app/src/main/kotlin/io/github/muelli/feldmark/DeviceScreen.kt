@@ -39,8 +39,10 @@ import androidx.compose.ui.unit.dp
 import io.github.muelli.feldmark.engine.EngineService
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.engine.Link
+import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.BluetoothSettings
 import io.github.muelli.feldmark.parser.DeviceOutput
+import io.github.muelli.feldmark.parser.FirmwareMatch
 import io.github.muelli.feldmark.parser.WifiLink
 import io.github.muelli.feldmark.parser.WifiSettings
 
@@ -70,6 +72,11 @@ fun Device(
             item { SectionTitle(stringResource(R.string.device_proxmark)) }
             item { Labelled(R.string.device_battery, known(state.battery)) }
             item { Labelled(R.string.device_firmware, known(state.firmware)) }
+            when (engine.firmware) {
+                FirmwareMatch.OLDER -> item { Text(stringResource(R.string.firmware_older)) }
+                FirmwareMatch.DIFFERENT -> item { Text(stringResource(R.string.firmware_different)) }
+                FirmwareMatch.SAME, null -> Unit
+            }
             item { Labelled(R.string.device_module, known(state.module)) }
             item { WideTonalButton(R.string.device_refresh, viewModel::refresh, enabled) }
             item { SectionTitle(stringResource(R.string.device_bluetooth)) }
@@ -142,7 +149,7 @@ private fun Idle(seconds: Int?, enabled: Boolean, onChoose: (Int) -> Unit) = Flo
     for (choice in (IDLE_CHOICES + listOfNotNull(seconds)).distinct().sorted()) {
         FilterChip(
             selected = choice == seconds,
-            onClick = { onChoose(choice) },
+            onClick = tap(R.string.device_idle) { onChoose(choice) },
             enabled = enabled,
             modifier = Modifier.heightIn(min = 48.dp),
             label = {
@@ -267,10 +274,16 @@ private fun label(message: DeviceMessage): Int = when (message) {
 }
 
 @Composable
-fun SwitchRow(@StringRes label: Int, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch, onValueChange = onChange),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(stringResource(label), Modifier.weight(1f))
-    Switch(checked = on, onCheckedChange = null)
+fun SwitchRow(@StringRes label: Int, on: Boolean, onChange: (Boolean) -> Unit) {
+    val text = stringResource(label)
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch) {
+            Log.trace("Tap") { "$text: $it" }
+            onChange(it)
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null)
+    }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,7 +18,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.store.Card as StoredCard
 import io.github.muelli.feldmark.store.Dictionary
 
@@ -102,9 +101,9 @@ fun FileRow(name: String, about: String, onExport: () -> Unit, onDelete: () -> U
     Column(Modifier.fillMaxWidth()) {
         FileText(name, about)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onOpen != null) TextButton(onOpen, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.open)) }
-            TextButton(onExport, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.export)) }
-            TextButton({ deleting = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.delete)) }
+            if (onOpen != null) SmallButton(R.string.open, onOpen)
+            SmallButton(R.string.export, onExport)
+            SmallButton(R.string.delete) { deleting = true }
         }
     }
     if (deleting) DeleteDialog(stringResource(R.string.delete_file, name), { deleting = false }, onDelete)
@@ -115,17 +114,22 @@ fun DeleteDialog(question: String, onDismiss: () -> Unit, onDelete: () -> Unit) 
 
 /** [onDismiss] also comes before [onConfirm]. */
 @Composable
-fun Question(text: String, @StringRes confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss,
-    text = { Text(text) },
-    confirmButton = {
-        TextButton({
-            onDismiss()
-            onConfirm()
-        }) { Text(stringResource(confirm)) }
-    },
-    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
-)
+fun Question(text: String, @StringRes confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val label = stringResource(confirm)
+    // Not the question: it can name a card.
+    LaunchedEffect(Unit) { Log.trace("Navigation") { "question $label" } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(text) },
+        confirmButton = {
+            SmallButton(confirm) {
+                onDismiss()
+                onConfirm()
+            }
+        },
+        dismissButton = { SmallButton(R.string.cancel, onDismiss) },
+    )
+}
 
 /** Shows the outcome of file actions. */
 @Composable

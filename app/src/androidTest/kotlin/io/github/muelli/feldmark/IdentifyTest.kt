@@ -39,6 +39,9 @@ class IdentifyTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private lateinit var proxmark: ReplayServer
+
+    /** Most recordings have no answer to `hw version`, which the app asks after connecting. An old Proxmark could be as silent. */
+    private val unknown get() = proxmark.unknown.filter { it.command != 0x0107 }
     private val session get() = (compose.activity.application as FeldmarkApplication).engine.session
 
     /** The session belongs to the app, so its state would reach the next test. */
@@ -81,7 +84,7 @@ class IdentifyTest {
             waitUntilIdle()
             compose.onAllNodes(hasText("No known/supported 13.56 MHz tags found", substring = true)).onLast().assertIsDisplayed()
         }
-        assertThat(proxmark.unknown).isEmpty()
+        assertThat(unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
     }
 
@@ -95,7 +98,7 @@ class IdentifyTest {
         compose.onNodeWithText("112 bytes", substring = true).assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("0102030405"))
         compose.onNodeWithText("EM410x").assertIsDisplayed()
-        assertThat(proxmark.unknown).isEmpty()
+        assertThat(unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
 
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("E0 04 01 50 12 34 56 78"))
@@ -119,7 +122,7 @@ class IdentifyTest {
         proxmark.close()
         compose.waitUntil(20_000) { session.state.value.link == Link.LOST }
         waitForText("Connection lost")
-        assertThat(proxmark.unknown).isEmpty()
+        assertThat(unknown).isEmpty()
     }
 
     @Test
@@ -128,6 +131,8 @@ class IdentifyTest {
         compose.onNodeWithText("Device").performClick()
         waitForText("80 %")
         waitUntilIdle()
+        // The simulated one has no real firmware.
+        compose.onNodeWithText("is not the one that Feldmark expects", substring = true).assertIsDisplayed()
         val list = compose.onNode(hasScrollAction())
         list.performScrollToNode(hasText("Paired devices"))
         list.performScrollToNode(hasText("5 min"))
@@ -135,7 +140,7 @@ class IdentifyTest {
         compose.onNodeWithText("5 min").performClick()
         waitForText("Saved on the Proxmark")
         compose.onNodeWithText("5 min").assertIsSelected()
-        assertThat(proxmark.unknown).isEmpty()
+        assertThat(unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
     }
 
@@ -168,7 +173,7 @@ class IdentifyTest {
             val dump = app.cards.dumps(id).single()
             assertThat(dump.name).isEqualTo("hf-mf-9A3B5C7D-dump.bin")
             assertThat(app.cards.readDump(id, dump.name).copyOfRange(16, 32)).isEqualTo(ByteArray(16) { 1 })
-            assertThat(proxmark.unknown).isEmpty()
+            assertThat(unknown).isEmpty()
             // For hf mf sim, the client sends random memory after a short UID.
             assertThat(proxmark.similar.filter { it.command != 0x0610 }).isEmpty()
         } finally {
@@ -214,7 +219,7 @@ class IdentifyTest {
             waitForText("The Proxmark now acts as this card.")
             compose.onNodeWithText("Stop").performClick()
             waitForText("Emulation ended")
-            assertThat(proxmark.unknown).isEmpty()
+            assertThat(unknown).isEmpty()
             // For hf mf sim, the client sends random memory after a short UID.
             assertThat(proxmark.similar.filter { it.command != 0x0610 }).isEmpty()
         } finally {
@@ -231,7 +236,7 @@ class IdentifyTest {
             compose.runOnUiThread { ViewModelProvider(compose.activity)[LibraryViewModel::class.java].save(tag) }
             waitForText("No dumps yet")
             test(app, id)
-            assertThat(proxmark.unknown).isEmpty()
+            assertThat(unknown).isEmpty()
             assertThat(proxmark.similar).isEmpty()
         } finally {
             app.cards.delete(id)
@@ -283,7 +288,7 @@ class IdentifyTest {
         assertThat(sniff.keys).containsExactly("A0A1A2A3A4A5", "3B7E4FD575AD")
         assertThat(sniff.frames.mapNotNull { it.plain }).contains("30 00 02 A8")
         assertThat(sniff.trace).hasLength(742)
-        assertThat(proxmark.unknown).isEmpty()
+        assertThat(unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
 
         // The engagement log has it all.
@@ -301,7 +306,7 @@ class IdentifyTest {
         compose.onNodeWithText("Start").performClick()
         waitForText("Recorded")
         compose.onNodeWithText("AEA684A6DAB23278").assertIsDisplayed()
-        assertThat(proxmark.unknown).isEmpty()
+        assertThat(unknown).isEmpty()
         assertThat(proxmark.similar).isEmpty()
     }
 }

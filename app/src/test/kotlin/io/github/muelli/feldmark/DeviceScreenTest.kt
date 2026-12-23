@@ -97,6 +97,22 @@ class DeviceScreenTest {
     }
 
     @Test
+    fun anOldFirmwareIsNamedWhereItMatters() {
+        host.session.connect("192.168.43.17")
+        host.engine.finish()
+        show()
+        answer(
+            "hw version", " [ Client ]", "  Iceman/master/1a6737804 2026-12-22 05:56:05 0123abcde",
+            "  OS......... Iceman/master/v4 2026-12-05 10:38:03 98765fedc",
+            "[!] ARM firmware does not match the source at the time the client was compiled",
+        )
+        val old = "The firmware of this Proxmark is older than Feldmark expects. Some functions can be slow or fail."
+        compose.onNodeWithText(old).assertIsDisplayed()
+        compose.onNodeWithText("Scan").performClick()
+        compose.onNodeWithText(old).assertIsDisplayed()
+    }
+
+    @Test
     fun aStopEndsTheReading() {
         host.connected()
         show()

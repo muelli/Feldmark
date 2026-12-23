@@ -89,7 +89,7 @@ fun TerminalControls(viewModel: TerminalViewModel, state: TerminalState, engine:
     val chips = if (state.line.isBlank()) state.snippets.map { it to it } else state.completions.map { it.label to it.text }
     LazyRow(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(chips) { (label, text) ->
-            SuggestionChip({ viewModel.setLine(text) }, { Text(label, fontFamily = FontFamily.Monospace) }, enabled = !engine.running)
+            SuggestionChip(tap(R.string.command) { viewModel.setLine(text) }, { Text(label, fontFamily = FontFamily.Monospace) }, enabled = !engine.running)
         }
     }
     CommandLine(viewModel, state, enabled = !engine.running)

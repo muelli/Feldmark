@@ -40,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +64,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.engine.Link
+import io.github.muelli.feldmark.log.Log
+import io.github.muelli.feldmark.parser.FirmwareMatch
 import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.transport.FoundProxmark
 
@@ -107,7 +108,10 @@ fun StartScreen(
     }
     var tab by rememberSaveable { mutableStateOf(Tab.SCAN) }
     var form by rememberSaveable { mutableStateOf<DeviceForm?>(null) }
+    LaunchedEffect(tab) { Log.trace("Navigation") { "tab $tab" } }
+    LaunchedEffect(form) { Log.trace("Navigation") { "form $form" } }
     LaunchedEffect(shortcut) {
+        if (shortcut != null) Log.trace("Navigation") { "shortcut $shortcut" }
         when (shortcut) {
             null -> return@LaunchedEffect
             Shortcut.IDENTIFY -> {
@@ -158,7 +162,7 @@ fun StartScreen(
             floatingActionButtonPosition = FabPosition.Center,
             floatingActionButton = {
                 if (identifying && !engine.running) {
-                    LargeExtendedFloatingActionButton(identifyViewModel::identify) {
+                    LargeExtendedFloatingActionButton(tap(R.string.identify, identifyViewModel::identify)) {
                         Icon(painterResource(R.drawable.ic_symbol_contactless), contentDescription = null)
                         Spacer(Modifier.width(16.dp))
                         Text(stringResource(R.string.identify))
@@ -212,11 +216,12 @@ fun StartScreen(
                     identifying -> {
                         if (remember(engine.address, engine.running) { viewModel.isOpenToAll() }) {
                             Text(stringResource(R.string.pairing_open), color = MaterialTheme.colorScheme.error)
-                            TextButton({
+                            SmallButton(R.string.pairing_set) {
                                 form = DeviceForm.PASSKEY
                                 tab = Tab.DEVICE
-                            }) { Text(stringResource(R.string.pairing_set)) }
+                            }
                         }
+                        if (engine.firmware == FirmwareMatch.OLDER) Text(stringResource(R.string.firmware_older))
                         IdentifyResults(
                             identified,
                             enabled = !engine.running,
@@ -283,11 +288,14 @@ private fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) = NavigationBar {
 }
 
 @Composable
-fun StopButton(engine: EngineState, onStop: () -> Unit) = Button(
-    onClick = onStop,
-    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
-) { Text(stringResource(if (engine.stopping) R.string.force_stop else R.string.stop)) }
+fun StopButton(engine: EngineState, onStop: () -> Unit) {
+    val label = if (engine.stopping) R.string.force_stop else R.string.stop
+    Button(
+        onClick = tap(label, onStop),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
+    ) { Text(stringResource(label)) }
+}
 
 @Composable
 private fun statusText(engine: EngineState): String = when (engine.link) {
@@ -335,7 +343,7 @@ private fun ConnectControls(
 private fun Found(proxmarks: List<FoundProxmark>, modifier: Modifier, onChoose: (FoundProxmark) -> Unit) {
     LazyColumn(modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(proxmarks, key = { it.address }) { proxmark ->
-            Button({ onChoose(proxmark) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Button(tap(R.string.connect) { onChoose(proxmark) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(proxmark.name.ifEmpty { proxmark.address })
             }
         }
@@ -344,11 +352,11 @@ private fun Found(proxmarks: List<FoundProxmark>, modifier: Modifier, onChoose: 
 
 @Composable
 fun WideButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean) =
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) { ButtonText(text) }
+    Button(tap(text, onClick), Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) { ButtonText(text) }
 
 @Composable
 fun WideTonalButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean = true) =
-    FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled) { ButtonText(text) }
+    FilledTonalButton(tap(text, onClick), Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled) { ButtonText(text) }
 
 /** In the middle even with two lines, as with large text. */
 @Composable

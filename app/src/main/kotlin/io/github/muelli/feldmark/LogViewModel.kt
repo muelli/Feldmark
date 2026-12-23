@@ -15,6 +15,7 @@ import io.github.muelli.feldmark.log.LogLevel
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +48,8 @@ class LogViewModel(application: Application) : AndroidViewModel(application) {
             val wanted = _state.value
             val entries = withContext(Dispatchers.IO) {
                 LogFiles.read(storage.dir, MAX_ENTRIES) { entry ->
+                    // The next letter of a search ends this one.
+                    ensureActive()
                     entry.level >= wanted.minLevel &&
                         (entry.message.contains(wanted.query, ignoreCase = true) ||
                             entry.tag.contains(wanted.query, ignoreCase = true))

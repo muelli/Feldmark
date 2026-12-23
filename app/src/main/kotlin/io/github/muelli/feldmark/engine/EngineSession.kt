@@ -4,6 +4,8 @@ package io.github.muelli.feldmark.engine
 
 import android.os.RemoteException
 import io.github.muelli.feldmark.log.Log
+import io.github.muelli.feldmark.parser.DeviceOutput
+import io.github.muelli.feldmark.parser.FirmwareMatch
 import java.time.Duration
 import java.time.Instant
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -29,6 +31,8 @@ data class EngineState(
     val start: Int = 0,
     /** The latest command ended with an error, and not because of Stop. */
     val failed: Boolean = false,
+    /** Null until the Proxmark of this connection has said. */
+    val firmware: FirmwareMatch? = null,
 ) {
     val lines: List<String> get() = console.drop(start)
 
@@ -97,6 +101,9 @@ class EngineSession(private val host: Host) {
     @Volatile
     var onEnd: (EndedCommand) -> Unit = {}
 
+    /** What to ask a new Proxmark next. */
+    private var questions = emptyList<String>()
+
     /** The address to connect to as soon as there is an engine. */
     private var wanted: String? = null
 
@@ -144,7 +151,7 @@ class EngineSession(private val host: Host) {
 
     @Synchronized
     fun connect(address: String) {
-        _state.update { it.newCommand("connect $address") }
+        _state.update { it.newCommand("connect $address").copy(firmware = null) }
         start(address, Link.CONNECTING)
     }
 
@@ -211,6 +218,7 @@ class EngineSession(private val host: Host) {
         val command = waiting
         waiting = null
         onLine = {}
+        if (result == null || result.stopped) questions = emptyList()
         command?.complete(result)
     }
 
@@ -258,10 +266,15 @@ class EngineSession(private val host: Host) {
         val result = _state.value.run { CommandResult(lines, code, stopping) }
         val before = _state.value.link
         val connecting = before == Link.CONNECTING || before == Link.RECONNECTING
-        val askStatus = connected && before == Link.CONNECTING
+        if (before == Link.CONNECTING) questions = listOf(DeviceOutput.VERSION, DeviceOutput.STATUS)
+        val question = questions.firstOrNull().takeIf { connected && !result.stopped }
+        questions = questions.drop(1)
+        val firmware = if (sent?.text == DeviceOutput.VERSION) DeviceOutput.firmwareMatch(result.lines) else null
+        if (firmware != null) Log.info(TAG) { "firmware against the client: $firmware" }
         _state.update {
             it.copy(
-                running = askStatus,
+                running = question != null,
+                firmware = firmware ?: it.firmware,
                 stopping = false,
                 failed = result.code != 0 && !result.stopped,
                 link = when {
@@ -272,8 +285,10 @@ class EngineSession(private val host: Host) {
             )
         }
         reportEnd(result)
-        if (askStatus) _state.update { it.newCommand("hw status") }
-        if (askStatus) send("hw status") { next -> execute(next, "hw status") }
+        if (question != null) {
+            _state.update { it.newCommand(question) }
+            send(question) { next -> execute(next, question) }
+        }
     }
 
     /** The engine is ending, so it takes no more commands. */
