@@ -192,6 +192,7 @@
     <string name="firmware_different">Die Firmware dieses Proxmark ist nicht die, die Feldmark erwartet. Manche Funktionen können fehlschlagen.</string>
     <string name="device_module">Firmware des Funkmoduls</string>
     <string name="device_unknown">Keine Angabe</string>
+    <string name="device_read_at">Gelesen um %1$s.</string>
     <string name="device_refresh">Erneut lesen</string>
     <string name="device_bluetooth">Bluetooth</string>
     <string name="device_name">Name</string>

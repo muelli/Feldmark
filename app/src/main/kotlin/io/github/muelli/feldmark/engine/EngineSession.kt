@@ -180,7 +180,11 @@ class EngineSession(private val host: Host) {
     fun execute(command: String): Boolean = execute(command, null)
 
     private fun execute(command: String, purpose: Purpose?): Boolean {
-        if (_state.value.link != Link.CONNECTED || running != 0L) return false
+        if (_state.value.link != Link.CONNECTED || running != 0L) {
+            // Not the command itself: it can have a password.
+            Log.debug(TAG) { "ignored a command: link ${_state.value.link}, running command $running" }
+            return false
+        }
         _state.update { it.newCommand(command) }
         send(command, purpose) { id -> execute(id, command) }
         return true

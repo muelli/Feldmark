@@ -45,9 +45,13 @@ import io.github.muelli.feldmark.parser.DeviceOutput
 import io.github.muelli.feldmark.parser.FirmwareMatch
 import io.github.muelli.feldmark.parser.WifiLink
 import io.github.muelli.feldmark.parser.WifiSettings
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 enum class DeviceForm { PASSKEY, NAME, WIFI }
 
+private val TIME = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 private val IDLE_CHOICES = listOf(0, 300, 900, 3600)
 
 /** [appSettings] is what follows the settings of the Proxmark, and is there without a connection as well. */
@@ -78,6 +82,7 @@ fun Device(
                 FirmwareMatch.SAME, null -> Unit
             }
             item { Labelled(R.string.device_module, known(state.module)) }
+            if (state.readAt != null) item { Text(stringResource(R.string.device_read_at, TIME.format(state.readAt))) }
             item { WideTonalButton(R.string.device_refresh, viewModel::refresh, enabled) }
             item { SectionTitle(stringResource(R.string.device_bluetooth)) }
             bluetooth(state.bluetooth, enabled, onForm) { forgetting = true }
@@ -151,7 +156,7 @@ private fun Idle(seconds: Int?, enabled: Boolean, onChoose: (Int) -> Unit) = Flo
             selected = choice == seconds,
             onClick = tap(R.string.device_idle) { onChoose(choice) },
             enabled = enabled,
-            modifier = Modifier.heightIn(min = 48.dp),
+            modifier = Modifier.heightIn(min = 48.dp).traceIgnored(R.string.device_idle, enabled),
             label = {
                 Text(
                     when {

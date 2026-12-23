@@ -151,7 +151,7 @@ private fun BlockEditor(open: OpenImage, block: Int, viewModel: LibraryViewModel
                     viewModel.editBlock(block, hex)
                     onClose()
                 },
-                Modifier.heightIn(min = 48.dp),
+                Modifier.heightIn(min = 48.dp).traceIgnored(R.string.image_apply, valid),
                 enabled = valid,
             ) { Text(stringResource(R.string.image_apply)) }
             if (block in open.changes) {
