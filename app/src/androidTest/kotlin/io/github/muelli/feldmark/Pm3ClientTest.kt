@@ -5,7 +5,10 @@ package io.github.muelli.feldmark
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.pm3.Pm3Client
+import io.github.muelli.feldmark.replay.Recording
+import io.github.muelli.feldmark.replay.ReplayServer
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import org.junit.Test
@@ -34,6 +37,21 @@ class Pm3ClientTest {
     fun aRefusedConnectionIsReportedAndTheClientGoesOn() {
         assertThat(client.connect("127.0.0.1:1").await().connected).isFalse()
         assertThat(client.execute("hw version").await().lines).isNotEmpty()
+    }
+
+    /** Each line that the Proxmark prints makes the client wait on, without a look at the stop. */
+    @Test
+    fun aStopWorksWhileTheProxmarkKeepsPrinting() {
+        val readCard = 0x0385
+        ReplayServer(Recording.load("1a6737804/device"), noisy = readCard).use { server ->
+            assertThat(client.connect(server.address).await().connected).isTrue()
+            val printing = CountDownLatch(1)
+            val search = client.execute("hf 14a reader") { if ("Failed at fast selecting" in it) printing.countDown() }
+            assertThat(printing.await(30, TimeUnit.SECONDS)).isTrue()
+            search.abort()
+            assertThat(search.await().connected).isTrue()
+            client.close().await()
+        }
     }
 
     @Test

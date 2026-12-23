@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.muelli.feldmark.pm3
 
-/** What [Pm3Client] needs from the native side. Not thread-safe, except for [setAborting]. */
+/** What [Pm3Client] needs from the native side. Not thread-safe, except for [setAborting] and [breakLoop]. */
 internal interface Native {
     fun interface Output {
         /** Text as the client prints it, in UTF-8. May come from another native thread. */
@@ -19,6 +19,9 @@ internal interface Native {
 
     /** While true, a running command sees a key press and ends, if it looks for one. */
     fun setAborting(aborting: Boolean)
+
+    /** Asks the Proxmark itself to end what it does. It ignores this when it does nothing. */
+    fun breakLoop()
 }
 
 /** The JNI functions in bridge.c. */
@@ -33,4 +36,5 @@ internal object NativeClient : Native {
     external override fun keepAlive(): Int
     external override fun close()
     external override fun setAborting(aborting: Boolean)
+    external override fun breakLoop()
 }

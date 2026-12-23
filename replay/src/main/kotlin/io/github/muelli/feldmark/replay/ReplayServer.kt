@@ -18,8 +18,11 @@ import kotlin.concurrent.thread
  * the next request with the same command, because attacks may contain random numbers. After the end the search
  * goes on at the beginning, so a repeated command works. Without any match there is no reply, as from a
  * Proxmark that does not know the command.
+ *
+ * To a request with the command [noisy], it prints lines until the next request, as the firmware does while a card
+ * is out of reach.
  */
-class ReplayServer(private val recording: Recording, port: Int = 0) : Closeable {
+class ReplayServer(private val recording: Recording, port: Int = 0, private val noisy: Int? = null) : Closeable {
     private val server = ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))
     @Volatile private var client: Socket? = null
     private val _similar = CopyOnWriteArrayList<Frame>()
@@ -55,6 +58,13 @@ class ReplayServer(private val recording: Recording, port: Int = 0) : Closeable 
         while (true) {
             val request = Frame.readRequest(input) ?: break
             Log.frame(TAG, "rx", request.bytes)
+            if (request.command == noisy) {
+                while (input.available() == 0) {
+                    output.write(NOISE)
+                    Thread.sleep(NOISE_MS)
+                }
+                continue
+            }
             val index = find(next) { it == request }
                 ?: find(next) { it.command == request.command }?.also { _similar += request }
             if (index == null) {
@@ -84,5 +94,10 @@ class ReplayServer(private val recording: Recording, port: Int = 0) : Closeable 
 
     private companion object {
         const val TAG = "Replay"
+        const val NOISE_MS = 50L
+        // CMD_DEBUG_PRINT_STRING with FLAG_LOG
+        val NOISE = "chkKey: Failed at fast selecting the card!".encodeToByteArray().let { text ->
+            "PM3b".encodeToByteArray() + byteArrayOf((text.size + 2).toByte(), 0x80.toByte(), 0, 0, 0, 1, 1, 0) + text + "b3".encodeToByteArray()
+        }
     }
 }

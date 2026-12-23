@@ -11,6 +11,7 @@
 
 #include "comms.h"
 #include "pm3.h"
+#include "pm3_cmd.h"
 #include "ui.h"
 #include "util.h"
 
@@ -118,11 +119,19 @@ Java_io_github_muelli_feldmark_pm3_NativeClient_close(JNIEnv *env, jobject self)
     pm3_close(pm3_get_current_dev());
 }
 
-// The only function that may be called while `run` is running.
+// This and breakLoop are the only functions that may be called while `run` is running.
 JNIEXPORT void JNICALL
 Java_io_github_muelli_feldmark_pm3_NativeClient_setAborting(JNIEnv *env, jobject self, jboolean aborting) {
     atomic_store(&g_abort_polls, 0);
     atomic_store(&g_aborting, aborting == JNI_TRUE);
+}
+
+// Skipped while a command of the client itself is on its way, because two threads must not wait for the send buffer.
+JNIEXPORT void JNICALL
+Java_io_github_muelli_feldmark_pm3_NativeClient_breakLoop(JNIEnv *env, jobject self) {
+    if (g_session.pm3_present && (IsCommunicationThreadDead() == false) && WaitForTxIdle(0)) {
+        SendCommandNG(CMD_BREAK_LOOP, NULL, 0);
+    }
 }
 
 JNIEXPORT jint JNICALL
