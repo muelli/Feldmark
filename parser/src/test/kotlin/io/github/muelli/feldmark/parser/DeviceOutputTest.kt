@@ -20,6 +20,26 @@ class DeviceOutputTest {
         assertThat(DeviceOutput.firmware(golden("hw-version"))).isEqualTo("Iceman/simulated/000000000")
     }
 
+    private fun version(proxmark: String, warning: Boolean = true) = listOf(
+        " [ Client ]", "  Iceman/master/1a6737804 2026-12-22 05:56:05 0123abcde", "  Compiler.................. Clang",
+        " [ ARM ]", "  Bootrom.... Iceman/master/v4 2026-12-23 10:00:00 0123abcde", "  OS......... $proxmark",
+    ) + if (warning) listOf("[!] ARM firmware does not match the source at the time the client was compiled") else emptyList()
+
+    @Test
+    fun theFirmwareIsComparedWithTheClient() {
+        val old = "Iceman/master/v4.23346-1378-gfed4cece0 2026-12-05 10:38:03 98765fedc"
+        assertThat(DeviceOutput.firmwareMatch(version(old))).isEqualTo(FirmwareMatch.OLDER)
+        // Built later, but perhaps from an old source: not older for sure.
+        assertThat(DeviceOutput.firmwareMatch(version("Fork/main/v1 2026-12-24 10:38:03 98765fedc"))).isEqualTo(FirmwareMatch.DIFFERENT)
+        // Built on the same day, perhaps in another time zone.
+        assertThat(DeviceOutput.firmwareMatch(version("Fork/main/v1 2026-12-22 01:00:00 98765fedc"))).isEqualTo(FirmwareMatch.DIFFERENT)
+        assertThat(DeviceOutput.firmwareMatch(version("Fork/main/v1"))).isEqualTo(FirmwareMatch.DIFFERENT)
+        // The date alone says nothing: releases have the date of their commit.
+        assertThat(DeviceOutput.firmwareMatch(version(old, warning = false))).isEqualTo(FirmwareMatch.SAME)
+        assertThat(DeviceOutput.firmwareMatch(golden("hw-version"))).isEqualTo(FirmwareMatch.DIFFERENT)
+        assertThat(DeviceOutput.firmwareMatch(listOf("[!] timeout"))).isNull()
+    }
+
     @Test
     fun bluetooth() {
         assertThat(DeviceOutput.bluetooth(golden("pm5-bwm-ble-status")))

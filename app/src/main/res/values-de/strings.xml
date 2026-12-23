@@ -181,6 +181,8 @@
     <string name="device_proxmark">Proxmark</string>
     <string name="device_battery">Akku</string>
     <string name="device_firmware">Firmware</string>
+    <string name="firmware_older">Die Firmware dieses Proxmark ist älter, als Feldmark erwartet. Manche Funktionen können langsam sein oder fehlschlagen.</string>
+    <string name="firmware_different">Die Firmware dieses Proxmark ist nicht die, die Feldmark erwartet. Manche Funktionen können fehlschlagen.</string>
     <string name="device_module">Firmware des Funkmoduls</string>
     <string name="device_unknown">Keine Angabe</string>
     <string name="device_refresh">Erneut lesen</string>

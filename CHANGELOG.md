@@ -29,6 +29,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The Proxmark client runs in its own process, so a crash does not end the app. Commands can be typed, and stopped while they run.
 - Device settings: battery, firmware, passkey, paired devices, name, Wi-Fi network, and when the Proxmark switches off.
 - German. Shortcuts on the app icon, vibration for good and bad news, tabs at the side on wide screens, and a choice of colours.
+- The app says when the firmware of the Proxmark is older than it expects, or another one.
 
 ### Fixed
 - The log keeps more than an hour of constant use instead of 20 minutes.

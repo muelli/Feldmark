@@ -196,10 +196,10 @@ They need the desktop client at the commit of `third_party/proxmark3`, because t
    ```bash
    scripts/record-replay.py --device /dev/ttyACM0 --out hf-search-none.txt --note "client: 1a6737804" --note "card: none"
    ```
-2. In a second terminal, run the same commands as the app: first `hw status`, then the one to record.
+2. In a second terminal, run the same commands as the app: first `hw version` and `hw status`, then the one to record.
 
    ```bash
-   LC_ALL=C client/proxmark3 -p tcp:127.0.0.1:18888 -c "hw status; hf search"
+   LC_ALL=C client/proxmark3 -p tcp:127.0.0.1:18888 -c "hw version; hw status; hf search"
    ```
 3. Check the recording: the replay must give the same output.
 

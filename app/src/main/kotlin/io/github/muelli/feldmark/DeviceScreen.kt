@@ -41,6 +41,7 @@ import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.engine.Link
 import io.github.muelli.feldmark.parser.BluetoothSettings
 import io.github.muelli.feldmark.parser.DeviceOutput
+import io.github.muelli.feldmark.parser.FirmwareMatch
 import io.github.muelli.feldmark.parser.WifiLink
 import io.github.muelli.feldmark.parser.WifiSettings
 
@@ -70,6 +71,11 @@ fun Device(
             item { SectionTitle(stringResource(R.string.device_proxmark)) }
             item { Labelled(R.string.device_battery, known(state.battery)) }
             item { Labelled(R.string.device_firmware, known(state.firmware)) }
+            when (engine.firmware) {
+                FirmwareMatch.OLDER -> item { Text(stringResource(R.string.firmware_older)) }
+                FirmwareMatch.DIFFERENT -> item { Text(stringResource(R.string.firmware_different)) }
+                FirmwareMatch.SAME, null -> Unit
+            }
             item { Labelled(R.string.device_module, known(state.module)) }
             item { WideTonalButton(R.string.device_refresh, viewModel::refresh, enabled) }
             item { SectionTitle(stringResource(R.string.device_bluetooth)) }

@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.muelli.feldmark.engine.EngineState
 import io.github.muelli.feldmark.engine.Link
+import io.github.muelli.feldmark.parser.FirmwareMatch
 import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.transport.FoundProxmark
 
@@ -217,6 +218,7 @@ fun StartScreen(
                                 tab = Tab.DEVICE
                             }) { Text(stringResource(R.string.pairing_set)) }
                         }
+                        if (engine.firmware == FirmwareMatch.OLDER) Text(stringResource(R.string.firmware_older))
                         IdentifyResults(
                             identified,
                             enabled = !engine.running,
