@@ -15,7 +15,7 @@ The app connects only to the Proxmark that you choose. It stores the last Wi-Fi 
 - USB: no permission in advance. Android asks before the app can use a Proxmark on the USB port.
 - Notifications: shows the connection with a Disconnect button. Optional.
 
-It keeps a log on the phone, at most 10 MB per process, with the oldest entries deleted first. The log can hold card UIDs, keys and dumps. It is excluded from backups and device transfers, and it leaves the phone only when you export it. An export removes keys, dumps, UIDs and passwords unless you turn that off. Decimal card numbers and names stay, so check the file before you share it.
+It keeps a log on the phone, at most 40 MB per process, with the oldest entries deleted first. The log can hold card UIDs, keys and dumps. It is excluded from backups and device transfers, and it leaves the phone only when you export it. An export removes keys, dumps, UIDs and passwords unless you turn that off. Decimal card numbers and names stay, so check the file before you share it.
 
 Cards that you save, their notes, dumps and your key dictionaries stay in the app's own storage. They are not encrypted beyond Android's own encryption of the phone, and not in any backup: export what you want to keep. Uninstalling the app deletes them.
 

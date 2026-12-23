@@ -31,5 +31,6 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - German. Shortcuts on the app icon, vibration for good and bad news, tabs at the side on wide screens, and a choice of colours.
 
 ### Fixed
+- The log keeps more than an hour of constant use instead of 20 minutes.
 - The app notices within about 30 seconds that a Proxmark in the Wi-Fi is gone, even while no command runs.
 - Short IPv4 addresses such as `127.1` work.

@@ -164,7 +164,7 @@ A module arrives with the work package that fills it.
 ## Logging
 
 - `Log` is the only way to log. Messages are lambdas, so a message below the level is never built. Transports use `Log.frame` for hex dumps.
-- Each process writes its own files (`ui-000001.log`, `engine-000001.log`, five files of 2 MB each) in the app's no-backup folder. The viewer merges them by time.
+- Each process writes its own files (`ui-000001.log`, `engine-000001.log`, 20 files of 2 MB each, more than an hour of constant use at TRACE) in the app's no-backup folder. The viewer merges them by time.
 - Debug builds record TRACE, release builds INFO. A switch in the viewer changes it; the engine process reads the level when it starts.
 - Logcat always gets the redacted text, because logcat ends up in Android bug reports. Only the app's own files are complete.
 - `Redactor` removes hex runs of four bytes or more, frames, dump lines with their ASCII column, base64 blocks, and the values of key and password options. Decimal card numbers and names stay.

@@ -38,6 +38,24 @@ class LogFilesTest {
     }
 
     @Test
+    fun onlyAsManyFilesAreReadAsNeeded() {
+        RotatingLogFile(dir, "ui", maxBytes = 200, maxFiles = 50).use { ui ->
+            (1L..100L).forEach { ui.write(entry("ui", it)) }
+        }
+        var seen = 0
+        val newest = LogFiles.read(dir, 5) { seen++; true }
+        assertThat(newest.map { it.message }).containsExactly("ui 96", "ui 97", "ui 98", "ui 99", "ui 100").inOrder()
+        assertThat(seen).isLessThan(20)
+    }
+
+    @Test
+    fun anHourOfTransfersFits() {
+        // Measured over Bluetooth: 7.4 MB in 15 minutes.
+        RotatingLogFile(dir, "ui").use { ui -> (1L..36L).forEach { ui.write(entry("ui", it, "x".repeat(1_000_000))) } }
+        assertThat(LogFiles.read(dir, 1) { it.message.startsWith("x") && it.time.toEpochMilli() == 1L }).hasSize(1)
+    }
+
+    @Test
     fun aFullFileIsFollowedByANewOneAndTheOldestGoes() {
         RotatingLogFile(dir, "ui", maxBytes = 200, maxFiles = 3).use { ui ->
             (1L..100L).forEach { ui.write(entry("ui", it)) }

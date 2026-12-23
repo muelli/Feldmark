@@ -14,7 +14,7 @@ class RotatingLogFile(
     private val dir: File,
     private val process: String,
     private val maxBytes: Long = 2L * 1024 * 1024,
-    private val maxFiles: Int = 5,
+    private val maxFiles: Int = 20,
 ) : LogSink, Closeable {
     private var number = 0
     private var size = 0L
@@ -72,26 +72,25 @@ object LogFiles {
         .sortedBy(::number)
 
     /** Calls [action] with each line of one process, oldest first. */
-    fun forEachLine(dir: File, process: String, action: (String) -> Unit) {
-        for (file in of(dir, process)) {
-            try {
-                file.forEachLine(action = action)
-            } catch (_: java.io.FileNotFoundException) {
-                // Rotated away between listing and opening.
-            }
+    fun forEachLine(dir: File, process: String, action: (String) -> Unit) = of(dir, process).forEach { forEachLine(it, action) }
+
+    private fun forEachLine(file: File, action: (String) -> Unit) {
+        try {
+            file.forEachLine(action = action)
+        } catch (_: java.io.FileNotFoundException) {
+            // Rotated away between listing and opening.
         }
     }
 
-    /** The newest [limit] entries that [filter] accepts, from all processes, merged by time. */
+    /** The newest [limit] entries that [filter] accepts, from all processes, merged by time. Reads no more files than it needs. */
     fun read(dir: File, limit: Int, filter: (LogEntry) -> Boolean = { true }): List<LogEntry> =
         processes(dir).flatMap { process ->
             val newest = ArrayDeque<LogEntry>()
-            forEachLine(dir, process) { line ->
-                val entry = LogEntry.parse(line)
-                if (entry != null && filter(entry)) {
-                    newest.addLast(entry)
-                    if (newest.size > limit) newest.removeFirst()
-                }
+            for (file in of(dir, process).asReversed()) {
+                if (newest.size >= limit) break
+                val entries = mutableListOf<LogEntry>()
+                forEachLine(file) { line -> LogEntry.parse(line)?.takeIf(filter)?.let(entries::add) }
+                newest.addAll(0, entries.takeLast(limit - newest.size))
             }
             newest
         }.sortedBy { it.time }.takeLast(limit)
