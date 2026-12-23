@@ -45,7 +45,7 @@ class EngineService : Service() {
         try {
             ClientDictionaries(this).install(home)
         } catch (e: IOException) {
-            Log.error(TAG, e) { "the client has no dictionaries" }
+            Log.error(TAG, e) { "the client has no dictionaries and data files" }
         }
         Pm3Client.get(home)
     }

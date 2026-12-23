@@ -54,6 +54,17 @@ class Pm3ClientTest {
         }
     }
 
+    /** The client's own test: it makes up a key and the answers of a card, and finds the key. */
+    @Test
+    fun theHardnestedAttackHasItsTables() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        ClientDictionaries(context).install(File(context.noBackupFilesDir, "client"))
+        val output = client.execute("hf mf hardnested -t --tk a0a1a2a3a4a5").get(5, TimeUnit.MINUTES).lines.joinToString("\n")
+        assertThat(output).doesNotContain("can't find")
+        assertThat(output).contains("351 LZ4")
+        assertThat(output).containsMatch("Key found: +A0A1A2A3A4A5")
+    }
+
     @Test
     fun theClientWritesNoLogFileOfItsOwn() {
         client.execute("hw version").await()

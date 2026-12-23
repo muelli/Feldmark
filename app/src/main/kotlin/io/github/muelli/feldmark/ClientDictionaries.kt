@@ -8,7 +8,7 @@ import io.github.muelli.feldmark.store.Dictionary
 import io.github.muelli.feldmark.store.DictionaryStore
 import java.io.File
 
-/** The key dictionaries that come with the client. They are assets of the app; the client needs files. */
+/** The key dictionaries and other data that come with the client. They are assets of the app; the client needs files. */
 class ClientDictionaries(private val context: Context) {
     private val names get() = context.assets.list("").orEmpty().filter { it.endsWith(DictionaryStore.SUFFIX) }.sorted()
 
@@ -16,17 +16,34 @@ class ClientDictionaries(private val context: Context) {
 
     fun read(name: String): ByteArray = context.assets.open(name).use { it.readBytes() }
 
-    /** Copies them to where the client looks for them, once after each installation of the app. [home] is the client's. */
+    /** Copies all to where the client looks for it, once after each installation of the app. [home] is the client's. */
     fun install(home: File) {
-        val folder = home.resolve(".proxmark3/dictionaries")
+        val folder = home.resolve(".proxmark3")
         val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
         val mark = folder.resolve("installed")
         if (mark.exists() && mark.readText() == installed) return
-        folder.deleteRecursively()
-        folder.mkdirs()
-        val names = names
-        names.forEach { folder.resolve(it).writeBytes(read(it)) }
+        // Without the mark, an interrupted copy starts again.
+        mark.delete()
+        val dictionaries = folder.resolve("dictionaries")
+        val resources = folder.resolve(RESOURCES)
+        listOf(dictionaries, resources).forEach { it.deleteRecursively() }
+        names.forEach { copy(it, dictionaries.resolve(it)) }
+        copy(RESOURCES, resources)
         mark.writeText(installed)
-        Log.info("Dictionaries") { "installed ${names.size} dictionaries of the client" }
+        Log.info("ClientData") { "installed ${dictionaries.list()?.size} dictionaries and ${resources.walk().count { it.isFile }} data files" }
+    }
+
+    private fun copy(asset: String, to: File) {
+        val children = context.assets.list(asset).orEmpty()
+        if (children.isEmpty()) {
+            to.parentFile?.mkdirs()
+            context.assets.open(asset).use { from -> to.outputStream().use { from.copyTo(it) } }
+        } else {
+            children.forEach { copy("$asset/$it", to.resolve(it)) }
+        }
+    }
+
+    private companion object {
+        const val RESOURCES = "resources"
     }
 }
