@@ -23,11 +23,20 @@ class QueueTest {
         override fun keepAlive() = ++keptAlive
         override fun close() { closed = true }
         override fun setAborting(aborting: Boolean) { stop = aborting }
+        @Volatile var breaks = 0
+        override fun breakLoop() { breaks++ }
         override fun run(command: ByteArray, output: Native.Output): Int {
             val text = command.decodeToString()
             commands += text
             output.onOutput("$text\n".encodeToByteArray())
             if (text == "crash") error("broken")
+            // Lines from the Proxmark keep the client from looking for a key press.
+            if (text == "noise") {
+                waiting.countDown()
+                val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+                while (breaks < 2 && System.nanoTime() < end) Thread.sleep(1)
+                return 0
+            }
             if (text != "wait") return if (stop) CommandResult.ABORTED else 0
             waiting.countDown()
             val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
@@ -37,7 +46,7 @@ class QueueTest {
     }
 
     private val native = FakeNative()
-    private val client = Pm3Client(File("build/tmp/client")) { native }
+    private val client = Pm3Client(File("build/tmp/client"), breakAfterMs = 100) { native }
 
     private fun Execution.await(): CommandResult = get(30, TimeUnit.SECONDS)
 
@@ -58,6 +67,20 @@ class QueueTest {
         long.abort()
         assertThat(long.await().code).isEqualTo(CommandResult.ABORTED)
         assertThat(next.await().code).isEqualTo(0)
+    }
+
+    @Test
+    fun aStopThatTheClientDoesNotSeeGoesToTheProxmarkUntilTheCommandEnds() {
+        val long = client.execute("noise")
+        assertThat(native.waiting.await(20, TimeUnit.SECONDS)).isTrue()
+        assertThat(native.breaks).isEqualTo(0)
+        long.abort()
+        long.abort()
+        long.await()
+        val next = client.execute("next")
+        assertThat(next.await().code).isEqualTo(0)
+        Thread.sleep(400)
+        assertThat(native.breaks).isEqualTo(2)
     }
 
     @Test

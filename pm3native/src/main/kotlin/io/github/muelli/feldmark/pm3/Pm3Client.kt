@@ -6,6 +6,7 @@ import io.github.muelli.feldmark.log.Log
 import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 /** The result of one client command. [connected] says whether the Proxmark was still there afterwards. */
 data class CommandResult(val code: Int, val lines: List<String>, val connected: Boolean = false) {
@@ -29,7 +30,7 @@ class Execution internal constructor(private val client: Pm3Client) : Completabl
  * The RRG client. It keeps global state, so there is one per process and all commands run on one thread,
  * in the order in which they arrive. [home] is the folder for the client's own settings and files.
  */
-class Pm3Client internal constructor(private val home: File, native: () -> Native) {
+class Pm3Client internal constructor(private val home: File, private val breakAfterMs: Long = 3000, native: () -> Native) {
     private val native by lazy(native)
     private var open = false
 
@@ -38,7 +39,7 @@ class Pm3Client internal constructor(private val home: File, native: () -> Nativ
     private var running: Execution? = null
 
     // The client's commands put large buffers on the stack; Java's default of 1 MB is too small.
-    private val thread = Executors.newSingleThreadExecutor { Thread(null, it, "pm3", STACK_BYTES) }
+    private val queue = Executors.newSingleThreadExecutor { Thread(null, it, "pm3", STACK_BYTES) }
 
     /** Connects to a PM5 in the same Wi-Fi network. [address] is a host name or IPv4 address, with or without port. */
     fun connect(address: String, onLine: (String) -> Unit = {}): Execution {
@@ -71,13 +72,31 @@ class Pm3Client internal constructor(private val home: File, native: () -> Nativ
 
     internal fun abort(execution: Execution) = synchronized(lock) {
         Log.debug(TAG) { "abort, running: ${running === execution}" }
+        if (!execution.aborted && running === execution) {
+            native.setAborting(true)
+            thread(name = "pm3-break", isDaemon = true) { breakUntilEnd(execution) }
+        }
         execution.aborted = true
-        if (running === execution) native.setAborting(true)
+    }
+
+    /**
+     * The client looks for a stop only after 2 s without a packet from the Proxmark. While a card is out of reach, the
+     * firmware prints a line for every key, so that never happens. Each step of the client needs a break of its own.
+     */
+    private fun breakUntilEnd(execution: Execution) {
+        while (true) {
+            Thread.sleep(breakAfterMs)
+            synchronized(lock) {
+                if (running !== execution) return
+                Log.debug(TAG) { "still running after the abort, break" }
+                native.breakLoop()
+            }
+        }
     }
 
     private fun submit(block: () -> CommandResult): Execution {
         val execution = Execution(this)
-        thread.execute {
+        queue.execute {
             val start = synchronized(lock) {
                 if (!execution.aborted) {
                     running = execution

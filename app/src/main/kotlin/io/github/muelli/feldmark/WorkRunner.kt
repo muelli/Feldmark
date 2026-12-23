@@ -58,6 +58,8 @@ data class WorkState(
     val tried: Int = 0,
     /** The client counts found keys before it names them. */
     val found: Int = 0,
+    /** Keys since the last report that could not be tried, because the card did not answer. */
+    val missed: Int = 0,
     val overwrite: WriteTarget? = null,
     /** The numbers of the blocks that are on the card. */
     val written: Set<Int> = emptySet(),

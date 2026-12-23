@@ -46,6 +46,7 @@ fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known
         val round = ((work.tried - 1).coerceAtLeast(0) / work.keys).coerceAtMost(MifareClassic.ROUNDS - 1)
         val now = (work.tried - round * work.keys).coerceAtMost(work.keys)
         Text(stringResource(R.string.work_tried, round + 1, MifareClassic.ROUNDS, now, work.keys))
+        if (work.missed >= MISSED) Text(stringResource(R.string.work_out_of_reach), color = MaterialTheme.colorScheme.error)
     }
     Text(stringResource(R.string.work_time, elapsed(work.start)))
     val part = when {
@@ -60,6 +61,9 @@ fun WorkProgress(work: WorkState, engine: EngineState, onStop: () -> Unit, known
     StopButton(engine, onStop)
     Spacer(Modifier.keepScreenOn())
 }
+
+/** So many keys that could not be tried are no accident. */
+private const val MISSED = 20
 
 /** Changes every second, also while the client is silent for minutes. */
 @Composable

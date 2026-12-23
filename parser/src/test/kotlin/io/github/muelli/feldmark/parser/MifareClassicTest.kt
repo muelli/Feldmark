@@ -64,6 +64,12 @@ class MifareClassicTest {
     }
 
     @Test
+    fun aCardThatDoesNotAnswer() {
+        assertThat(MifareClassic.missed("[#] chkKey: Failed at fast selecting the card!")).isTrue()
+        assertThat(autopwn.filter(MifareClassic::missed)).isEmpty()
+    }
+
+    @Test
     fun keysFromAReader() {
         assertThat(golden("hf-mf-sim-reader").flatMap(MifareClassic::keys)).containsExactly(hidden[0], hidden[2]).inOrder()
     }

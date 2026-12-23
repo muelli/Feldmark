@@ -138,6 +138,22 @@ class CardWorkTest {
     }
 
     @Test
+    fun aCardOutOfReachIsNamedDuringTheSearch() {
+        tap("Find keys and read card")
+        answer("[+]  UID: 9A 3B 5C 7D ")
+        say("[+] loaded 64 hardcoded keys", "[=] --- Enter dictionary recovery mode -----------------------------")
+        val miss = "[#] chkKey: Failed at fast selecting the card!"
+        val hint = "The card does not answer. Move it a little on the antenna, then hold it still."
+        // One can happen with a good card too.
+        say(miss)
+        compose.onNodeWithText(hint).assertDoesNotExist()
+        repeat(20) { say(miss) }
+        compose.onNodeWithText(hint).assertIsDisplayed()
+        say("[=] Chunk 61.5s | found 3/32 keys (64)")
+        compose.onNodeWithText(hint).assertDoesNotExist()
+    }
+
+    @Test
     fun aBusyProxmarkIsNamedAndCanBeStopped() {
         host.session.execute("lf search")
         compose.onNodeWithText("The Proxmark is still busy with another command.").assertIsDisplayed()

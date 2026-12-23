@@ -79,6 +79,9 @@ object MifareClassic {
     fun tried(line: String): TriedKeys? =
         TRIED.find(line.withoutColours())?.destructured?.let { (found, keys) -> TriedKeys(keys.toInt(), found.toInt()) }
 
+    /** The Proxmark says so for each key that it could not try, after five attempts to reach the card. */
+    fun missed(line: String) = "Failed at fast selecting the card" in line
+
     /** The client's "strategies": every sector with every key, but in another order. */
     const val ROUNDS = 2
 

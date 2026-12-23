@@ -51,6 +51,21 @@ class ReplayServerTest {
     }
 
     @Test
+    fun aNoisyRequestPrintsUntilTheNextOne() {
+        ReplayServer(Recording.parse("> ${request(2)}\n< ${reply(2, "03")}"), noisy = 7).use { noisy ->
+            socket.close()
+            socket = Socket("127.0.0.1", noisy.address.substringAfter(':').toInt()).apply { soTimeout = 10_000 }
+            val line = reply(0x0100, "0100" + "chkKey: Failed at fast selecting the card!".encodeToByteArray().toHexString())
+            send(request(7))
+            receive(line, line)
+            send(request(2))
+            val rest = StringBuilder()
+            while (!rest.endsWith(reply(2, "03"))) rest.append(socket.getInputStream().readNBytes(1).toHexString())
+            assertThat(rest.toString().replace(line, "")).isEqualTo(reply(2, "03"))
+        }
+    }
+
+    @Test
     fun aRepeatedSessionStartsAgain() {
         repeat(2) {
             send(request(2))
