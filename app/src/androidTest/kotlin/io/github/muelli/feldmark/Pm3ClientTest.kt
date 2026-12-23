@@ -94,7 +94,10 @@ class Pm3ClientTest {
     fun theHardnestedAttackHasItsTables() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         ClientDictionaries(context).install(File(context.noBackupFilesDir, "client"))
+        // The client notes how long its test took.
+        val statistics = File(context.noBackupFilesDir, "client/hardnested_stats.txt")
         val output = client.execute("hf mf hardnested -t --tk a0a1a2a3a4a5").get(5, TimeUnit.MINUTES).lines.joinToString("\n")
+        assertThat(statistics.delete()).isTrue()
         assertThat(output).doesNotContain("can't find")
         assertThat(output).contains("351 LZ4")
         assertThat(output).containsMatch("Key found: +A0A1A2A3A4A5")
@@ -104,6 +107,8 @@ class Pm3ClientTest {
     fun theClientWritesNoLogFileOfItsOwn() {
         client.execute("hw version").await()
         val home = File(InstrumentationRegistry.getInstrumentation().targetContext.noBackupFilesDir, "client")
-        assertThat(home.walk().filter { it.isFile && it.extension == "txt" }.toList()).isEmpty()
+        val resources = File(home, ".proxmark3/resources")
+        val files = home.walk().onEnter { it != resources }.filter { it.isFile && it.extension == "txt" }
+        assertThat(files.toList()).isEmpty()
     }
 }

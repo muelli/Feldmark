@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <unistd.h>
 
 #include "comms.h"
 #include "pm3.h"
@@ -106,7 +107,12 @@ Java_io_github_muelli_feldmark_pm3_NativeClient_open(JNIEnv *env, jobject self, 
         return JNI_FALSE;
     }
     setenv("HOME", path, 1);
+    // Android starts a process in /, where it cannot write. The client puts files with a relative name here.
+    bool entered = chdir(path) == 0;
     free(path);
+    if (entered == false) {
+        return JNI_FALSE;
+    }
     // The app logs the output. The client's own log file would grow without limit.
     g_printAndLog &= (uint8_t)~PRINTANDLOG_LOG;
     kbd_set_hook(abort_requested);
