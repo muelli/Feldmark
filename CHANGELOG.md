@@ -32,6 +32,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The app says when the firmware of the Proxmark is older than it expects, or another one.
 
 ### Fixed
+- The search for keys says when the card does not answer. Before, it tried all keys in vain without a word.
 - Stop also works while the Proxmark cannot reach the card. Before, a search for keys then went on until you forced it to stop.
 - Long work shows its time, and the search with known keys shows how many it has tried.
 - While another command runs, a saved card says so and offers to stop it. Its buttons were grey without a reason.
