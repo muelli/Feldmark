@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <jni.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 
 #include "comms.h"
 #include "pm3.h"
@@ -141,4 +144,28 @@ Java_io_github_muelli_feldmark_pm3_NativeClient_run(JNIEnv *env, jobject self, j
 JNIEXPORT jboolean JNICALL
 Java_io_github_muelli_feldmark_pm3_NativeClient_isConnected(JNIEnv *env, jobject self) {
     return (g_session.pm3_present && (IsCommunicationThreadDead() == false)) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Without keepalive, a Proxmark that is switched off or out of range looks connected until the next command.
+// The client does not give its socket away, so look for it: this process has no other network connection.
+// The network stack of the wireless module answers, so the firmware never sees this.
+JNIEXPORT jint JNICALL
+Java_io_github_muelli_feldmark_pm3_NativeClient_keepAlive(JNIEnv *env, jobject self) {
+    const int on = 1, idle_s = 10, interval_s = 5, probes = 4;
+    jint count = 0;
+    for (int fd = 0; fd < 1024; fd++) {
+        struct sockaddr_storage peer;
+        socklen_t length = sizeof(peer);
+        if ((getpeername(fd, (struct sockaddr *)&peer, &length) != 0)
+                || ((peer.ss_family != AF_INET) && (peer.ss_family != AF_INET6))) {
+            continue;
+        }
+        if ((setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle_s, sizeof(idle_s)) == 0)
+                && (setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval_s, sizeof(interval_s)) == 0)
+                && (setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &probes, sizeof(probes)) == 0)
+                && (setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &on, sizeof(on)) == 0)) {
+            count++;
+        }
+    }
+    return count;
 }

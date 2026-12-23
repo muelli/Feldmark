@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.engine.Link
+import io.github.muelli.feldmark.log.LogFiles
 import io.github.muelli.feldmark.parser.Detail
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.Field
@@ -103,6 +104,22 @@ class IdentifyTest {
         compose.onNodeWithText("Delete card").performScrollTo().performClick()
         compose.onNodeWithText("Delete for good").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Library")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aLossIsNoticedWithoutACommand() {
+        proxmark = ReplayServer(Recording.load("1a6737804/hf-search-none"))
+        session.connect(proxmark.address.replace("127.0.0.1", "127.1"))
+        waitUntilIdle()
+        val log = LogFiles.read(LogStorage(compose.activity).dir, 5000)
+        assertThat(log.map { it.message }).contains("keepalive on 1 connection(s)")
+        // Longer than the time between two checks.
+        Thread.sleep(5_000)
+        assertThat(session.state.value.link).isEqualTo(Link.CONNECTED)
+        proxmark.close()
+        compose.waitUntil(20_000) { session.state.value.link == Link.LOST }
+        waitForText("Connection lost")
+        assertThat(proxmark.unknown).isEmpty()
     }
 
     @Test

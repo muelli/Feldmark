@@ -159,6 +159,7 @@ A module arrives with the work package that fills it.
 - `EngineSession` holds the UI's state. If the engine dies while a Proxmark is connected, it starts a new one and connects once more. It never repeats a command.
 - Stop asks the command to end. A second tap (Force stop) ends the engine process, because some parts of the client, such as the hardnested solver, never look for a key press.
 - The service is in the foreground only while connecting or connected. It ends its process on disconnect, when the Proxmark is gone, and after 10 minutes without a command on battery. The next connection starts a new process, so no global state of the client is left over.
+- While no command runs, the service asks the client every 2 seconds whether the link is still there. That sends nothing to the Proxmark, because any command would end a sniff or an emulation. For Wi-Fi, TCP keepalive finds a Proxmark that vanished without a goodbye, after about 30 seconds.
 
 ## Logging
 

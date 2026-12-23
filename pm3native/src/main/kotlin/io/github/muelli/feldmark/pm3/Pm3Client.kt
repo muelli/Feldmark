@@ -43,8 +43,15 @@ class Pm3Client internal constructor(private val home: File, native: () -> Nativ
     /** Connects to a PM5 in the same Wi-Fi network. [address] is a host name or IPv4 address, with or without port. */
     fun connect(address: String, onLine: (String) -> Unit = {}): Execution {
         val port = tcpPort(address)
-        return submit { run("hw connect -p $port", onLine) }
+        return submit {
+            run("hw connect -p $port", onLine).also {
+                if (it.connected) native.keepAlive().let { count -> Log.debug(TAG) { "keepalive on $count connection(s)" } }
+            }
+        }
     }
+
+    /** Asks whether the Proxmark is still there, after the commands in the queue. Sends it nothing. */
+    fun check(): Execution = submit { CommandResult(0, emptyList(), open && native.isConnected()) }
 
     /** Connects through a local socket of this app with the abstract name [name]. */
     fun connectSocket(name: String, onLine: (String) -> Unit = {}): Execution {

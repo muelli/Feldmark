@@ -21,6 +21,7 @@ import kotlin.concurrent.thread
  */
 class ReplayServer(private val recording: Recording, port: Int = 0) : Closeable {
     private val server = ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))
+    @Volatile private var client: Socket? = null
     private val _similar = CopyOnWriteArrayList<Frame>()
     private val _unknown = CopyOnWriteArrayList<Frame>()
 
@@ -46,6 +47,7 @@ class ReplayServer(private val recording: Recording, port: Int = 0) : Closeable 
 
     private fun serve(socket: Socket) {
         Log.debug(TAG) { "client connected" }
+        client = socket
         socket.tcpNoDelay = true
         val input = socket.getInputStream().buffered()
         val output = socket.getOutputStream()
@@ -74,7 +76,11 @@ class ReplayServer(private val recording: Recording, port: Int = 0) : Closeable 
         return (0 until size).map { (from + it) % size }.firstOrNull { matches(recording.exchanges[it].request) }
     }
 
-    override fun close() = server.close()
+    /** Also ends the connection. */
+    override fun close() {
+        server.close()
+        client?.close()
+    }
 
     private companion object {
         const val TAG = "Replay"

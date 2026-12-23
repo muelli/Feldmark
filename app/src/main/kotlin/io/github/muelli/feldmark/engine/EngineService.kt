@@ -90,7 +90,21 @@ class EngineService : Service() {
 
     private fun connected(address: String) {
         this.address = address
-        main.post { startForeground(address) }
+        main.post {
+            startForeground(address)
+            watch()
+        }
+    }
+
+    /** Notices a loss while no command runs. A running command notices by itself. */
+    private fun watch() {
+        main.removeCallbacksAndMessages(WATCH)
+        main.postDelayed({
+            if (!pending.isEmpty()) return@postDelayed watch()
+            client.check().whenComplete { result, _ ->
+                main.post { if (pending.isEmpty() && result?.connected != true) end("connection lost", lost = true) else watch() }
+            }
+        }, WATCH, WATCH_MS)
     }
 
     /** For links that the client cannot open itself. With Android's pairing dialog this can take minutes. */
@@ -227,6 +241,8 @@ class EngineService : Service() {
         private const val DRAIN_MS = 1_000L
         private const val IDLE_MS = 10 * 60_000L
         private val IDLE = Any()
+        private const val WATCH_MS = 2_000L
+        private val WATCH = Any()
 
         private const val BLUETOOTH = "ble:"
 
