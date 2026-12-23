@@ -25,7 +25,7 @@ No account, no trackers, no Google Play Services. The app connects only to your 
 
 **There is no release yet, only test builds.** You need Android 12 or later, and a Proxmark 5.
 
-1. In [F-Droid](https://f-droid.org), add the repository `https://muelli.github.io/Feldmark/fdroid/repo`.
+1. With [F-Droid](https://f-droid.org) on the phone, open [this link](https://muelli.github.io/Feldmark/fdroid/repo?fingerprint=7DD9D48F88295F37E667AE50A176BDF0F76A55FB78E7BE17083F38F2A4F14E46) to add the repository.
 2. Open Feldmark there, and choose a version that ends in `-rc`. F-Droid does not install or update these on its own.
 
 ## Help
