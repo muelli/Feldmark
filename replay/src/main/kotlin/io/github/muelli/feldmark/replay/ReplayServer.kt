@@ -15,18 +15,20 @@ import kotlin.concurrent.thread
  * Plays the Proxmark of a [Recording] on a TCP port of this device.
  *
  * A request gets the replies of the next identical one in the recording. If there is none, it gets those of
- * the next request with the same command, because attacks may contain random numbers. After the end the search
- * goes on at the beginning, so a repeated command works. Without any match there is no reply, as from a
+ * the most similar request with the same command, because attacks may contain random numbers, and the app may send
+ * keys in shorter lists. After the end the search goes on at the beginning, so a repeated command works. Without any match there is no reply, as from a
  * Proxmark that does not know the command.
  *
  * To a request with the command [noisy], it prints lines until the next request, as the firmware does while a card
- * is out of reach. The replies to the command [late] take longer than the client waits by default.
+ * is out of reach. The replies to the command [late] take longer than the client waits by default. The second request
+ * with the command [lost] gets no reply.
  */
 class ReplayServer(
     private val recording: Recording,
     port: Int = 0,
     private val noisy: Int? = null,
     private val late: Int? = null,
+    private val lost: Int? = null,
 ) : Closeable {
     private val server = ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))
     @Volatile private var client: Socket? = null
@@ -60,6 +62,7 @@ class ReplayServer(
         val input = socket.getInputStream().buffered()
         val output = socket.getOutputStream()
         var next = 0
+        var losable = 0
         while (true) {
             val request = Frame.readRequest(input) ?: break
             Log.frame(TAG, "rx", request.bytes)
@@ -70,8 +73,10 @@ class ReplayServer(
                 }
                 continue
             }
-            val index = find(next) { it == request }
-                ?: find(next) { it.command == request.command }?.also { _similar += request }
+            if (request.command == lost && ++losable == 2) continue
+            val index = from(next).firstOrNull { recording.exchanges[it].request == request }
+                ?: from(next).filter { recording.exchanges[it].request.command == request.command }
+                    .maxByOrNull { recording.exchanges[it].request.common(request) }?.also { _similar += request }
             if (index == null) {
                 Log.warn(TAG) { "not in the recording: $request" }
                 _unknown += request
@@ -87,10 +92,8 @@ class ReplayServer(
         Log.debug(TAG) { "client gone" }
     }
 
-    private fun find(from: Int, matches: (Frame) -> Boolean): Int? {
-        val size = recording.exchanges.size
-        return (0 until size).map { (from + it) % size }.firstOrNull { matches(recording.exchanges[it].request) }
-    }
+    /** All exchanges, starting with [next]. */
+    private fun from(next: Int) = recording.exchanges.indices.map { (next + it) % recording.exchanges.size }
 
     /** Also ends the connection. */
     override fun close() {

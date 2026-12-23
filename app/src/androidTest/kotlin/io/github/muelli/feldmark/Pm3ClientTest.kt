@@ -74,6 +74,18 @@ class Pm3ClientTest {
         }
     }
 
+    /** Over Bluetooth, a request or its answer can get lost. The client would wait for 24 minutes. */
+    @Test
+    fun aLostListOfKeysIsSentAgain() {
+        ReplayServer(Recording.load("1a6737804/classic-keys"), lost = 0x0625).use { server ->
+            assertThat(client.connect(server.address).await().connected).isTrue()
+            val output = client.execute("hf mf autopwn -v").await().lines.joinToString("\n")
+            assertThat(output).contains("The Proxmark does not answer")
+            assertThat(output).contains("found valid key")
+            client.close().await()
+        }
+    }
+
     /** Collecting nonces takes the Proxmark 2.9 s, and the client gives up after 3.0 s. The way through the air takes more. */
     @Test
     fun theHardnestedAttackWaitsForALateAnswer() {
@@ -85,6 +97,27 @@ class Pm3ClientTest {
             val output = client.execute("hf mf hardnested --blk 0 -a -k A0A1A2A3A4A5 --tblk 4 --ta --tk A0A1A2A3A4A5").await().lines.joinToString("\n")
             assertThat(output).contains("Button pressed")
             assertThat(output).doesNotContain("No response")
+            client.close().await()
+        }
+    }
+
+    /** The attack ended at the first lost message, after minutes of work. */
+    @Test
+    fun theHardnestedAttackAsksAgain() {
+        // An answer without nonces, then "stopped with the button".
+        val answers = Recording.parse(
+            """
+            > 504d33610e80130600000400010000000000000000006133
+            < 504d33620680000013060102030400006233
+            > 504d33610e80130600000400000000000000000000006133
+            < 504d33620080fb0013066233
+            """.trimIndent(),
+        ).exchanges
+        ReplayServer(Recording(Recording.load("1a6737804/device").exchanges + answers), lost = 0x0613).use { server ->
+            assertThat(client.connect(server.address).await().connected).isTrue()
+            val output = client.execute("hf mf hardnested --blk 0 -a -k A0A1A2A3A4A5 --tblk 4 --ta --tk A0A1A2A3A4A5").await().lines.joinToString("\n")
+            assertThat(output).contains("The Proxmark does not answer")
+            assertThat(output).contains("Button pressed")
             client.close().await()
         }
     }
