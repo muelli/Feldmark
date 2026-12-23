@@ -4,6 +4,7 @@ package io.github.muelli.feldmark
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import io.github.muelli.feldmark.log.LogFiles
 import io.github.muelli.feldmark.pm3.Pm3Client
 import io.github.muelli.feldmark.replay.Recording
 import io.github.muelli.feldmark.replay.ReplayServer
@@ -157,6 +158,20 @@ class Pm3ClientTest {
         assertThat(output).doesNotContain("can't find")
         assertThat(output).contains("351 LZ4")
         assertThat(output).containsMatch("Key found: +A0A1A2A3A4A5")
+    }
+
+    /** Over Wi-Fi, the client talks to the Proxmark by itself. */
+    @Test
+    fun theLogHasTheFramesOfANetworkConnection() {
+        ReplayServer(Recording.load("1a6737804/device")).use { server ->
+            assertThat(client.connect(server.address).await().connected).isTrue()
+            client.close().await()
+        }
+        val storage = LogStorage(InstrumentationRegistry.getInstrumentation().targetContext)
+        val frames = LogFiles.read(storage.dir, 5000) { it.tag == "Wifi" }.map { it.message }
+        // The heads of a request and of an answer.
+        assertThat(frames.any { it.startsWith("tx ") && "50 4D 33 61" in it }).isTrue()
+        assertThat(frames.any { it.startsWith("rx ") && "50 4D 33 62" in it }).isTrue()
     }
 
     @Test

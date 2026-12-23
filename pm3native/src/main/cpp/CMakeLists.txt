@@ -53,9 +53,9 @@ set(LZ4_LIBRARIES lz4_static)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-error=unused-but-set-variable")
 add_subdirectory(${PM3}/client/experimental_lib pm3 EXCLUDE_FROM_ALL)
 
-# See keys.c, repeat.c, and stop.c.
-target_sources(pm3rrg_rdv4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/keys.c ${CMAKE_CURRENT_SOURCE_DIR}/repeat.c ${CMAKE_CURRENT_SOURCE_DIR}/stop.c)
-target_link_options(pm3rrg_rdv4 PRIVATE -Wl,--wrap=WaitForResponseTimeout,--wrap=mf_nested,--wrap=mf_static_nested,--wrap=mfnestedhard,--wrap=SendCommandNG,--wrap=mf_check_keys_fast_skip)
+# See frames.c, keys.c, repeat.c, and stop.c.
+target_sources(pm3rrg_rdv4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/frames.c ${CMAKE_CURRENT_SOURCE_DIR}/keys.c ${CMAKE_CURRENT_SOURCE_DIR}/repeat.c ${CMAKE_CURRENT_SOURCE_DIR}/stop.c)
+target_link_options(pm3rrg_rdv4 PRIVATE -Wl,--wrap=WaitForResponseTimeout,--wrap=mf_nested,--wrap=mf_static_nested,--wrap=mfnestedhard,--wrap=SendCommandNG,--wrap=mf_check_keys_fast_skip,--wrap=uart_send,--wrap=uart_receive)
 
 add_library(feldmark_pm3 SHARED bridge.c)
 target_include_directories(feldmark_pm3 PRIVATE ${PM3}/client/include ${PM3}/client/src ${PM3}/include ${PM3}/common)
