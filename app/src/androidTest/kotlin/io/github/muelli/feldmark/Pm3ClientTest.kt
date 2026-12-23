@@ -54,6 +54,26 @@ class Pm3ClientTest {
         }
     }
 
+    /** The recording has keys that only an attack finds. The client looks for a stop in some of its steps only. */
+    @Test
+    fun noAttackStartsAfterAStop() {
+        val dictionary = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "keys.dic")
+        dictionary.writeText("B0B1B2B3B4B5\nFFFFFFFFFFFF\nA0A1A2A3A4A5\n")
+        val checkKeys = 0x0625
+        ReplayServer(Recording.load("1a6737804/classic-keys"), late = checkKeys).use { server ->
+            assertThat(client.connect(server.address).await().connected).isTrue()
+            val secondRound = CountDownLatch(1)
+            val search = client.execute("hf mf autopwn -v -f $dictionary") { if ("Running strategy 2" in it) secondRound.countDown() }
+            assertThat(secondRound.await(60, TimeUnit.SECONDS)).isTrue()
+            search.abort()
+            val output = search.await().lines.joinToString("\n")
+            assertThat(output).contains("found valid key")
+            assertThat(output).doesNotContain("5EC2E700000B")
+            assertThat(output).doesNotContain("Dumping card content")
+            client.close().await()
+        }
+    }
+
     /** Collecting nonces takes the Proxmark 2.9 s, and the client gives up after 3.0 s. The way through the air takes more. */
     @Test
     fun theHardnestedAttackWaitsForALateAnswer() {
