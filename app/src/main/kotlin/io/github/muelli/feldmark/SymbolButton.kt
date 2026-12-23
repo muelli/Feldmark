@@ -14,6 +14,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
@@ -27,7 +28,7 @@ fun SymbolButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> U
         tooltip = { PlainTooltip { Text(text) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(tap(label, onClick), enabled = enabled) { Icon(painterResource(icon), text) }
+        IconButton(tap(label, onClick), Modifier.traceIgnored(label, enabled), enabled) { Icon(painterResource(icon), text) }
     }
 }
 

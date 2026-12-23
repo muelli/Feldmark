@@ -151,7 +151,7 @@ private fun Idle(seconds: Int?, enabled: Boolean, onChoose: (Int) -> Unit) = Flo
             selected = choice == seconds,
             onClick = tap(R.string.device_idle) { onChoose(choice) },
             enabled = enabled,
-            modifier = Modifier.heightIn(min = 48.dp),
+            modifier = Modifier.heightIn(min = 48.dp).traceIgnored(R.string.device_idle, enabled),
             label = {
                 Text(
                     when {

@@ -5,6 +5,7 @@ package io.github.muelli.feldmark
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.engine.FakeHost
 import io.github.muelli.feldmark.log.Log
@@ -76,6 +79,34 @@ class TraceTest {
         tap("Device")
         tap("View log")
         assertThat(entries).containsAtLeast("Navigation: tab LIBRARY", "Navigation: tab DEVICE", "Tap: View log").inOrder()
+    }
+
+    @Test
+    fun whatIsIgnoredIsTraced() {
+        host.connected()
+        show()
+        tap("Device")
+        val calls = host.engine.calls.size
+        // hw status is still running.
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Read again"))
+        compose.onNodeWithText("Read again").assertIsDisplayed().performTouchInput { click() }
+        assertThat(host.session.execute("hw tune")).isFalse()
+        assertThat(host.engine.calls).hasSize(calls)
+        assertThat(entries).contains("Tap: Read again (ignored, not enabled)")
+        assertThat(entries).doesNotContain("Tap: Read again")
+        assertThat(entries.filter { "ignored a command: link CONNECTED" in it }).hasSize(1)
+        assertThat(entries.none { "hw tune" in it }).isTrue()
+    }
+
+    @Test
+    fun aScrollIsNoTap() {
+        host.connected()
+        show()
+        tap("Device")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Read again"))
+        compose.onNodeWithText("Read again").performTouchInput { swipeUp(startY = bottom - 1, endY = bottom - 1 - 3 * viewConfiguration.touchSlop) }
+        compose.waitForIdle()
+        assertThat(entries.none { "Read again" in it }).isTrue()
     }
 
     @Test

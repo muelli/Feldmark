@@ -353,11 +353,11 @@ private fun Found(proxmarks: List<FoundProxmark>, modifier: Modifier, onChoose: 
 
 @Composable
 fun WideButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean) =
-    Button(tap(text, onClick), Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) { ButtonText(text) }
+    Button(tap(text, onClick), Modifier.fillMaxWidth().heightIn(min = 56.dp).traceIgnored(text, enabled), enabled) { ButtonText(text) }
 
 @Composable
 fun WideTonalButton(@StringRes text: Int, onClick: () -> Unit, enabled: Boolean = true) =
-    FilledTonalButton(tap(text, onClick), Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled) { ButtonText(text) }
+    FilledTonalButton(tap(text, onClick), Modifier.fillMaxWidth().heightIn(min = 56.dp).traceIgnored(text, enabled), enabled = enabled) { ButtonText(text) }
 
 /** In the middle even with two lines, as with large text. */
 @Composable

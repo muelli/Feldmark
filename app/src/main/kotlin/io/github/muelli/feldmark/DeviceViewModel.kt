@@ -115,7 +115,10 @@ class DeviceViewModel(
     }
 
     private fun act(what: suspend () -> Unit) {
-        if (job?.isActive == true) return
+        if (job?.isActive == true) {
+            Log.debug(TAG) { "ignored: the one before has not ended" }
+            return
+        }
         job = viewModelScope.launch(io + Deed(Action.DEVICE)) { what() }
     }
 
