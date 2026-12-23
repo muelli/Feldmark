@@ -9,7 +9,12 @@ internal interface Native {
         fun onOutput(text: ByteArray)
     }
 
-    fun open(home: ByteArray): Boolean
+    fun interface Frames {
+        /** Bytes that the client sent to the Proxmark, or got from it. Comes from the client's communication thread. */
+        fun onFrame(sent: Boolean, bytes: ByteArray)
+    }
+
+    fun open(home: ByteArray, frames: Frames): Boolean
     fun run(command: ByteArray, output: Output): Int
     fun isConnected(): Boolean
 
@@ -30,7 +35,7 @@ internal object NativeClient : Native {
         System.loadLibrary("feldmark_pm3")
     }
 
-    external override fun open(home: ByteArray): Boolean
+    external override fun open(home: ByteArray, frames: Native.Frames): Boolean
     external override fun run(command: ByteArray, output: Native.Output): Int
     external override fun isConnected(): Boolean
     external override fun keepAlive(): Int

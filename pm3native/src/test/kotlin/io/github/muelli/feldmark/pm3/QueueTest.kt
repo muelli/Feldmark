@@ -17,7 +17,7 @@ class QueueTest {
         @Volatile var connected = true
         var closed = false
 
-        override fun open(home: ByteArray) = true
+        override fun open(home: ByteArray, frames: Native.Frames) = true
         override fun isConnected() = connected
         var keptAlive = 0
         override fun keepAlive() = ++keptAlive

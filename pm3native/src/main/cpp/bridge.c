@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "comms.h"
+#include "frames.h"
 #include "pm3.h"
 #include "pm3_cmd.h"
 #include "ui.h"
@@ -21,6 +22,8 @@
 static JavaVM *g_vm;
 static pthread_key_t g_attached;
 static jmethodID g_on_output;
+static jmethodID g_on_frame;
+static jobject g_frames;
 static atomic_bool g_aborting;
 static atomic_uint g_abort_polls;
 
@@ -42,7 +45,15 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
         return JNI_ERR;
     }
     g_on_output = (*env)->GetMethodID(env, output, "onOutput", "([B)V");
-    if ((g_on_output == NULL) || (pthread_key_create(&g_attached, detach) != 0)) {
+    if (g_on_output == NULL) {
+        return JNI_ERR;
+    }
+    jclass frames = (*env)->FindClass(env, "io/github/muelli/feldmark/pm3/Native$Frames");
+    if (frames == NULL) {
+        return JNI_ERR;
+    }
+    g_on_frame = (*env)->GetMethodID(env, frames, "onFrame", "(Z[B)V");
+    if ((g_on_frame == NULL) || (pthread_key_create(&g_attached, detach) != 0)) {
         return JNI_ERR;
     }
     g_vm = vm;
@@ -83,6 +94,24 @@ static void on_output(const char *text, void *ctx) {
     }
 }
 
+static void on_frame(bool sent, const uint8_t *data, size_t length) {
+    JNIEnv *env = thread_env();
+    if (env == NULL) {
+        return;
+    }
+    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)length);
+    if (bytes != NULL) {
+        (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)length, (const jbyte *)data);
+        (*env)->CallVoidMethod(env, g_frames, g_on_frame, sent ? JNI_TRUE : JNI_FALSE, bytes);
+        (*env)->DeleteLocalRef(env, bytes);
+    }
+    // No exception may stay pending while the client continues.
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionDescribe(env);
+        (*env)->ExceptionClear(env);
+    }
+}
+
 // The client asks this wherever its terminal version would look for a key press. True on every second
 // call only: the terminal reports each press once, and a loop that drains presses must end.
 static bool abort_requested(void) {
@@ -101,7 +130,7 @@ static char *to_c_string(JNIEnv *env, jbyteArray bytes) {
 
 // Starts the client offline. It keeps its settings and files below `home`.
 JNIEXPORT jboolean JNICALL
-Java_io_github_muelli_feldmark_pm3_NativeClient_open(JNIEnv *env, jobject self, jbyteArray home) {
+Java_io_github_muelli_feldmark_pm3_NativeClient_open(JNIEnv *env, jobject self, jbyteArray home, jobject frames) {
     char *path = to_c_string(env, home);
     if (path == NULL) {
         return JNI_FALSE;
@@ -116,6 +145,11 @@ Java_io_github_muelli_feldmark_pm3_NativeClient_open(JNIEnv *env, jobject self, 
     // The app logs the output. The client's own log file would grow without limit.
     g_printAndLog &= (uint8_t)~PRINTANDLOG_LOG;
     kbd_set_hook(abort_requested);
+    // The client stays open until the process ends.
+    if (g_frames == NULL) {
+        g_frames = (*env)->NewGlobalRef(env, frames);
+        set_frame_hook(on_frame);
+    }
     return pm3_open(NULL) != NULL;
 }
 

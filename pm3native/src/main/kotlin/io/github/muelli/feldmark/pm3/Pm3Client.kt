@@ -34,6 +34,9 @@ class Pm3Client internal constructor(private val home: File, private val breakAf
     private val native by lazy(native)
     private var open = false
 
+    /** The other links write their frames to the log by themselves. */
+    @Volatile private var network = false
+
     // Guards `running` and every `aborted`, so that a stop can never hit the next command.
     private val lock = Any()
     private var running: Execution? = null
@@ -45,6 +48,7 @@ class Pm3Client internal constructor(private val home: File, private val breakAf
     fun connect(address: String, onLine: (String) -> Unit = {}): Execution {
         val port = tcpPort(address)
         return submit {
+            network = true
             run("hw connect -p $port", onLine).also {
                 if (it.connected) native.keepAlive().let { count -> Log.debug(TAG) { "keepalive on $count connection(s)" } }
             }
@@ -57,7 +61,10 @@ class Pm3Client internal constructor(private val home: File, private val breakAf
     /** Connects through a local socket of this app with the abstract name [name]. */
     fun connectSocket(name: String, onLine: (String) -> Unit = {}): Execution {
         require(SOCKET.matches(name)) { "Not a socket name" }
-        return submit { run("hw connect -p socket:$name", onLine) }
+        return submit {
+            network = false
+            run("hw connect -p socket:$name", onLine)
+        }
     }
 
     /** Runs one command. [onLine] gets each line while the command runs, on a client thread. */
@@ -120,7 +127,7 @@ class Pm3Client internal constructor(private val home: File, private val breakAf
     private fun run(command: String, onLine: (String) -> Unit): CommandResult {
         if (!open) {
             home.mkdirs()
-            open = native.open(home.path.encodeToByteArray())
+            open = native.open(home.path.encodeToByteArray()) { sent, bytes -> if (network) Log.frame("Wifi", if (sent) "tx" else "rx", bytes) }
             check(open) { "The client did not start" }
             Log.debug(TAG) { "client started" }
         }
