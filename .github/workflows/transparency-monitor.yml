@@ -11,8 +11,9 @@ name: Transparency monitor
 #
 # (Anyone can run the same check from anywhere: scripts/verify-transparency.sh.)
 
-# The daily schedule ('17 6 * * *') starts with the first publication (WP16).
 on:
+  schedule:
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions: {}
