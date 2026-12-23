@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +39,9 @@ class LogScreenTest {
     private val app: Application get() = compose.activity.application
 
     private fun recorded() = LogFiles.read(LogStorage(app).dir, 1000)
+
+    /** The log on this screen can name a tap on the button too. */
+    private val export get() = compose.onNode(hasText("Export") and hasClickAction())
 
     private fun waitForText(text: String, count: Int) = compose.waitUntil(10_000) {
         compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().size == count
@@ -81,11 +86,11 @@ class LogScreenTest {
     @Test
     fun theExportDialogRedactsUnlessToldOtherwise() {
         compose.onNodeWithText("View log").performClick()
-        compose.onNodeWithText("Export").performClick()
+        export.performClick()
         compose.onNodeWithText("Redact keys and dumps").assertIsOn().performClick()
         compose.onNodeWithText("The file will contain keys", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
-        compose.onNodeWithText("Export").performClick()
+        export.performClick()
         compose.onNodeWithText("Redact keys and dumps").assertIsOn()
     }
 
