@@ -29,6 +29,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The Proxmark client runs in its own process, so a crash does not end the app. Commands can be typed, and stopped while they run.
 - Device settings: battery, firmware, passkey, paired devices, name, Wi-Fi network, and when the Proxmark switches off.
 - German. Shortcuts on the app icon, vibration for good and bad news, tabs at the side on wide screens, and a choice of colours.
+- A warning when the battery of the Proxmark is nearly empty.
 - The app says when the firmware of the Proxmark is older than it expects, or another one.
 
 ### Fixed
@@ -37,6 +38,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - Stop also works while the Proxmark cannot reach the card. Before, a search for keys then went on until you forced it to stop.
 - Stop ends the whole search for keys. Before, it only ended the current step, and the next attack started.
 - A MIFARE Classic that was read only in part is no longer called read.
+- A second search for the keys of a MIFARE Classic leaves out the keys that the first one tried. Delete the keys of the card to try all again.
 - Long work shows its time, and the search with known keys shows how many it has tried.
 - While another command runs, a saved card says so and offers to stop it. Its buttons were grey without a reason.
 - The log keeps more than an hour of constant use instead of 20 minutes.

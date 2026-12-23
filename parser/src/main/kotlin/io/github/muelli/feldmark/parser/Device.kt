@@ -29,6 +29,7 @@ object DeviceOutput {
     const val IDLE = "pm5 bwm idle"
     const val FORGET_PAIRED = "pm5 bwm ble forget --all"
     const val MAX_NAME = 15
+    private const val LOW_BATTERY = 20
     private const val MAX_SSID = 32
     private const val MIN_PASSWORD = 8
     private const val MAX_PASSWORD = 63
@@ -40,6 +41,10 @@ object DeviceOutput {
 
     /** From `hw status`: level, voltage, temperature and state, or null without a battery. */
     fun battery(output: List<String>): String? = field(output, "Charge")?.replace(SPACES, ", ")
+
+    /** The level in per cent if [battery] is nearly empty and nothing charges it. */
+    fun lowBattery(battery: String?): Int? =
+        battery?.takeIf { "discharging" in it }?.substringBefore(" %")?.toIntOrNull()?.takeIf { it <= LOW_BATTERY }
 
     /** The firmware of the wireless module, from `hw status`. */
     fun module(output: List<String>): String? = field(output, "Firmware")?.substringBefore(", link")

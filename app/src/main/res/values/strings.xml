@@ -187,6 +187,7 @@
     <string name="device_proxmark">Proxmark</string>
     <string name="device_battery">Battery</string>
     <string name="device_firmware">Firmware</string>
+    <string name="battery_low">The battery of the Proxmark is at %1$d %%. Charge it before long work.</string>
     <string name="firmware_older">The firmware of this Proxmark is older than Feldmark expects. Some functions can be slow or fail.</string>
     <string name="firmware_different">The firmware of this Proxmark is not the one that Feldmark expects. Some functions can fail.</string>
     <string name="device_module">Firmware of the wireless module</string>

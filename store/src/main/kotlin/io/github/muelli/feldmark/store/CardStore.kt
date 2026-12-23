@@ -68,7 +68,8 @@ data class Dump(val name: String, val size: Long, val time: Instant)
 
 /**
  * One folder per card: `card.txt` with one `name: value` per line, `notes.txt`, `keys.txt` with one
- * `sector type key` per line, or `key.txt` with the one key of another kind of card, and the dumps in `dumps/`.
+ * `sector type key` per line, or `key.txt` with the one key of another kind of card, `tried.txt` with
+ * one key per line that a search has tried on all sectors, and the dumps in `dumps/`.
  * Every call works on the files, so call it off the main thread.
  */
 class CardStore(private val root: File) {
@@ -161,6 +162,19 @@ class CardStore(private val root: File) {
         return true
     }
 
+    /** The keys that were tried on every sector of a MIFARE Classic card. */
+    fun tried(id: String): Set<String> =
+        root.member(id).resolve(TRIED).takeIf { it.exists() }?.readLines().orEmpty().filter(TRIED_LINE::matches).toSet()
+
+    /** Nothing happens if there is no such card any more. */
+    fun addTried(id: String, keys: Collection<String>) {
+        val folder = root.member(id)
+        if (!folder.isDirectory) return
+        val all = tried(id) + keys
+        folder.resolve(TRIED).replaceContent(all.joinToString("") { "$it\n" }.encodeToByteArray())
+        Log.debug(TAG) { "${all.size} keys were tried on a card" }
+    }
+
     fun key(id: String): CardKey? = root.member(id).resolve(KEY).takeIf { it.exists() }?.readText()?.let(ONE_KEY::matchEntire)
         ?.let { CardKey(it.groupValues[1], it.groupValues[2].isNotEmpty()) }
 
@@ -174,8 +188,9 @@ class CardStore(private val root: File) {
         Log.info(TAG) { if (key == null) "a card has no key any more" else "a card has a new key" }
     }
 
+    /** The next search then tries all keys again. */
     fun deleteKeys(id: String) {
-        val files = listOf(KEYS, KEY).map { root.member(id).resolve(it) }.filter { it.exists() }
+        val files = listOf(KEYS, KEY, TRIED).map { root.member(id).resolve(it) }.filter { it.exists() }
         if (files.any { !it.delete() }) throw IOException("cannot delete the keys")
         Log.info(TAG) { "deleted the keys of a card" }
     }
@@ -209,8 +224,10 @@ class CardStore(private val root: File) {
         const val NOTES = "notes.txt"
         const val KEYS = "keys.txt"
         const val KEY = "key.txt"
+        const val TRIED = "tried.txt"
         const val ELITE = " elite"
         val ONE_KEY = Regex("([0-9A-F]{8}(?:[0-9A-F]{8})?)($ELITE)?\\s*")
+        val TRIED_LINE = Regex("[0-9A-F]{12}")
         val KEY_LINE = Regex("(\\d{1,2}) ([AB]) ([0-9A-F]{12})")
         val LINE_BREAK = Regex("\\R")
     }

@@ -33,7 +33,10 @@ data class EngineState(
     val failed: Boolean = false,
     /** Null until the Proxmark of this connection has said. */
     val firmware: FirmwareMatch? = null,
+    /** What the Proxmark of this connection last said. Null also means that it has none. */
+    val battery: String? = null,
 ) {
+    val lowBattery: Int? get() = DeviceOutput.lowBattery(battery)
     val lines: List<String> get() = console.drop(start)
 
     /** Without the oldest lines if there are too many. */
@@ -151,7 +154,7 @@ class EngineSession(private val host: Host) {
 
     @Synchronized
     fun connect(address: String) {
-        _state.update { it.newCommand("connect $address").copy(firmware = null) }
+        _state.update { it.newCommand("connect $address").copy(firmware = null, battery = null) }
         start(address, Link.CONNECTING)
     }
 
@@ -271,10 +274,12 @@ class EngineSession(private val host: Host) {
         questions = questions.drop(1)
         val firmware = if (sent?.text == DeviceOutput.VERSION) DeviceOutput.firmwareMatch(result.lines) else null
         if (firmware != null) Log.info(TAG) { "firmware against the client: $firmware" }
+        val battery = if (sent?.text == DeviceOutput.STATUS) DeviceOutput.battery(result.lines) else null
         _state.update {
             it.copy(
                 running = question != null,
                 firmware = firmware ?: it.firmware,
+                battery = battery ?: it.battery,
                 stopping = false,
                 failed = result.code != 0 && !result.stopped,
                 link = when {

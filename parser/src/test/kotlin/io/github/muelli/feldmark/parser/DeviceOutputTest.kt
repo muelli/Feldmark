@@ -20,6 +20,16 @@ class DeviceOutputTest {
         assertThat(DeviceOutput.firmware(golden("hw-version"))).isEqualTo("Iceman/simulated/000000000")
     }
 
+    @Test
+    fun aLowBattery() {
+        fun low(charge: String) = DeviceOutput.lowBattery(DeviceOutput.battery(listOf("[#]   Charge.............. $charge")))
+        assertThat(low("\u001B[31m0 %\u001B[0m  3.21 V  23.5 C  \u001B[33mdischarging\u001B[0m 280 mA, ~0 h 0 min left")).isEqualTo(0)
+        assertThat(low("20 %  3.60 V  23.5 C  discharging 280 mA, ~1 h 5 min left")).isEqualTo(20)
+        assertThat(low("21 %  3.60 V  23.5 C  discharging 280 mA, ~1 h 9 min left")).isNull()
+        assertThat(low("5 %  3.60 V  23.5 C  charging 210 mA")).isNull()
+        assertThat(DeviceOutput.lowBattery(null)).isNull()
+    }
+
     private fun version(proxmark: String, warning: Boolean = true) = listOf(
         " [ Client ]", "  Iceman/master/1a6737804 2026-12-22 05:56:05 0123abcde", "  Compiler.................. Clang",
         " [ ARM ]", "  Bootrom.... Iceman/master/v4 2026-12-23 10:00:00 0123abcde", "  OS......... $proxmark",

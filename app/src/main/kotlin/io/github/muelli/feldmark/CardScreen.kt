@@ -153,6 +153,7 @@ private fun ClassicActions(viewModel: LibraryViewModel, open: OpenCard, work: Wo
         Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        LowBattery(engine)
         if (work != null) WorkProgress(work, engine, onStop, known, total)
         when {
             work?.running == true -> Unit

@@ -8,6 +8,7 @@ import io.github.muelli.feldmark.log.Log
 import io.github.muelli.feldmark.parser.CardWriter
 import io.github.muelli.feldmark.parser.ClassicSize
 import io.github.muelli.feldmark.parser.ClientOutput
+import io.github.muelli.feldmark.parser.DeviceOutput
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.MifareClassic
 import io.github.muelli.feldmark.parser.WriteMethod
@@ -97,12 +98,20 @@ class CardWork(
 
     private suspend fun findKeys(card: Card): WorkStatus {
         checkCard(card)?.let { return it }
-        // The keys of the card come first, so that a second run is quick.
+        // This can take long. The connection may be old, and the battery emptier now.
+        if (session.state.value.battery != null) runner.ask(DeviceOutput.STATUS)
         val known = cards.keys(card.id).flatMap { listOfNotNull(it.a, it.b) }
-        val keys = known + allKeys("mfc_default_keys.dic", 6)
-        return runner.withFile("feldmark.dic", keyList(keys)) {
+        val all = allKeys("mfc_default_keys.dic", 6)
+        // A second search goes on with the attacks soon. Without a known key, there is no file to leave the others out of.
+        val skipped = if (known.isEmpty()) emptySet() else cards.tried(card.id)
+        Log.info(TAG) { "${all.count { it in skipped }} of ${all.size} keys were tried before" }
+        val status = runner.withFile("feldmark.dic", keyList(known + (all - skipped))) {
             read(card, "hf mf autopwn -v -f $it")
         }
+        val work = _state.value
+        // The first round has every key on every sector.
+        if (work != null && work.keys > 0 && work.tried >= work.keys && !work.gaps) cards.addTried(card.id, all)
+        return status
     }
 
     private suspend fun dump(card: Card): WorkStatus {
@@ -256,7 +265,7 @@ class CardWork(
         if (step != null || target != null) _state.update { it?.copy(step = step ?: it.step, target = target) }
         MifareClassic.loaded(line)?.let { more -> _state.update { it?.copy(keys = it.keys + more) } }
         MifareClassic.tried(line)?.let { batch -> _state.update { it?.copy(tried = it.tried + batch.keys, found = maxOf(it.found, batch.found), missed = 0) } }
-        if (MifareClassic.missed(line)) _state.update { it?.copy(missed = it.missed + 1) }
+        if (MifareClassic.missed(line)) _state.update { it?.copy(missed = it.missed + 1, gaps = true) }
         val keys = MifareClassic.keys(line)
         if (keys.isNotEmpty() && cards.addKeys(card.id, keys)) runner.changed.tryEmit(card.id)
     }

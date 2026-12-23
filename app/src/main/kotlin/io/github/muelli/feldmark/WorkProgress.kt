@@ -20,11 +20,19 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.muelli.feldmark.engine.EngineState
+import io.github.muelli.feldmark.engine.Link
 import io.github.muelli.feldmark.parser.AttackStep
 import io.github.muelli.feldmark.parser.Family
 import io.github.muelli.feldmark.parser.MifareClassic
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
+
+/** Without a warning, the only sign of an empty battery is a lost connection. */
+@Composable
+fun LowBattery(engine: EngineState) {
+    val level = engine.lowBattery?.takeIf { engine.link == Link.CONNECTED } ?: return
+    Text(stringResource(R.string.battery_low, level), color = MaterialTheme.colorScheme.error)
+}
 
 /** How far the work is, and how it ended. [known] of [total] keys of a MIFARE Classic are known. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
