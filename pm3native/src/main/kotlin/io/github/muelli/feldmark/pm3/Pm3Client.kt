@@ -129,7 +129,21 @@ class Pm3Client internal constructor(private val home: File, native: () -> Nativ
         /** The client's name for a TCP port. It uses 18888 if the address has no port. */
         internal fun tcpPort(address: String): String {
             require(isAddress(address)) { "Not a host name or IPv4 address" }
-            return "tcp:$address"
+            val host = address.substringBefore(':')
+            return "tcp:${longForm(host)}${address.removePrefix(host)}"
+        }
+
+        /**
+         * Android's resolver does not know the short forms of IPv4 addresses, such as 127.1 for 127.0.0.1: the last
+         * number fills all the bytes that are left. Numbers with a leading zero stay, as some take them for octal.
+         */
+        private fun longForm(host: String): String {
+            val parts = host.split('.')
+            val numbers = parts.map { part -> part.takeUnless { it.length > 1 && it[0] == '0' }?.toLongOrNull() ?: return host }
+            val left = 5 - parts.size
+            if (parts.size !in 2..3 || numbers.dropLast(1).any { it > 255 } || numbers.last() >= 1L shl (8 * left)) return host
+            val rest = (left - 1 downTo 0).map { numbers.last() shr (8 * it) and 255 }
+            return (numbers.dropLast(1) + rest).joinToString(".")
         }
     }
 }

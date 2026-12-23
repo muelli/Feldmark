@@ -64,3 +64,4 @@ Results for the assumptions in the build plan. Checked on 2026-12-22 in the sour
 | Does F-Droid's scanner accept the source code? | With `scandelete` only. It finds 53 binaries in the submodules `proxmark3` and `lz4`. The app contains none of them, and the APK without them is identical. | `fdroid scanner` 2.4.6 on commit 8828106, two builds with SHA-256 d1b62e87... |
 | When can the app go to f-droid.org? | As soon as there is a release. The policy asks for 6 months of public development, but not from authors who already maintain an app there, such as KabelWacht. | `_docs/Inclusion_Policy.md` in fdroid/fdroid-website |
 | Does F-Droid's build server build the app? | Not tested. The network of the build machine blocked its image. [U] | `scripts/fdroid-build-check.sh` |
+| Does Android accept `127.1`? | No, its resolver knows only the form with four numbers. The app writes the address out. | phone test, Android 13 |

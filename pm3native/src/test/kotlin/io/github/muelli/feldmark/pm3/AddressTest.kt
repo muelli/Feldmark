@@ -16,6 +16,23 @@ class AddressTest {
     }
 
     @Test
+    fun shortIpv4AddressesAreWrittenOut() {
+        for ((short, long) in mapOf(
+            "127.1" to "127.0.0.1", "127.1:18888" to "127.0.0.1:18888", "10.1.2" to "10.1.0.2",
+            "192.168.299" to "192.168.1.43", "10.16777215" to "10.255.255.255",
+        )) {
+            assertThat(Pm3Client.tcpPort(short)).isEqualTo("tcp:$long")
+        }
+    }
+
+    @Test
+    fun whatIsNoShortAddressStays() {
+        for (address in listOf("256.1", "10.16777216", "1.2.65536", "010.1", "10.08", "1.2.3.4.5", "10.pm5", "10..1", "99999999999999999999.1")) {
+            assertThat(Pm3Client.tcpPort(address)).isEqualTo("tcp:$address")
+        }
+    }
+
+    @Test
     fun theAppsOwnFormsAreNoNetworkAddresses() {
         assertThat(Pm3Client.isAddress("usb:")).isFalse()
         assertThat(Pm3Client.isAddress("ble:58:2A:BD:34:F1:82")).isFalse()
