@@ -138,6 +138,18 @@ class CardWorkTest {
     }
 
     @Test
+    fun aBusyProxmarkIsNamedAndCanBeStopped() {
+        host.session.execute("lf search")
+        compose.onNodeWithText("The Proxmark is still busy with another command.").assertIsDisplayed()
+        compose.onNodeWithText("Find keys and read card").assertDoesNotExist()
+        tap("Stop")
+        assertThat(command).isEqualTo("abort")
+        host.engine.finish(code = -5)
+        tap("Find keys and read card")
+        assertThat(command).isEqualTo("hf 14a reader")
+    }
+
+    @Test
     fun aScreenThatReloadsInBetweenDoesNotTakeTheDump() {
         tap("Find keys and read card")
         answer("[+]  UID: 9A 3B 5C 7D ")

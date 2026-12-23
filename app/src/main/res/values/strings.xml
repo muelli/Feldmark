@@ -65,6 +65,7 @@
     <string name="work_keys">%1$d of %2$d keys known</string>
     <string name="work_tried">Round %1$d of %2$d: %3$d of %4$d keys tried</string>
     <string name="work_time">Time: %1$s</string>
+    <string name="work_busy">The Proxmark is still busy with another command.</string>
     <string name="work_preparing">Preparing the Proxmark</string>
     <string name="work_checking">Looking for the card</string>
     <string name="work_done">Card read, dump saved</string>

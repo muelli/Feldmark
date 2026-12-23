@@ -33,6 +33,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ### Fixed
 - Long work shows its time, and the search with known keys shows how many it has tried.
+- While another command runs, a saved card says so and offers to stop it. Its buttons were grey without a reason.
 - The log keeps more than an hour of constant use instead of 20 minutes.
 - The log has the tabs, buttons, forms, and questions too.
 - The app notices within about 30 seconds that a Proxmark in the Wi-Fi is gone, even while no command runs.

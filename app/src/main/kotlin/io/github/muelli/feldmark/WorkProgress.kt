@@ -74,6 +74,13 @@ private fun elapsed(start: Long): String {
     return DateUtils.formatElapsedTime(now)
 }
 
+/** Instead of buttons that would do nothing. */
+@Composable
+fun Busy(engine: EngineState, onStop: () -> Unit) {
+    Text(stringResource(R.string.work_busy))
+    StopButton(engine, onStop)
+}
+
 @Composable
 private fun workText(work: WorkState): String {
     val step = work.step?.let(::label)

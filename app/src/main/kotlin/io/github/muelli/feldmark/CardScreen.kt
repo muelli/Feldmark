@@ -157,10 +157,11 @@ private fun ClassicActions(viewModel: LibraryViewModel, open: OpenCard, work: Wo
         when {
             work?.running == true -> Unit
             engine.link != Link.CONNECTED -> Text(stringResource(R.string.work_connect))
+            engine.running -> Busy(engine, onStop)
             else -> {
-                WideButton(R.string.work_find_keys, { viewModel.start(WorkKind.FIND_KEYS) }, enabled = !engine.running)
-                WideButton(R.string.work_dump, { viewModel.start(WorkKind.DUMP) }, enabled = !engine.running && known > 0)
-                WideButton(R.string.work_reader, { viewModel.start(WorkKind.READER) }, enabled = !engine.running)
+                WideButton(R.string.work_find_keys, { viewModel.start(WorkKind.FIND_KEYS) }, enabled = true)
+                WideButton(R.string.work_dump, { viewModel.start(WorkKind.DUMP) }, enabled = known > 0)
+                WideButton(R.string.work_reader, { viewModel.start(WorkKind.READER) }, enabled = true)
             }
         }
     }
