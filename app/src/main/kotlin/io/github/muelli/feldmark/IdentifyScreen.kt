@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,13 +86,9 @@ private fun TagCard(tag: Tag, enabled: Boolean, saved: Boolean, onSave: () -> Un
                     }
                 }
             }
-            Button(onSave, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(if (saved) R.string.card_open else R.string.card_save))
-            }
+            WideButton(if (saved) R.string.card_open else R.string.card_save, onSave, enabled = true)
             tag.family.infoCommand?.let {
-                FilledTonalButton({ onCommand(it) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled) {
-                    Text(stringResource(R.string.read_info))
-                }
+                WideTonalButton(R.string.read_info, { onCommand(it) }, enabled)
             }
         }
     }

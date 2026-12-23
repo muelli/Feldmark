@@ -92,7 +92,10 @@ class LibraryViewModel(
         }
     }
 
-    private fun show(message: LibraryMessage) = _state.update { it.copy(message = message) }
+    private fun show(message: LibraryMessage) {
+        Log.trace(TAG) { "message $message" }
+        _state.update { it.copy(message = message) }
+    }
     fun messageShown() = _state.update { it.copy(message = null) }
 
     private fun refresh() {
@@ -121,31 +124,43 @@ class LibraryViewModel(
     }
 
     fun start(kind: WorkKind) {
+        Log.trace(TAG) { "start $kind" }
         _state.value.open?.card?.let { work.start(it, kind) }
     }
 
     /** The user agreed to what [start] asks. */
     fun confirm(kind: WorkKind, target: WriteTarget) {
+        Log.trace(TAG) { "confirm $kind" }
         _state.value.open?.card?.let { work.confirm(it, kind, target) }
     }
 
-    fun close() = _state.update { it.copy(open = null, image = null) }
+    fun close() {
+        if (_state.value.open != null) Log.trace(TAG) { "close the card" }
+        _state.update { it.copy(open = null, image = null) }
+    }
 
     fun openImage(name: String) = withOpenCard { card ->
+        Log.trace(TAG) { "open a dump" }
         val uidLength = card.uid?.split(" ")?.size ?: 4
         val image = ClassicImage.of(cards.readDump(card.id, name), uidLength)
         if (image == null) show(LibraryMessage.NO_IMAGE) else _state.update { it.copy(image = OpenImage(name, image)) }
     }
 
-    fun closeImage() = _state.update { it.copy(image = null) }
+    fun closeImage() {
+        Log.trace(TAG) { "close the dump" }
+        _state.update { it.copy(image = null) }
+    }
 
     /** [hex] has 32 digits. */
-    fun editBlock(number: Int, hex: String) =
+    fun editBlock(number: Int, hex: String) {
+        Log.trace(TAG) { "change block $number" }
         _state.update { state -> state.copy(image = state.image?.let { it.copy(image = it.image.with(number, hex)) }) }
+    }
 
     /** Puts one block of the file back, exactly as it was. */
-    fun undoBlock(number: Int) = _state.update { state ->
-        state.copy(image = state.image?.let { it.copy(image = it.image.restore(number, it.original)) })
+    fun undoBlock(number: Int) {
+        Log.trace(TAG) { "undo block $number" }
+        _state.update { state -> state.copy(image = state.image?.let { it.copy(image = it.image.restore(number, it.original)) }) }
     }
 
     /** As a new file. The one that was opened stays. */
@@ -167,6 +182,8 @@ class LibraryViewModel(
     fun emulate() = withImage(work::emulate)
 
     private fun show(card: Card) {
+        // Never its name or ID.
+        if (_state.value.open?.card?.id != card.id) Log.trace(TAG) { "open a card: ${card.family}" }
         work.collect(card)
         val open = OpenCard(card, cards.dumps(card.id), cards.keys(card.id), cards.key(card.id))
         _state.update { it.copy(open = open) }
@@ -188,6 +205,7 @@ class LibraryViewModel(
     }
 
     fun deleteCard() = withOpenCard { card ->
+        Log.trace(TAG) { "delete the card" }
         close()
         cards.delete(card.id)
         refresh()
@@ -199,6 +217,7 @@ class LibraryViewModel(
     }
 
     fun importDump(source: Uri) = withOpenCard { card ->
+        Log.trace(TAG) { "import a dump" }
         val file = files.read(source)
         cards.addDump(card.id, file.name, file.content)
         if (card.family == Family.MIFARE_CLASSIC) {
@@ -209,32 +228,38 @@ class LibraryViewModel(
     }
 
     fun exportDump(name: String, target: Uri) = withOpenCard { card ->
+        Log.trace(TAG) { "export a dump" }
         files.write(target, cards.readDump(card.id, name))
         show(LibraryMessage.EXPORTED)
     }
 
     fun deleteKeys() = withOpenCard { card ->
+        Log.trace(TAG) { "delete the keys" }
         cards.deleteKeys(card.id)
         showFilesOf(card)
     }
 
     fun deleteDump(name: String) = withOpenCard { card ->
+        Log.trace(TAG) { "delete a dump" }
         cards.deleteDump(card.id, name)
         showFilesOf(card)
     }
 
     fun importDictionary(source: Uri) = file {
+        Log.trace(TAG) { "import a dictionary" }
         val file = files.read(source)
         if (dictionaries.add(file.name, file.content) == null) show(LibraryMessage.NO_KEYS)
         refresh()
     }
 
     fun exportDictionary(name: String, target: Uri) = file {
+        Log.trace(TAG) { "export a dictionary" }
         files.write(target, dictionaries.read(name))
         show(LibraryMessage.EXPORTED)
     }
 
     fun deleteDictionary(name: String) = file {
+        Log.trace(TAG) { "delete a dictionary" }
         dictionaries.delete(name)
         refresh()
     }

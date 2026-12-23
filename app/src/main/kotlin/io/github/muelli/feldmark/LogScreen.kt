@@ -33,7 +33,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -178,10 +177,10 @@ private fun LogActions(
         Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
             SwitchRow(R.string.log_record_trace, state.recordsTrace, onRecordTrace)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onRefresh, Modifier.weight(1f).heightIn(min = 56.dp)) {
+                OutlinedButton(tap(R.string.log_refresh, onRefresh), Modifier.weight(1f).heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.log_refresh))
                 }
-                Button(onExport, Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Button(tap(R.string.log_export, onExport), Modifier.weight(1f).heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.log_export))
                 }
             }
@@ -215,8 +214,8 @@ fun ExportDialog(
                 Text(stringResource(if (redact) redacted else complete))
             }
         },
-        confirmButton = { TextButton(onExport) { Text(stringResource(R.string.log_choose_file)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { SmallButton(R.string.log_choose_file, onExport) },
+        dismissButton = { SmallButton(R.string.cancel, onDismiss) },
     )
 }
 

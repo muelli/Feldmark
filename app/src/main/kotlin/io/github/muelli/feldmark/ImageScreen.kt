@@ -23,7 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -148,7 +147,7 @@ private fun BlockEditor(open: OpenImage, block: Int, viewModel: LibraryViewModel
         if (valid && ClassicImage.isTrailer(block)) Access(open.image.with(block, hex).access(block), block)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                {
+                tap(R.string.image_apply) {
                     viewModel.editBlock(block, hex)
                     onClose()
                 },
@@ -156,15 +155,12 @@ private fun BlockEditor(open: OpenImage, block: Int, viewModel: LibraryViewModel
                 enabled = valid,
             ) { Text(stringResource(R.string.image_apply)) }
             if (block in open.changes) {
-                TextButton(
-                    {
-                        viewModel.undoBlock(block)
-                        onClose()
-                    },
-                    Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.image_undo)) }
+                SmallButton(R.string.image_undo) {
+                    viewModel.undoBlock(block)
+                    onClose()
+                }
             }
-            TextButton(onClose, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
+            SmallButton(R.string.cancel, onClose)
         }
     }
 }

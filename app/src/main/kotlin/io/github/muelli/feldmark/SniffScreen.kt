@@ -42,7 +42,7 @@ fun Sniff(viewModel: SniffViewModel, state: SniffState, enabled: Boolean, modifi
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (kind in SniffKind.entries) {
-                    FilterChip(kind == state.kind, { viewModel.choose(kind) }, { Text(stringResource(label(kind))) }, enabled = enabled)
+                    FilterChip(kind == state.kind, tap(label(kind)) { viewModel.choose(kind) }, { Text(stringResource(label(kind))) }, enabled = enabled)
                 }
             }
         }
