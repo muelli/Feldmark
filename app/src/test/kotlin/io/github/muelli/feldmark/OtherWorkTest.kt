@@ -380,11 +380,11 @@ class OtherWorkTest {
 
         tap("Write newest dump to a card", inPage = true)
         answer(*vicinity(other))
-        answer(size(20))
+        answer(*size(20))
         sees("Overwrite the card $other (ISO 15693) with hf-15-E004015012345678-dump.json?")
         tap("Overwrite")
         answer(*vicinity(other))
-        answer(size(20))
+        answer(*size(20))
         assertThat(command).isEqualTo("hf 15 csetuid -u E004015012345678")
         answer("[-] tag doesn't look like a blank/magic Gen1 tag ( fail )", code = -10)
         assertThat(command).isEqualTo("hf 15 csetuid -u E004015012345678 --v2")
@@ -395,16 +395,17 @@ class OtherWorkTest {
         sees("Card written")
     }
 
-    private fun size(blocks: Int) = "[+]     4 ( or 3 ) bytes/blocks x $blocks blocks"
+    private fun size(blocks: Int) = arrayOf("[+]     4 ( or 3 ) bytes/blocks x $blocks blocks", "[+]     ${4 * blocks} total bytes")
+    private val slix2 = """{"Card": {"bytesperpage": "04", "pagescount": "5000"}}""".encodeToByteArray()
     private fun block(content: String) = "[=] $content | 0 | ...."
     private val old = "E0 04 01 08 12 34 56 78"
     private val new = "E0 04 01 08 11 22 33 44"
     private fun restored() = host.engine.calls.filter { "restore" in it }
 
     /** On the antenna is a magic card of the third kind, before or [after] it was finalised. */
-    private fun third(after: Boolean = false) {
+    private fun third(after: Boolean = false, blocks: Int = 80) {
         assertThat(command).isEqualTo("hf 15 info")
-        answer(size(80))
+        answer(*size(blocks))
         assertThat(command).isEqualTo("hf 15 rdbl -* -b 20")
         answer(block(if (after) "00 00 00 00" else "A5 2B 44 2C"))
         if (after) return
@@ -414,9 +415,30 @@ class OtherWorkTest {
 
     private fun askForSlix2(id: String) {
         open(Family.ISO15693, "ISO 15693", old)
-        import("pass.json", "{}".encodeToByteArray())
+        import("pass.json", slix2)
         tap("Write newest dump to a card", inPage = true)
         answer(*vicinity(id))
+    }
+
+    @Test
+    fun aDumpThatDoesNotFitIsNotWritten() {
+        askForSlix2(new)
+        answer(*size(64))
+        sees("This card is too small for the dump.")
+        assertThat(restored()).isEmpty()
+    }
+
+    @Test
+    fun aCardThatGotSmallerIsNotCalledWritten() {
+        askForSlix2(old)
+        third()
+        tap("Overwrite")
+        answer(*vicinity(old))
+        third()
+        answer("[+] Finalize ( ok )")
+        third(after = true, blocks = 56)
+        answer("[=] Done!")
+        sees("Some blocks were not written.")
     }
 
     @Test
@@ -481,7 +503,7 @@ class OtherWorkTest {
     @Test
     fun aCardThatDoesNotSayWhatItIsStaysAsItIs() {
         askForSlix2(old)
-        answer(size(80))
+        answer(*size(80))
         answer("[!!] iso15693 command failed", code = -16)
         sees("No card found.")
         assertThat(restored()).isEmpty()
@@ -503,10 +525,10 @@ class OtherWorkTest {
         val other = vicinity("E0 04 01 50 11 22 33 44")
         tap("Write newest dump to a card", inPage = true)
         answer(*other)
-        answer(size(20))
+        answer(*size(20))
         tap("Overwrite")
         answer(*other)
-        answer(size(20))
+        answer(*size(20))
         repeat(2) { answer("[-] Setting new UID ( fail )", code = -10) }
         sees("This card cannot take another ID.")
         assertThat(host.engine.calls.filter { "restore" in it }).isEmpty()

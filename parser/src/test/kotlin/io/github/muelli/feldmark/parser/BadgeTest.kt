@@ -54,7 +54,9 @@ class BadgeTest {
     @Test
     fun blocksOfAVicinityCard() {
         assertThat(CardOutput.blocks(golden("hf-15-info-iso15693-slix2"))).isEqualTo(80)
+        assertThat(CardOutput.bytes(golden("hf-15-info-iso15693-slix2"))).isEqualTo(320)
         assertThat(CardOutput.blocks(golden("hf-15-info-iso15693-plain"))).isNull()
+        assertThat(CardOutput.bytes(golden("hf-15-info-iso15693-plain"))).isNull()
         assertThat(CardOutput.block(golden("hf-15-rdbl"))).isEqualTo("A52B442C")
         assertThat(CardOutput.refused(golden("hf-15-rdbl"))).isFalse()
         assertThat(CardOutput.block(listOf("[=] A5 2B 44 2C | - | .+D,"))).isEqualTo("A52B442C")

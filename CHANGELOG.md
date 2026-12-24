@@ -34,6 +34,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ### Fixed
 - Magic ISO 15693 cards of the kind V3, often sold as SLIX2: writing a dump before the card was finalised would have broken it for good. The app now finalises it first, and says that its ID cannot change after that.
+- ISO 15693 cards that are too small for a dump are not written. Before, the app wrote what fitted, and said "Card written".
 - The hardnested attack on cards with a good random number generator. The app lacked the tables that it needs, and over Wi-Fi and Bluetooth, the client did not wait long enough for the Proxmark.
 - The search for keys says when the card does not answer. Before, it tried all keys in vain without a word.
 - Stop also works while the Proxmark cannot reach the card. Before, a search for keys then went on until you forced it to stop.

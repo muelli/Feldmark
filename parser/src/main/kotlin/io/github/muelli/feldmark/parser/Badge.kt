@@ -49,6 +49,7 @@ object CardOutput {
 
     private val BLOCK = Regex("""^\[=] ((?:[0-9A-F]{2} )+)\| *(?:\d+|-) *\|""")
     private val BLOCKS = Regex("""bytes/blocks x (\d+) blocks""")
+    private val BYTES = Regex("""(\d+) total bytes""")
 
     private fun find(lines: List<String>, pattern: Regex) = lines.firstNotNullOfOrNull { pattern.find(it.withoutColours())?.groupValues?.get(1)?.trim() }
     private fun has(lines: List<String>, vararg texts: String) = lines.any { line -> texts.any { it in line.withoutColours() } }
@@ -79,6 +80,9 @@ object CardOutput {
 
     /** The output of `hf 15 info`: how many blocks the card has. Not all cards say it. */
     fun blocks(lines: List<String>): Int? = find(lines, BLOCKS)?.toInt()
+
+    /** The same, in bytes. */
+    fun bytes(lines: List<String>): Int? = find(lines, BYTES)?.toInt()
 
     /** The output of `hf 15 rdbl`. */
     fun block(lines: List<String>): String? = find(lines, BLOCK)?.replace(" ", "")
