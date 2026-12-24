@@ -57,7 +57,7 @@ fun OtherActions(viewModel: LibraryViewModel, open: OpenCard, work: WorkState?, 
         Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LowBattery(engine)
+        BatteryWarning(engine)
         if (work != null) WorkProgress(work, engine, onStop)
         when {
             work?.running == true -> Unit

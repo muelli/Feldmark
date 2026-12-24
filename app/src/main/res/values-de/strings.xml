@@ -189,6 +189,7 @@
     <string name="device_battery">Akku</string>
     <string name="device_firmware">Firmware</string>
     <string name="battery_low">Der Akku des Proxmark ist bei %1$d %%. Lade ihn vor längeren Aufgaben auf.</string>
+    <string name="battery_hot">Der Akku des Proxmark hat beim Laden %1$d °C. Zieh das Kabel ab und lass ihn vor längeren Aufgaben abkühlen. Geht der Proxmark aus, drück seinen Knopf.</string>
     <string name="firmware_older">Die Firmware dieses Proxmark ist älter, als Feldmark erwartet. Manche Funktionen können langsam sein oder fehlschlagen.</string>
     <string name="firmware_different">Die Firmware dieses Proxmark ist nicht die, die Feldmark erwartet. Manche Funktionen können fehlschlagen.</string>
     <string name="device_module">Firmware des Funkmoduls</string>

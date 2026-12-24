@@ -143,7 +143,7 @@ Do the parts that you have cards for. Use only cards, chips and readers that you
 6. iCLASS legacy: tap Find key and read card. Expected: the key and a dump. Compare them with those of the desktop client.
 7. Tap Write newest dump to a card with a blank iCLASS card. Expected: "Card written". Read the blank and compare blocks 6 and up.
 8. iCLASS reader with a site key: tap Get key from a reader and hold the antenna to it. Expected: after less than a minute "The key of the reader's site is saved."
-9. ISO 15693 or a ski pass: tap Read card. Expected: a dump. Then write it to a magic ISO 15693 card. Expected: "Card written", and a scan shows the number of the first card. Note the kind of the magic card.
+9. ISO 15693 or a ski pass: tap Read card. Expected: a dump. Then write it to a magic ISO 15693 card. Expected: "Card written", and a scan shows the number of the first card. Note the kind of the magic card. If the question says that the card takes an ID only once, that is meant: use a card that you can spare.
 10. NTAG or Ultralight: tap Read card. Then write the dump to a magic card, and emulate it with a phone as the reader.
 11. Export the log with redaction on.
 

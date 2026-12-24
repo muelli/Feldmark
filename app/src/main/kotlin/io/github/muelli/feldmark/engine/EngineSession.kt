@@ -37,6 +37,7 @@ data class EngineState(
     val battery: String? = null,
 ) {
     val lowBattery: Int? get() = DeviceOutput.lowBattery(battery)
+    val hotBattery: Int? get() = DeviceOutput.hotBattery(battery)
     val lines: List<String> get() = console.drop(start)
 
     /** Without the oldest lines if there are too many. */
