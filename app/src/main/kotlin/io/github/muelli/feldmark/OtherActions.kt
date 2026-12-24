@@ -57,7 +57,7 @@ fun OtherActions(viewModel: LibraryViewModel, open: OpenCard, work: WorkState?, 
         Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LowBattery(engine)
+        BatteryWarning(engine)
         if (work != null) WorkProgress(work, engine, onStop)
         when {
             work?.running == true -> Unit
@@ -93,6 +93,7 @@ fun question(card: Card, kind: WorkKind, target: WriteTarget): String {
         else -> listOfNotNull(
             stringResource(R.string.question_card, tag.id.orEmpty(), tag.magic.firstOrNull() ?: tag.name, target.dump),
             if (card.family == Family.ICLASS) stringResource(R.string.question_iclass) else null,
+            if (target.finalise) stringResource(R.string.question_finalise) else null,
             if (target.complete) null else stringResource(R.string.question_incomplete),
         ).joinToString("\n\n")
     }

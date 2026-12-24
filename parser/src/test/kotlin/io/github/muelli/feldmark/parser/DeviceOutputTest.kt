@@ -30,6 +30,18 @@ class DeviceOutputTest {
         assertThat(DeviceOutput.lowBattery(null)).isNull()
     }
 
+    @Test
+    fun aHotBatteryThatIsCharged() {
+        fun hot(charge: String) = DeviceOutput.hotBattery(DeviceOutput.battery(listOf("[#]   Charge.............. $charge")))
+        assertThat(hot("39 %  3.98 V  \u001B[31m50.7 C\u001B[0m  \u001B[32mcharging\u001B[0m 252 mA")).isEqualTo(50)
+        assertThat(hot("9 %  3.31 V  45.1 C  pre-charge 40 mA")).isEqualTo(45)
+        assertThat(hot("39 %  3.98 V  45.0 C  charging 252 mA")).isNull()
+        assertThat(hot("39 %  3.72 V  50.7 C  discharging 240 mA, ~0 h 45 min left")).isNull()
+        assertThat(hot("100 %  4.20 V  46.0 C  idle")).isNull()
+        assertThat(hot("9 %  3.31 V  -5.1 C  charging 40 mA")).isNull()
+        assertThat(DeviceOutput.hotBattery(null)).isNull()
+    }
+
     private fun version(proxmark: String, warning: Boolean = true) = listOf(
         " [ Client ]", "  Iceman/master/1a6737804 2026-12-22 05:56:05 0123abcde", "  Compiler.................. Clang",
         " [ ARM ]", "  Bootrom.... Iceman/master/v4 2026-12-23 10:00:00 0123abcde", "  OS......... $proxmark",

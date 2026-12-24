@@ -27,11 +27,13 @@ import io.github.muelli.feldmark.parser.MifareClassic
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 
-/** Without a warning, the only sign of an empty battery is a lost connection. */
+/** Without a warning, the only sign of an empty battery is a lost connection. Long work while charging makes it hot. */
 @Composable
-fun LowBattery(engine: EngineState) {
-    val level = engine.lowBattery?.takeIf { engine.link == Link.CONNECTED } ?: return
-    Text(stringResource(R.string.battery_low, level), color = MaterialTheme.colorScheme.error)
+fun BatteryWarning(engine: EngineState) {
+    if (engine.link != Link.CONNECTED) return
+    val warning = engine.lowBattery?.let { stringResource(R.string.battery_low, it) }
+        ?: engine.hotBattery?.let { stringResource(R.string.battery_hot, it) }
+    if (warning != null) Text(warning, color = MaterialTheme.colorScheme.error)
 }
 
 /** How far the work is, and how it ended. [known] of [total] keys of a MIFARE Classic are known. */

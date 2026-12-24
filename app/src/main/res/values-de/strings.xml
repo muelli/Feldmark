@@ -155,6 +155,7 @@
     <string name="question_erase_go">Löschen</string>
     <string name="question_card">Karte %1$s (%2$s) mit %3$s überschreiben?</string>
     <string name="question_iclass">Ihre eigene Nummer und ihr Schlüssel bleiben. Ein Leser, der sie prüft, lehnt die Kopie vielleicht ab.</string>
+    <string name="question_finalise">Diese Magic-Karte nimmt nur einmal eine ID an. Danach lässt sich ihre ID nie wieder ändern.</string>
     <string name="question_incomplete">Dieser Dump ist unvollständig. Der Rest der Karte bleibt, wie er ist.</string>
     <string name="key_elite">%1$s, nur für einen Standort (Elite)</string>
     <string name="write_once">Ihre ID lässt sich nur einmal schreiben.</string>
@@ -188,6 +189,7 @@
     <string name="device_battery">Akku</string>
     <string name="device_firmware">Firmware</string>
     <string name="battery_low">Der Akku des Proxmark ist bei %1$d %%. Lade ihn vor längeren Aufgaben auf.</string>
+    <string name="battery_hot">Der Akku des Proxmark hat beim Laden %1$d °C. Zieh das Kabel ab und lass ihn vor längeren Aufgaben abkühlen. Geht der Proxmark aus, drück seinen Knopf.</string>
     <string name="firmware_older">Die Firmware dieses Proxmark ist älter, als Feldmark erwartet. Manche Funktionen können langsam sein oder fehlschlagen.</string>
     <string name="firmware_different">Die Firmware dieses Proxmark ist nicht die, die Feldmark erwartet. Manche Funktionen können fehlschlagen.</string>
     <string name="device_module">Firmware des Funkmoduls</string>

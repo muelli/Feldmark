@@ -191,6 +191,17 @@ class CardWorkTest {
     }
 
     @Test
+    fun aHotBatteryIsNamedBeforeLongWork() {
+        val warning = "The battery of the Proxmark is at 47 °C while it charges."
+        host.session.execute("hw status")
+        answer("[#]   Charge.............. 60 %  3.98 V  47.7 C  discharging 240 mA, ~1 h 9 min left")
+        compose.onNodeWithText(warning, substring = true).assertDoesNotExist()
+        host.session.execute("hw status")
+        answer("[#]   Charge.............. 60 %  3.98 V  47.7 C  charging 250 mA")
+        compose.onNodeWithText(warning, substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun aCardOutOfReachIsNamedDuringTheSearch() {
         tap("Find keys and read card")
         answer("[+]  UID: 9A 3B 5C 7D ")

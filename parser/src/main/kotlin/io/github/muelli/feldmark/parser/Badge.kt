@@ -47,6 +47,10 @@ object CardOutput {
     private val PASSWORD = Regex("""found valid password: \[ ([0-9A-F]{8}) ]""")
     private val CONFIGURATION = Regex("""Block0\.+ ([0-9A-F]{8})""")
 
+    private val BLOCK = Regex("""^\[=] ((?:[0-9A-F]{2} )+)\| *(?:\d+|-) *\|""")
+    private val BLOCKS = Regex("""bytes/blocks x (\d+) blocks""")
+    private val BYTES = Regex("""(\d+) total bytes""")
+
     private fun find(lines: List<String>, pattern: Regex) = lines.firstNotNullOfOrNull { pattern.find(it.withoutColours())?.groupValues?.get(1)?.trim() }
     private fun has(lines: List<String>, vararg texts: String) = lines.any { line -> texts.any { it in line.withoutColours() } }
 
@@ -70,6 +74,21 @@ object CardOutput {
 
     /** The output of `hf 15 csetuid`. */
     fun uidSet(lines: List<String>): Boolean = has(lines, "Setting new UID ( ok )")
+
+    /** The output of `hf 15 cfinalize`. */
+    fun finalised(lines: List<String>): Boolean = has(lines, "Finalize ( ok )")
+
+    /** The output of `hf 15 info`: how many blocks the card has. Not all cards say it. */
+    fun blocks(lines: List<String>): Int? = find(lines, BLOCKS)?.toInt()
+
+    /** The same, in bytes. */
+    fun bytes(lines: List<String>): Int? = find(lines, BYTES)?.toInt()
+
+    /** The output of `hf 15 rdbl`. */
+    fun block(lines: List<String>): String? = find(lines, BLOCK)?.replace(" ", "")
+
+    /** The card heard an `hf 15` command and does not want to do it. */
+    fun refused(lines: List<String>): Boolean = has(lines, "card returned error")
 
     /** The output of `hf mfu dump`. The card keeps some pages to itself without a password. */
     fun partialDump(lines: List<String>): Boolean = has(lines, "Partial dump created")

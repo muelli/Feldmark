@@ -380,17 +380,142 @@ class OtherWorkTest {
 
         tap("Write newest dump to a card", inPage = true)
         answer(*vicinity(other))
+        answer(*size(20))
         sees("Overwrite the card $other (ISO 15693) with hf-15-E004015012345678-dump.json?")
         tap("Overwrite")
         answer(*vicinity(other))
+        answer(*size(20))
         assertThat(command).isEqualTo("hf 15 csetuid -u E004015012345678")
         answer("[-] tag doesn't look like a blank/magic Gen1 tag ( fail )", code = -10)
-        assertThat(command).isEqualTo("hf 15 csetuid -u E004015012345678 --v3")
+        assertThat(command).isEqualTo("hf 15 csetuid -u E004015012345678 --v2")
         answer("[+] Setting new UID ( ok )")
         assertThat(command).matches("hf 15 restore -f \\S+/feldmark-dump\\.json")
         answer("[=] Done!")
         answer(*vicinity(uid))
         sees("Card written")
+    }
+
+    private fun size(blocks: Int) = arrayOf("[+]     4 ( or 3 ) bytes/blocks x $blocks blocks", "[+]     ${4 * blocks} total bytes")
+    private val slix2 = """{"Card": {"bytesperpage": "04", "pagescount": "5000"}}""".encodeToByteArray()
+    private fun block(content: String) = "[=] $content | 0 | ...."
+    private val old = "E0 04 01 08 12 34 56 78"
+    private val new = "E0 04 01 08 11 22 33 44"
+    private fun restored() = host.engine.calls.filter { "restore" in it }
+
+    /** On the antenna is a magic card of the third kind, before or [after] it was finalised. */
+    private fun third(after: Boolean = false, blocks: Int = 80) {
+        assertThat(command).isEqualTo("hf 15 info")
+        answer(*size(blocks))
+        assertThat(command).isEqualTo("hf 15 rdbl -* -b 20")
+        answer(block(if (after) "00 00 00 00" else "A5 2B 44 2C"))
+        if (after) return
+        assertThat(command).isEqualTo("hf 15 rdbl -* -b 21")
+        answer(block("21 AE 93 00"))
+    }
+
+    private fun askForSlix2(id: String) {
+        open(Family.ISO15693, "ISO 15693", old)
+        import("pass.json", slix2)
+        tap("Write newest dump to a card", inPage = true)
+        answer(*vicinity(id))
+    }
+
+    @Test
+    fun aDumpThatDoesNotFitIsNotWritten() {
+        askForSlix2(new)
+        answer(*size(64))
+        sees("This card is too small for the dump.")
+        assertThat(restored()).isEmpty()
+    }
+
+    @Test
+    fun aCardThatGotSmallerIsNotCalledWritten() {
+        askForSlix2(old)
+        third()
+        tap("Overwrite")
+        answer(*vicinity(old))
+        third()
+        answer("[+] Finalize ( ok )")
+        third(after = true, blocks = 56)
+        answer("[=] Done!")
+        sees("Some blocks were not written.")
+    }
+
+    @Test
+    fun aMagicCardIsFinalisedBeforeItGetsContents() {
+        askForSlix2(new)
+        third()
+        sees("This magic card takes an ID only once.")
+        tap("Overwrite")
+        answer(*vicinity(new))
+        third()
+        assertThat(command).isEqualTo("hf 15 csetuid -u E004010812345678 --v3")
+        answer("[+] Setting new UID ( ok )")
+        assertThat(command).isEqualTo("hf 15 cfinalize -y")
+        answer("[+] Finalize ( ok )")
+        third(after = true)
+        assertThat(command).startsWith("hf 15 restore -f ")
+        answer("[=] Done!")
+        answer(*vicinity(old))
+        sees("Card written")
+    }
+
+    @Test
+    fun anUnfinishedCardWithTheRightNumberGetsNoContentsEither() {
+        askForSlix2(old)
+        third()
+        sees("This magic card takes an ID only once.")
+        tap("Overwrite")
+        answer(*vicinity(old))
+        third()
+        assertThat(command).isEqualTo("hf 15 cfinalize -y")
+        answer("[-] Finalize ( fail )", code = -10)
+        sees("That did not work.")
+        assertThat(restored()).isEmpty()
+    }
+
+    @Test
+    fun aCardThatIsStillUnfinishedGetsNoContents() {
+        askForSlix2(old)
+        third()
+        tap("Overwrite")
+        answer(*vicinity(old))
+        third()
+        answer("[+] Finalize ( ok )")
+        third()
+        sees("That did not work.")
+        assertThat(restored()).isEmpty()
+    }
+
+    @Test
+    fun aFinishedCardIsAnOrdinaryOne() {
+        askForSlix2(old)
+        third(after = true)
+        compose.onNodeWithText("only once", substring = true).assertDoesNotExist()
+        tap("Overwrite")
+        answer(*vicinity(old))
+        // Another one, with the same number.
+        third()
+        sees("This is no longer the card that you confirmed.")
+        assertThat(restored()).isEmpty()
+    }
+
+    @Test
+    fun aCardThatDoesNotSayWhatItIsStaysAsItIs() {
+        askForSlix2(old)
+        answer(*size(80))
+        answer("[!!] iso15693 command failed", code = -16)
+        sees("No card found.")
+        assertThat(restored()).isEmpty()
+    }
+
+    @Test
+    fun aCardWithoutTheseBlocksIsAnOrdinaryOne() {
+        askForSlix2(old)
+        answer("[=] no answer to the question for its size")
+        assertThat(command).isEqualTo("hf 15 rdbl -* -b 20")
+        answer("[!!] iso15693 card returned error 16: The specified block is not available (doesn't exist).", code = -12)
+        sees("Overwrite the card $old")
     }
 
     @Test
@@ -400,9 +525,11 @@ class OtherWorkTest {
         val other = vicinity("E0 04 01 50 11 22 33 44")
         tap("Write newest dump to a card", inPage = true)
         answer(*other)
+        answer(*size(20))
         tap("Overwrite")
         answer(*other)
-        repeat(3) { answer("[-] Setting new UID ( fail )", code = -10) }
+        answer(*size(20))
+        repeat(2) { answer("[-] Setting new UID ( fail )", code = -10) }
         sees("This card cannot take another ID.")
         assertThat(host.engine.calls.filter { "restore" in it }).isEmpty()
     }

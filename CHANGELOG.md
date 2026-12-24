@@ -29,10 +29,12 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The Proxmark client runs in its own process, so a crash does not end the app. Commands can be typed, and stopped while they run.
 - Device settings: battery, firmware, passkey, paired devices, name, Wi-Fi network, and when the Proxmark switches off.
 - German. Shortcuts on the app icon, vibration for good and bad news, tabs at the side on wide screens, and a choice of colours.
-- A warning when the battery of the Proxmark is nearly empty.
+- A warning when the battery of the Proxmark is nearly empty, or too hot while it charges.
 - The app says when the firmware of the Proxmark is older than it expects, or another one.
 
 ### Fixed
+- Magic ISO 15693 cards of the kind V3, often sold as SLIX2: writing a dump before the card was finalised would have broken it for good. The app now finalises it first, and says that its ID cannot change after that.
+- ISO 15693 cards that are too small for a dump are not written. Before, the app wrote what fitted, and said "Card written".
 - The hardnested attack on cards with a good random number generator. The app lacked the tables that it needs, and over Wi-Fi and Bluetooth, the client did not wait long enough for the Proxmark.
 - The search for keys says when the card does not answer. Before, it tried all keys in vain without a word.
 - Stop also works while the Proxmark cannot reach the card. Before, a search for keys then went on until you forced it to stop.

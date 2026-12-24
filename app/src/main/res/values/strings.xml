@@ -156,6 +156,7 @@
     <string name="question_erase_go">Erase</string>
     <string name="question_card">Overwrite the card %1$s (%2$s) with %3$s?</string>
     <string name="question_iclass">Its own number and its key stay. A reader that checks them may refuse the copy.</string>
+    <string name="question_finalise">This magic card takes an ID only once. After that, its ID can never change again.</string>
     <string name="question_incomplete">This dump is incomplete. The rest of the card stays as it is.</string>
     <string name="key_elite">%1$s, for one site only (elite)</string>
     <string name="write_once">Its ID can be written only once.</string>
@@ -189,6 +190,7 @@
     <string name="device_battery">Battery</string>
     <string name="device_firmware">Firmware</string>
     <string name="battery_low">The battery of the Proxmark is at %1$d %%. Charge it before long work.</string>
+    <string name="battery_hot">The battery of the Proxmark is at %1$d °C while it charges. Unplug it and let it cool down before long work. If it switches off, press its button.</string>
     <string name="firmware_older">The firmware of this Proxmark is older than Feldmark expects. Some functions can be slow or fail.</string>
     <string name="firmware_different">The firmware of this Proxmark is not the one that Feldmark expects. Some functions can fail.</string>
     <string name="device_module">Firmware of the wireless module</string>

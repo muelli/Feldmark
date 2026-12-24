@@ -28,6 +28,19 @@ object IclassDump {
     fun last(content: ByteArray): Int = minOf(content[BLOCK].toInt() and 0xFF, content.size / BLOCK - 1)
 }
 
+/** The client's `.json` of an ISO 15693 card. */
+object Iso15693Dump {
+    private fun number(content: String, name: String): Int? =
+        // One or two bytes, the lower one first.
+        Regex(""""$name": *"([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})?"""").find(content)?.let { (it.groupValues[2] + it.groupValues[1]).toInt(16) }
+
+    /** How much the card holds. Null if the file does not say. */
+    fun bytes(content: ByteArray): Int? {
+        val text = content.decodeToString()
+        return (number(text, "pagescount") ?: return null) * (number(text, "bytesperpage") ?: return null)
+    }
+}
+
 /** The client's `.bin` of a MIFARE Ultralight or NTAG: a header with the version, then 4 bytes per page. */
 object UltralightDump {
     private const val HEADER = 56

@@ -10,7 +10,8 @@ the synthetic recordings for :replay and the golden output for :parser. All card
 The cards "blank-gen1a" and "blank-gen2" can be written, the ID included. "mifare-classic-keys" has contents, and
 keys to find. With --reader, a reader is there too: it
 tries to log in to the card that the client imitates. The iCLASS, ISO 15693 and NTAG cards have contents too.
-"iso15693-magic" and "ntag215-magic" take another ID.
+"iso15693-magic" and "ntag215-magic" take another ID. "iso15693-magic-v3" does so until it is finalised, and is
+broken for good by a wrong write before that.
 
 A low frequency tag can be on the antenna too: --low em410x, or a capture in the client's own format.
 --low t5577 is a chip that can be written, and t5577-password is one that is locked.
@@ -37,7 +38,7 @@ ENCRYPTED_NONCE, DOWNLOAD_EML, DOWNLOADED_EML, BREAK_LOOP = 0x0732, 0x0110, 0x01
 T55XX_WRITE, HID_CLONE, EM410X_CLONE, T55XX_WAKEUP = 0x0215, 0x0210, 0x0211, 0x0224
 LF_UPLOAD, LF_SIMULATE, HID_SIMULATE = 0x0209, 0x020A, 0x020C
 FSK_SIMULATE, ASK_SIMULATE, PSK_SIMULATE, NRZ_SIMULATE = 0x021E, 0x021F, 0x0220, 0x0232
-SET_UID_15, SET_UID_15_V2, SET_UID_15_V3 = 0x0316, 0x0333, 0x0334
+SET_UID_15, SET_UID_15_V2, SET_UID_15_V3, FINALIZE_15 = 0x0316, 0x0333, 0x0334, 0x0335
 SIMULATE_15, CLEAR_15, SET_15, GET_15 = 0x0311, 0x0330, 0x0331, 0x0332
 DUMP_ICLASS, SIMULATE_ICLASS, SET_ICLASS, CHECK_ICLASS, RESTORE_ICLASS = 0x0391, 0x0393, 0x0398, 0x039A, 0x039B
 SIMULATE_14A, READ_CARD_UL, WRITE_BLOCK_UL, CONFIG_14A, SET_CONFIG_14A = 0x0384, 0x0721, 0x0722, 0x03B1, 0x03B2
@@ -340,7 +341,7 @@ class Card15:
         self.blocks = [bytes([block]) * 4 for block in range(self.info[3] + 1)] if self.info else []
 
     def answer(self, command, data):
-        if command in (SET_UID_15, SET_UID_15_V2, SET_UID_15_V3):
+        if command in (SET_UID_15, SET_UID_15_V2, SET_UID_15_V3, FINALIZE_15):
             if command == self.magic:
                 self.uid = data[:8][::-1]
             # The second kind does not tell whether it worked.
@@ -365,6 +366,41 @@ class Card15:
                 return [(SUCCESS, crc_15(b"\0"))]
             return [(SUCCESS, crc_15(b"\0" + (b"\0" if sent[0] & 0x40 else b"") + self.blocks[rest[0]]))]
         return [(SUCCESS, crc_15(b"\x01\x01"))]  # not supported
+
+
+class CardMagicV3(Card15):
+    """A magic card of the third kind, see doc/magic_cards_notes.md of the client. Until it is finalised, its first
+    0x18 blocks are not memory: the ID is in 0x10 and 0x11, and a wrong word in 0x14 or 0x15 breaks it for good."""
+
+    OPEN = [bytes.fromhex("A52B442C"), bytes.fromhex("21AE9300")]
+    CLOSE = [bytes.fromhex("A52B442C"), bytes.fromhex("69E25D00")]
+
+    def __init__(self, uid):
+        super().__init__(uid, "0F00004F0301")
+        self.blocks = [bytes(4)] * len(self.blocks)
+        self.blocks[0x14:0x16] = self.OPEN
+        self.open, self.broken = True, False
+
+    def answer(self, command, data):
+        if self.broken:
+            return None
+        if command in (SET_UID_15_V3, FINALIZE_15):
+            if not self.open:
+                return [(WRONG_ANSWER, b"")]
+            if command == SET_UID_15_V3:
+                self.uid = data[:8][::-1]
+            else:
+                self.blocks, self.open = self.blocks[0x18:] + [bytes(4)] * 0x18, False
+            return [(SUCCESS, b"")]
+        if self.open and command == COMMAND_15 and data[4] == 0x21:
+            block, content = data[13], data[14:18]
+            if block in (0x10, 0x11):
+                start = 4 * (block - 0x10)
+                self.uid = self.uid[:start] + content + self.uid[start + 4:]
+            elif block in (0x14, 0x15) and content != self.CLOSE[block - 0x14]:
+                self.broken = True
+                return None
+        return super().answer(command, data)
 
 
 class CardIclass:
@@ -417,7 +453,9 @@ CARDS = {
     "iso15693-em": Card15("E016246612345678", "0F0000330302"),
     "iso15693-slix": Card15("E004015012345678", "0F00001B0301"),
     "iso15693-plain": Card15("E007800012345678", ""),
-    "iso15693-magic": Card15("E004015011223344", "0F00001B0301", SET_UID_15_V3),
+    "iso15693-slix2": Card15("E004010812345678", "0F00004F0301"),
+    "iso15693-magic": Card15("E004015011223344", "0F00001B0301", SET_UID_15),
+    "iso15693-magic-v3": CardMagicV3("E004010811223344"),
     "iclass-legacy": CardIclass("1A2B3C01F8FF12E0", "FFFFFFFFFFFFFFFF", "AEA684A6DAB23278", "572782b2"),
     "iclass-se": CardIclass("1A2B3C01F8FF12E0", "FFFFFF0006FFFFFF"),
 }

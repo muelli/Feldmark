@@ -37,6 +37,7 @@ enum class WorkStatus {
 /**
  * The card on the antenna that shall be overwritten. [method] is for a MIFARE Classic. [key] opens the card.
  * [dump] is the name of the file that goes on it, and [complete] is false if some of its contents are missing.
+ * [finalise]: the card takes its ID only once, and no contents before that.
  */
 data class WriteTarget(
     val tag: Tag,
@@ -44,6 +45,7 @@ data class WriteTarget(
     val key: CardKey? = null,
     val dump: String? = null,
     val complete: Boolean = true,
+    val finalise: Boolean = false,
 )
 
 data class WorkState(

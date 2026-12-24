@@ -12,6 +12,7 @@ import io.github.muelli.feldmark.store.CardKey
 import io.github.muelli.feldmark.store.CardStore
 import io.github.muelli.feldmark.store.Dump
 import io.github.muelli.feldmark.store.IclassDump
+import io.github.muelli.feldmark.store.Iso15693Dump
 import io.github.muelli.feldmark.store.UltralightDump
 
 /** What the 13.56 MHz families have in common: a card has a number, and its newest dump is what goes on another one. */
@@ -165,26 +166,74 @@ internal class Iso15693Work(runner: WorkRunner, cards: CardStore, files: CardFil
 
     override suspend fun work(card: Card, kind: WorkKind): WorkStatus = when (kind) {
         WorkKind.DUMP -> check(card.uid) ?: read(card, "hf 15 dump")
-        WorkKind.WRITE -> newest(card).let { runner.confirm(WriteTarget(findCard(), dump = it)) }
+        WorkKind.WRITE -> prepare(card)
         WorkKind.EMULATE -> emulate(card, "hf 15 eload", "hf 15 sim")
         else -> error("not for this card")
     }
 
+    private suspend fun prepare(card: Card): WorkStatus {
+        val dump = newest(card)
+        val tag = findCard()
+        val info = info()
+        // The client drops what does not fit, and says "Done!".
+        if (!fits(card, dump, info)) return WorkStatus.TOO_SMALL
+        return runner.confirm(WriteTarget(tag, dump = dump, finalise = unfinished(info)))
+    }
+
     override suspend fun confirmed(card: Card, kind: WorkKind, target: WriteTarget): WorkStatus {
         check(target.tag.id)?.let { return it }
+        var info = info()
+        // New magic cards can all have the same number.
+        if (unfinished(info) != target.finalise) return WorkStatus.OTHER_CARD
+        val uid = hex(card.uid.orEmpty())
         // Before the contents: a card that cannot take the number shall stay as it is.
-        if (target.tag.id != card.uid && !setUid(hex(card.uid.orEmpty()))) return WorkStatus.NOT_WRITABLE
+        if (target.tag.id != card.uid && !setUid(uid, target.finalise)) return WorkStatus.NOT_WRITABLE
+        if (target.finalise) {
+            if (!CardOutput.finalised(runner.perform("hf 15 cfinalize -y").lines)) return WorkStatus.FAILED
+            // The contents would break a card that is still unfinished.
+            info = info()
+            if (unfinished(info)) return WorkStatus.FAILED
+        }
         val result = withDump(card, target.dump!!) { runner.perform("hf 15 restore -f $it") }
         return when {
-            CardOutput.missedBlocks(result.lines) -> WorkStatus.PARTLY
+            // A finalised card has another layout than before.
+            CardOutput.missedBlocks(result.lines) || !fits(card, target.dump, info) -> WorkStatus.PARTLY
             result.code != 0 -> WorkStatus.FAILED
             else -> verify(card)
         }
     }
 
     /** There are three kinds of magic cards. The second does not say whether it is one, so it comes last. */
-    private suspend fun setUid(uid: String) =
-        listOf("", " --v3", " --v2").any { CardOutput.uidSet(runner.perform("hf 15 csetuid -u $uid$it").lines) }
+    private suspend fun setUid(uid: String, unfinished: Boolean) =
+        (if (unfinished) listOf(" --v3") else listOf("", " --v2")).any { CardOutput.uidSet(runner.perform("hf 15 csetuid -u $uid$it").lines) }
+
+    private suspend fun info() = runner.ask("hf 15 info").lines
+
+    /** True if we cannot know. */
+    private fun fits(card: Card, dump: String, info: List<String>): Boolean {
+        val room = CardOutput.bytes(info) ?: return true
+        return (Iso15693Dump.bytes(cards.readDump(card.id, dump)) ?: 0) <= room
+    }
+
+    /**
+     * A magic card of the third kind has its settings where others have contents, and a wrong word there breaks it
+     * for good. Two blocks tell. Finalising gives it its contents, and fixes its number.
+     */
+    private suspend fun unfinished(info: List<String>): Boolean {
+        val blocks = CardOutput.blocks(info)
+        if (blocks != null && blocks <= SETTINGS.keys.max()) return false
+        return SETTINGS.all { (block, content) ->
+            val lines = runner.ask("hf 15 rdbl -* -b $block").lines
+            val found = CardOutput.block(lines)
+            // Silence says nothing about the card, and a guess could cost it.
+            if (found == null && !CardOutput.refused(lines)) throw WorkEnd(WorkStatus.NO_CARD)
+            found == content
+        }
+    }
+
+    private companion object {
+        val SETTINGS = mapOf(20 to "A52B442C", 21 to "21AE9300")
+    }
 }
 
 /** MIFARE Ultralight and NTAG. Most of them can be read without a password. */

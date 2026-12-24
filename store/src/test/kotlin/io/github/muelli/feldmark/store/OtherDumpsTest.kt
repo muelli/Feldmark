@@ -21,6 +21,17 @@ class OtherDumpsTest {
     }
 
     @Test
+    fun theSizeOfAVicinityCard() {
+        fun bytes(text: String) = Iso15693Dump.bytes(text.encodeToByteArray())
+        assertThat(bytes("""{"Card": {"bytesperpage": "04", "pagescount": "5000", "ic": "01"}}""")).isEqualTo(320)
+        assertThat(bytes("""{"Card": {"bytesperpage": "08", "pagescount": "0001"}}""")).isEqualTo(2048)
+        // Older clients write one byte.
+        assertThat(bytes("""{"Card":{"bytesperpage":"04","pagescount":"1C"}}""")).isEqualTo(112)
+        assertThat(bytes("{}")).isNull()
+        assertThat(bytes("""{"bytesperpage": "04"}""")).isNull()
+    }
+
+    @Test
     fun anIclassIsWrittenUpToTheEndOfItsApplication() {
         val card = ByteArray(32 * 8).also { it[8] = 0x12 }
         assertThat(IclassDump.last(card)).isEqualTo(0x12)

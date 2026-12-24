@@ -30,12 +30,15 @@ object DeviceOutput {
     const val FORGET_PAIRED = "pm5 bwm ble forget --all"
     const val MAX_NAME = 15
     private const val LOW_BATTERY = 20
+    /** In °C. Lithium cells should not be charged above it. The firmware shows higher ones in red. */
+    private const val HOT = 45
     private const val MAX_SSID = 32
     private const val MIN_PASSWORD = 8
     private const val MAX_PASSWORD = 63
 
     private const val MISMATCH = "ARM firmware does not match"
 
+    private val TEMPERATURE = Regex("""(\d+\.\d) C\b""")
     private val SPACES = Regex(" {2,}")
     private val DATE = Regex("""\b\d{4}-\d\d-\d\d\b""")
 
@@ -45,6 +48,10 @@ object DeviceOutput {
     /** The level in per cent if [battery] is nearly empty and nothing charges it. */
     fun lowBattery(battery: String?): Int? =
         battery?.takeIf { "discharging" in it }?.substringBefore(" %")?.toIntOrNull()?.takeIf { it <= LOW_BATTERY }
+
+    /** The temperature in °C if [battery] is too hot for the charging that goes on. */
+    fun hotBattery(battery: String?): Int? =
+        battery?.takeIf { "discharging" !in it && "charg" in it }?.let(TEMPERATURE::find)?.groupValues?.get(1)?.toDouble()?.takeIf { it > HOT }?.toInt()
 
     /** The firmware of the wireless module, from `hw status`. */
     fun module(output: List<String>): String? = field(output, "Firmware")?.substringBefore(", link")
