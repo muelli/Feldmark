@@ -76,6 +76,17 @@ android {
         ignoreAssetsPatterns += "!extras"
     }
 
+    signingConfigs {
+        // Public on purpose: every debug build, from CI or from any computer, installs over the one before.
+        // It must never sign anything else.
+        getByName("debug") {
+            storeFile = file("debug.p12")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             // en-XA and ar-XB test strings and right-to-left layout. Release builds have none.

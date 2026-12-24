@@ -5,6 +5,7 @@ version = 1
 # Only for files that cannot carry an SPDX header. Every other file has one.
 [[annotations]]
 path = [
+    "app/debug.p12",
     "fastlane/**",
     "gradle/verification-metadata.xml",
     "signing/**",
