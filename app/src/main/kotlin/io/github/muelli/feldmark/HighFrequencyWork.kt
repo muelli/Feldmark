@@ -165,15 +165,20 @@ internal class Iso15693Work(runner: WorkRunner, cards: CardStore, files: CardFil
 
     override suspend fun work(card: Card, kind: WorkKind): WorkStatus = when (kind) {
         WorkKind.DUMP -> check(card.uid) ?: read(card, "hf 15 dump")
-        WorkKind.WRITE -> newest(card).let { runner.confirm(WriteTarget(findCard(), dump = it)) }
+        WorkKind.WRITE -> newest(card).let { runner.confirm(WriteTarget(findCard(), dump = it, finalise = unfinished())) }
         WorkKind.EMULATE -> emulate(card, "hf 15 eload", "hf 15 sim")
         else -> error("not for this card")
     }
 
     override suspend fun confirmed(card: Card, kind: WorkKind, target: WriteTarget): WorkStatus {
         check(target.tag.id)?.let { return it }
+        // New magic cards can all have the same number.
+        if (unfinished() != target.finalise) return WorkStatus.OTHER_CARD
+        val uid = hex(card.uid.orEmpty())
         // Before the contents: a card that cannot take the number shall stay as it is.
-        if (target.tag.id != card.uid && !setUid(hex(card.uid.orEmpty()))) return WorkStatus.NOT_WRITABLE
+        if (target.tag.id != card.uid && !setUid(uid, target.finalise)) return WorkStatus.NOT_WRITABLE
+        // The contents would break a card that is still unfinished.
+        if (target.finalise && (!CardOutput.finalised(runner.perform("hf 15 cfinalize -y").lines) || unfinished())) return WorkStatus.FAILED
         val result = withDump(card, target.dump!!) { runner.perform("hf 15 restore -f $it") }
         return when {
             CardOutput.missedBlocks(result.lines) -> WorkStatus.PARTLY
@@ -183,8 +188,28 @@ internal class Iso15693Work(runner: WorkRunner, cards: CardStore, files: CardFil
     }
 
     /** There are three kinds of magic cards. The second does not say whether it is one, so it comes last. */
-    private suspend fun setUid(uid: String) =
-        listOf("", " --v3", " --v2").any { CardOutput.uidSet(runner.perform("hf 15 csetuid -u $uid$it").lines) }
+    private suspend fun setUid(uid: String, unfinished: Boolean) =
+        (if (unfinished) listOf(" --v3") else listOf("", " --v2")).any { CardOutput.uidSet(runner.perform("hf 15 csetuid -u $uid$it").lines) }
+
+    /**
+     * A magic card of the third kind has its settings where others have contents, and a wrong word there breaks it
+     * for good. Two blocks tell. Finalising gives it its contents, and fixes its number.
+     */
+    private suspend fun unfinished(): Boolean {
+        val blocks = CardOutput.blocks(runner.ask("hf 15 info").lines)
+        if (blocks != null && blocks <= SETTINGS.keys.max()) return false
+        return SETTINGS.all { (block, content) ->
+            val lines = runner.ask("hf 15 rdbl -* -b $block").lines
+            val found = CardOutput.block(lines)
+            // Silence says nothing about the card, and a guess could cost it.
+            if (found == null && !CardOutput.refused(lines)) throw WorkEnd(WorkStatus.NO_CARD)
+            found == content
+        }
+    }
+
+    private companion object {
+        val SETTINGS = mapOf(20 to "A52B442C", 21 to "21AE9300")
+    }
 }
 
 /** MIFARE Ultralight and NTAG. Most of them can be read without a password. */

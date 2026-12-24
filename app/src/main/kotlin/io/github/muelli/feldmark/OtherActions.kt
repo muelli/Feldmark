@@ -93,6 +93,7 @@ fun question(card: Card, kind: WorkKind, target: WriteTarget): String {
         else -> listOfNotNull(
             stringResource(R.string.question_card, tag.id.orEmpty(), tag.magic.firstOrNull() ?: tag.name, target.dump),
             if (card.family == Family.ICLASS) stringResource(R.string.question_iclass) else null,
+            if (target.finalise) stringResource(R.string.question_finalise) else null,
             if (target.complete) null else stringResource(R.string.question_incomplete),
         ).joinToString("\n\n")
     }

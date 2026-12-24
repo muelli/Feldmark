@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 info. Card: simulated, iso15693-slix2.
+[=] Using scan mode
+
+[=] --- Tag Information ---------------------------
+[+] UID....... E0 04 01 08 12 34 56 78
+[+] TYPE MATCH NXP (Philips); IC SL2 ICS2602 ( SLIX2 )
+[+] SYSINFO... 00 0F 78 56 34 12 08 01 04 E0 00 00 4F 03 01
+[+] DSFID..... 0x00
+[+] AFI....... 0x00
+[+] IC ref.... 0x01
+[+] Tag memory layout (vendor dependent)
+[+]     4 ( or 3 ) bytes/blocks x 80 blocks
+[+]     320 total bytes

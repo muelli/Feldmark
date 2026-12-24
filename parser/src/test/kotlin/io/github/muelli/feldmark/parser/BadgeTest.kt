@@ -52,9 +52,24 @@ class BadgeTest {
     }
 
     @Test
+    fun blocksOfAVicinityCard() {
+        assertThat(CardOutput.blocks(golden("hf-15-info-iso15693-slix2"))).isEqualTo(80)
+        assertThat(CardOutput.blocks(golden("hf-15-info-iso15693-plain"))).isNull()
+        assertThat(CardOutput.block(golden("hf-15-rdbl"))).isEqualTo("A52B442C")
+        assertThat(CardOutput.refused(golden("hf-15-rdbl"))).isFalse()
+        assertThat(CardOutput.block(listOf("[=] A5 2B 44 2C | - | .+D,"))).isEqualTo("A52B442C")
+        // The client prints this apart from its other output, so it is not in a golden file.
+        val refusal = listOf("[!!] iso15693 card returned error 16: The specified block is not available (doesn't exist).")
+        assertThat(CardOutput.block(refusal)).isNull()
+        assertThat(CardOutput.refused(refusal)).isTrue()
+    }
+
+    @Test
     fun howAWriteEnded() {
         assertThat(CardOutput.uidSet(golden("hf-15-csetuid"))).isTrue()
         assertThat(CardOutput.uidSet(golden("hf-15-csetuid-none"))).isFalse()
+        assertThat(CardOutput.finalised(golden("hf-15-cfinalize"))).isTrue()
+        assertThat(CardOutput.finalised(golden("hf-15-cfinalize-none"))).isFalse()
         assertThat(CardOutput.partialDump(golden("hf-mfu-dump-locked"))).isTrue()
         assertThat(CardOutput.partialDump(golden("hf-mfu-dump"))).isFalse()
         assertThat(CardOutput.missedBlocks(golden("hf-mfu-dump"))).isFalse()

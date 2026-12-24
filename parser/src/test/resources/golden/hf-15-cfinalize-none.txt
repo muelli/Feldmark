@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 cfinalize -y. Card: simulated, iso15693-slix2.
+[=] Finalizing...
+[-] tag is not an un-finalized magic V3 tag
+[?] Hint: Signature not found. Tag might be finalized or not a V3 tag

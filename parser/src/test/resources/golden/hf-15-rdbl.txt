@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Client: 1a6737804. Command: hf 15 rdbl -* -b 20. Card: simulated, iso15693-magic-v3.
+[=] Using scan mode
+
+[=] # 20        |lck| ascii
+[=] ------------+---+------
+[=] A5 2B 44 2C | 0 | .+D,
+[=] ------------+---+------

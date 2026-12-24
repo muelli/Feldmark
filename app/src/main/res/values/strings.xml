@@ -156,6 +156,7 @@
     <string name="question_erase_go">Erase</string>
     <string name="question_card">Overwrite the card %1$s (%2$s) with %3$s?</string>
     <string name="question_iclass">Its own number and its key stay. A reader that checks them may refuse the copy.</string>
+    <string name="question_finalise">This magic card takes an ID only once. After that, its ID can never change again.</string>
     <string name="question_incomplete">This dump is incomplete. The rest of the card stays as it is.</string>
     <string name="key_elite">%1$s, for one site only (elite)</string>
     <string name="write_once">Its ID can be written only once.</string>

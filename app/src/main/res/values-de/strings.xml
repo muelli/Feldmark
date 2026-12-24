@@ -155,6 +155,7 @@
     <string name="question_erase_go">Löschen</string>
     <string name="question_card">Karte %1$s (%2$s) mit %3$s überschreiben?</string>
     <string name="question_iclass">Ihre eigene Nummer und ihr Schlüssel bleiben. Ein Leser, der sie prüft, lehnt die Kopie vielleicht ab.</string>
+    <string name="question_finalise">Diese Magic-Karte nimmt nur einmal eine ID an. Danach lässt sich ihre ID nie wieder ändern.</string>
     <string name="question_incomplete">Dieser Dump ist unvollständig. Der Rest der Karte bleibt, wie er ist.</string>
     <string name="key_elite">%1$s, nur für einen Standort (Elite)</string>
     <string name="write_once">Ihre ID lässt sich nur einmal schreiben.</string>
