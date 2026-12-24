@@ -1,0 +1,20 @@
+Feldmark (io.github.muelli.feldmark): software-freedom report (versionCode 113)
+Generated 2026-12-24 13:31:56Z by GitHub Actions.
+
+== F-Droid scanner (fdroidserver 2.4.6) ==
+Command: fdroid scanner --exit-code feldmark-113-rc.apk
+Result: PASS. No known non-free classes, trackers, or extra signing blocks.
+
+    2026-12-24 13:31:54,958 INFO: Scanning APK with dexdump for known non-free classes.
+    2026-12-24 13:31:56,440 INFO: Scanning APK for extra signing blocks.
+
+== Bundled native libraries ==
+    lib/arm64-v8a/libandroidx.graphics.path.so  (9952 bytes)
+    lib/arm64-v8a/libfeldmark_pm3.so  (11912 bytes)
+    lib/arm64-v8a/libpm3rrg_rdv4.so  (7905232 bytes)
+    lib/x86_64/libandroidx.graphics.path.so  (10104 bytes)
+    lib/x86_64/libfeldmark_pm3.so  (9248 bytes)
+    lib/x86_64/libpm3rrg_rdv4.so  (8340480 bytes)
+
+All code is built from public source; licensing is documented in the
+project repository (LICENSE, NOTICE): https://github.com/muelli/Feldmark

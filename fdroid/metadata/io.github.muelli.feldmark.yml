@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Metadata for the own F-Droid repository, and the draft for f-droid.org. How to submit it: docs/RELEASING.md.
+# AllowedAPKSigningKeys is the SHA-256 of signing/app-cert.pem.
+# scandelete: F-Droid's scanner finds test data and firmware for the Proxmark there. The app contains none of it.
+# scanignore: numbers for a speed test, which the app contains. They are no program.
+
+Categories:
+  - Security
+License: AGPL-3.0-or-later
+AuthorName: Tobias Mueller
+SourceCode: https://github.com/muelli/Feldmark
+IssueTracker: https://github.com/muelli/Feldmark/issues
+Changelog: https://github.com/muelli/Feldmark/releases
+
+AutoName: Feldmark
+
+RepoType: git
+Repo: https://github.com/muelli/Feldmark.git
+Binaries: https://github.com/muelli/Feldmark/releases/download/v%c/feldmark-%c.apk
+
+Builds:
+  - versionName: '1'
+    versionCode: 1
+    commit: v1
+    subdir: app
+    submodules: true
+    gradle:
+      - yes
+    scandelete:
+      - third_party/lz4/tests
+      - third_party/proxmark3/client/deps/linenoise-ng-1.0.1.zip
+      - third_party/proxmark3/client/resources/fpga_pm5.bin
+      - third_party/proxmark3/client/resources/iclass_decryptionkey.bin
+      - third_party/proxmark3/client/resources/iclass_dump.bin
+      - third_party/proxmark3/client/resources/key_retail.bin
+      - third_party/proxmark3/client/resources/proxmark5_ble_wifi_module.bin
+      - third_party/proxmark3/client/resources/sim024.bin
+      - third_party/proxmark3/tools
+      - third_party/proxmark3/traces
+    scanignore:
+      - third_party/proxmark3/client/resources/hardnested_bf_bench_data.bin
+    ndk: 27.2.12479018
+
+AllowedAPKSigningKeys: 8f2246be74cf1d9d274be38927b5597f3706774f56b05c0a137d8ff2176664e3
+
+MaintainerNotes: |-
+  versionName and versionCode are the same single integer (the commit count);
+  release tags are v<versionCode>. Builds are byte-for-byte reproducible
+  (enforced by the upstream reproducible.yml on every push and tag).
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: '|^v(\d+)$||^v(\d+)$'
+CurrentVersion: '1'
+CurrentVersionCode: 1
