@@ -154,12 +154,14 @@ class LibraryViewModel(
     /** [hex] has 32 digits. */
     fun editBlock(number: Int, hex: String) {
         Log.trace(TAG) { "change block $number" }
+        work.forgetResult()
         _state.update { state -> state.copy(image = state.image?.let { it.copy(image = it.image.with(number, hex)) }) }
     }
 
     /** Puts one block of the file back, exactly as it was. */
     fun undoBlock(number: Int) {
         Log.trace(TAG) { "undo block $number" }
+        work.forgetResult()
         _state.update { state -> state.copy(image = state.image?.let { it.copy(image = it.image.restore(number, it.original)) }) }
     }
 

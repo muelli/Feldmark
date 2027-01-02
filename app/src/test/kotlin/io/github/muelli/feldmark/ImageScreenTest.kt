@@ -180,6 +180,11 @@ class ImageScreenTest {
         compose.onNodeWithText("Card written").assertIsDisplayed()
         compose.onNodeWithText("64 of 64 blocks written").assertIsDisplayed()
         assertThat(image.exists()).isFalse()
+
+        // That was about the old contents.
+        library.editBlock(1, "AB".repeat(16))
+        compose.waitForIdle()
+        compose.onNodeWithText("Card written").assertDoesNotExist()
     }
 
     @Test

@@ -86,6 +86,9 @@ class CardWork(
 
     fun emulate(card: Card, image: ClassicImage) = runner.start(card, WorkState(card.id, WorkKind.EMULATE)) { emulate(image) }
 
+    /** "Card written" is about the dump as it was, so it goes when the dump changes. */
+    fun forgetResult() = _state.update { it?.takeIf { work -> work.running || work.status == WorkStatus.CONFIRM } }
+
     /** The user does not want to go on. */
     fun cancelWrite() = _state.update { if (it?.status == WorkStatus.CONFIRM) null else it }
 
