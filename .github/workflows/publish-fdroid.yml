@@ -330,3 +330,17 @@ jobs:
           subject-path: |
             site/fdroid/repo/feldmark-${{ steps.version.outputs.code }}*.apk
             site/fdroid/repo/entry.jar
+
+  # After a push, pages.yml starts on its own. "Cut Release Button" starts this workflow with GITHUB_TOKEN, and GitHub
+  # does not pass on the end of such a run. Without this, a release is published on the branch, but nobody can see it.
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Serve what was published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
