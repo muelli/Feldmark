@@ -122,6 +122,7 @@
     <string name="image_connect">Connect a Proxmark to write or emulate this card.</string>
     <string name="image_discard_question">Discard your changes?</string>
     <string name="image_discard">Discard</string>
+    <string name="image_hint">Tap a block to change it.</string>
     <string name="image_sector">Sector %d</string>
     <string name="image_was">Before: %s</string>
     <string name="image_block">Block %d, 32 hex digits</string>

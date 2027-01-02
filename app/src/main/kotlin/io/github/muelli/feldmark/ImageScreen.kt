@@ -80,6 +80,7 @@ fun ImageScreen(viewModel: LibraryViewModel, state: LibraryState, open: OpenImag
         bottomBar = { ImageActions(viewModel, open, work, engine, onStop) },
     ) { insets ->
         LazyColumn(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(horizontal = 16.dp)) {
+            item("hint") { Text(stringResource(R.string.image_hint), Modifier.padding(top = 8.dp)) }
             for (sector in 0 until open.image.size.sectors) {
                 item("sector $sector") { SectionTitle(stringResource(R.string.image_sector, sector)) }
                 val first = ClassicImage.firstBlock(sector)
@@ -88,7 +89,7 @@ fun ImageScreen(viewModel: LibraryViewModel, state: LibraryState, open: OpenImag
                     if (block == editing) {
                         BlockEditor(open, block, viewModel) { editing = -1 }
                     } else {
-                        BlockRow(open, block) { editing = block }
+                        BlockRow(open, block, { viewModel.undoBlock(block) }) { editing = block }
                     }
                 }
             }
@@ -105,7 +106,7 @@ fun ImageScreen(viewModel: LibraryViewModel, state: LibraryState, open: OpenImag
 
 /** "Before" the new text of a changed block, so that both are easy to compare. */
 @Composable
-private fun BlockRow(open: OpenImage, block: Int, onClick: () -> Unit) {
+private fun BlockRow(open: OpenImage, block: Int, onUndo: () -> Unit, onClick: () -> Unit) {
     val changed = block in open.changes
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 4.dp),
@@ -127,6 +128,7 @@ private fun BlockRow(open: OpenImage, block: Int, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
                 )
+                SmallButton(R.string.image_undo, onUndo)
             }
         }
     }
@@ -173,12 +175,6 @@ private fun BlockEditor(open: OpenImage, block: Int, viewModel: LibraryViewModel
                 Modifier.heightIn(min = 48.dp).traceIgnored(R.string.image_apply, valid),
                 enabled = valid,
             ) { Text(stringResource(R.string.image_apply)) }
-            if (block in open.changes) {
-                SmallButton(R.string.image_undo) {
-                    viewModel.undoBlock(block)
-                    onClose()
-                }
-            }
             SmallButton(R.string.cancel, onClose)
         }
     }

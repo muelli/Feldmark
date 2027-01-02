@@ -9,6 +9,9 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+- The dump editor says that a tap on a block changes it. Undo is next to the changed block.
+
 ### Fixed
 - The keyboard no longer hides Apply in the dump editor.
 - "Card written" goes away when you change the dump.

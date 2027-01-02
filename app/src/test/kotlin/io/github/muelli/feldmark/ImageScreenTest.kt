@@ -130,10 +130,11 @@ class ImageScreenTest {
     @Test
     fun undoAndDiscard() {
         edit("01010101 01010101 01010101 01010101", "AB".repeat(16))
+        compose.onNodeWithText("Undo").assertDoesNotExist()
         tap("Apply")
-        tap("ABABABAB ABABABAB ABABABAB ABABABAB")
         tap("Undo")
         compose.onNodeWithText("1 block changed").assertDoesNotExist()
+        compose.onNodeWithText("01010101 01010101 01010101 01010101").assertIsDisplayed()
 
         edit("01010101 01010101 01010101 01010101", "AB".repeat(16))
         tap("Apply")
@@ -144,6 +145,11 @@ class ImageScreenTest {
         tap("Discard")
         compose.onNodeWithText("Import dump").assertExists()
         assertThat(cards.dumps(id)).hasSize(1)
+    }
+
+    @Test
+    fun theScreenSaysThatBlocksCanBeChanged() {
+        compose.onNodeWithText("Tap a block to change it.").assertIsDisplayed()
     }
 
     @Test
