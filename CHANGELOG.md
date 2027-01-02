@@ -9,6 +9,10 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+- The dump editor opens in full view for a block at the lower edge of the screen.
+- Identify no longer shows an Indala badge that the client itself doubts.
+
 ## [131] - 2027-01-02
 
 Replaces version 117.

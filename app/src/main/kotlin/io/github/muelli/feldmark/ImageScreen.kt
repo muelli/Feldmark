@@ -144,11 +144,11 @@ private fun BlockEditor(open: OpenImage, block: Int, viewModel: LibraryViewModel
     val valid = hex.length == 32 && hex.all { it in "0123456789ABCDEF" }
     val whole = remember { BringIntoViewRequester() }
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    // The text field scrolls only itself above the keyboard, not the buttons below it.
+    // When it opens, it is higher than the row was. And the text field scrolls only itself above the keyboard.
     LaunchedEffect(keyboard) {
         // The list gets smaller only with the next frame.
         withFrameNanos { }
-        if (keyboard > 0) whole.bringIntoView()
+        whole.bringIntoView()
     }
     Column(
         Modifier.fillMaxWidth().bringIntoViewRequester(whole).padding(vertical = 8.dp),
