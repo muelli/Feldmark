@@ -199,7 +199,8 @@ jobs:
           mkdir -p site/fdroid/metadata
           cp "fdroid/io.github.muelli.feldmark.yml" "site/fdroid/metadata/"
           if [ -n "$CURRENT_CODE" ]; then
-            sed -i "s/^CurrentVersionCode:.*$/CurrentVersionCode: $CURRENT_CODE/" "site/fdroid/metadata/io.github.muelli.feldmark.yml"
+            sed -i -e "s/^CurrentVersion:.*$/CurrentVersion: '$CURRENT_CODE'/" \
+              -e "s/^CurrentVersionCode:.*$/CurrentVersionCode: $CURRENT_CODE/" "site/fdroid/metadata/io.github.muelli.feldmark.yml"
           fi
 
           ( cd site/fdroid && fdroid update --create-metadata --verbose )
