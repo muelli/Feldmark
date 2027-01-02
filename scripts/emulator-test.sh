@@ -2,10 +2,10 @@
 # SPDX-FileCopyrightText: 2026 Tobias Mueller and Feldmark contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Start a clean emulator, run the instrumented tests on it, and keep the full logcat.
+# Start a clean emulator, run the instrumented tests on it, then try the shrunk release build, and keep the full logcat.
 # Needs ANDROID_HOME and, for a usable speed, /dev/kvm.
 #
-# Usage: scripts/emulator-test.sh [Gradle task...]   (default: connectedDebugAndroidTest)
+# Usage: scripts/emulator-test.sh [Gradle task...]   (default: connectedDebugAndroidTest and the release build)
 # Environment: API (default 34), OUT (default build/emulator)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +16,8 @@ IMAGE="system-images;android-$API;aosp_atd;x86_64"  # AOSP without Google apps, 
 AVD="feldmark-test-$API"
 PORT=5580
 export ANDROID_SERIAL="emulator-$PORT"
-[ $# -gt 0 ] || set -- connectedDebugAndroidTest
+RELEASE=""
+[ $# -gt 0 ] || { RELEASE=1; set -- connectedDebugAndroidTest; }
 
 mkdir -p "$OUT"
 SDKMANAGER="$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
@@ -69,3 +70,13 @@ LOGCAT=$!
 
 echo "==> ./gradlew $*"
 ./gradlew -Pabis=x86_64 "$@"
+
+if [ -n "$RELEASE" ]; then
+  echo "==> The release build"
+  ./gradlew -Pabis=x86_64 :app:assembleRelease :replay:installDist
+  # Any key will do, and the debug key is public.
+  "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks app/debug.p12 --ks-pass pass:android \
+    --out "$OUT/release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+  python3 scripts/release-smoke.py "$OUT/release.apk" replay/build/install/replay/bin/replay \
+    replay/src/main/resources/recordings/1a6737804/identify-two-cards.txt
+fi
