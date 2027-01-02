@@ -1,0 +1,15 @@
+Feldmark steuert einen Proxmark 5 von einem Android-Telefon aus, über Bluetooth, WLAN oder USB. Der Client des Proxmark-Projekts ist eingebaut, und Knöpfe ersetzen das Tippen von Befehlen.
+
+* Karten und Anhänger bei 13,56 MHz und 125 kHz mit einem Tippen erkennen
+* Die Schlüssel einer MIFARE Classic finden und sie lesen, oder Schlüssel von einem Leser holen
+* MIFARE Classic, Ultralight und NTAG, iCLASS, ISO 15693 und gängige 125-kHz-Ausweise lesen, schreiben und emulieren
+* Dumps bearbeiten, mit Erklärung von Prüfbyte und Zugriffsbits
+* Einer Karte und ihrem Leser zuhören
+* Karten, Dumps, Notizen und Schlüssellisten auf dem Telefon sammeln und als Dateien importieren und exportieren
+* Ein Einsatzprotokoll über alles führen, was der Proxmark getan hat, und als CSV oder JSON exportieren, auf Wunsch mit Schlüsseln
+* Den ganzen Client in einem Terminal mit Vervollständigung und Verlauf benutzen
+* Code, Name, WLAN und Abschaltzeit des Proxmark einstellen
+
+Die App ist für genehmigte Sicherheitsprüfungen und für eigene Karten gedacht.
+
+Keine Google-Play-Dienste, keine Analyse, keine Tracker. Inoffiziell, ohne Verbindung zu den Projekten Proxmark und RRG.
