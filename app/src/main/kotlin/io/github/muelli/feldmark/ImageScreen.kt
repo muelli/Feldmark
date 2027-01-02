@@ -7,13 +7,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,14 +30,17 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -71,7 +79,7 @@ fun ImageScreen(viewModel: LibraryViewModel, state: LibraryState, open: OpenImag
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = { ImageActions(viewModel, open, work, engine, onStop) },
     ) { insets ->
-        LazyColumn(Modifier.fillMaxSize().padding(insets).imePadding().padding(horizontal = 16.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(horizontal = 16.dp)) {
             for (sector in 0 until open.image.size.sectors) {
                 item("sector $sector") { SectionTitle(stringResource(R.string.image_sector, sector)) }
                 val first = ClassicImage.firstBlock(sector)
@@ -132,7 +140,18 @@ private fun BlockEditor(open: OpenImage, block: Int, viewModel: LibraryViewModel
     var text by rememberSaveable(block) { mutableStateOf(grouped(open.image.block(block))) }
     val hex = text.filterNot { it.isWhitespace() }.uppercase()
     val valid = hex.length == 32 && hex.all { it in "0123456789ABCDEF" }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val whole = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    // The text field scrolls only itself above the keyboard, not the buttons below it.
+    LaunchedEffect(keyboard) {
+        // The list gets smaller only with the next frame.
+        withFrameNanos { }
+        if (keyboard > 0) whole.bringIntoView()
+    }
+    Column(
+        Modifier.fillMaxWidth().bringIntoViewRequester(whole).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         OutlinedTextField(
             text,
             { text = it },

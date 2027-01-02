@@ -10,6 +10,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 ## [Unreleased]
 
 ### Fixed
+- The keyboard no longer hides Apply in the dump editor.
 - "Card written" goes away when you change the dump.
 
 ## [117] - 2027-01-02
