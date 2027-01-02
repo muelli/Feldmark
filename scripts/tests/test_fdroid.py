@@ -5,6 +5,7 @@ import base64
 import hashlib
 import pathlib
 import re
+import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -45,6 +46,14 @@ class FdroidTest(unittest.TestCase):
     def test_the_own_repository_takes_every_language(self):
         workflow = (ROOT / ".github/workflows/publish-fdroid.yml").read_text()
         self.assertIn("cp -r fastlane/metadata/android/* ", workflow)
+
+    def test_the_own_repository_names_the_latest_release(self):
+        workflow = (ROOT / ".github/workflows/publish-fdroid.yml").read_text()
+        expressions = re.findall(r'-e "(s/\^CurrentVersion[^"]+)"', workflow)
+        self.assertEqual(len(expressions), 2)
+        command = ["sed"] + [part for e in expressions for part in ("-e", e.replace("$CURRENT_CODE", "117"))]
+        result = subprocess.run(command, input=RECIPE, capture_output=True, text=True, check=True).stdout
+        self.assertIn("\nCurrentVersion: '117'\nCurrentVersionCode: 117\n", result)
 
 
 if __name__ == "__main__":

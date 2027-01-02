@@ -72,6 +72,15 @@ class WorkflowTest(unittest.TestCase):
         self.assertNotIn("run: ", pages)
         self.assertNotRegex(WORKFLOWS["publish-fdroid.yml"], r"pages: write|upload-pages")
 
+    def test_a_release_is_deployed_too(self):
+        # "Cut Release Button" starts the run with its own token. GitHub then does not tell pages.yml that it ended.
+        publish, deploy = WORKFLOWS["publish-fdroid.yml"].split("\n  deploy:\n")
+        self.assertIn("gh workflow run pages.yml --ref main", deploy)
+        self.assertIn("needs: publish", deploy)
+        self.assertIn("if: github.event_name == 'workflow_dispatch'", deploy)
+        self.assertNotIn("actions: write", publish)
+        self.assertNotIn("secrets.", deploy)
+
     def test_signing_goes_through_the_script_that_runs_the_check_of_fdroid(self):
         for name in ("release.yml", "publish-fdroid.yml", "reproducible.yml"):
             with self.subTest(name):
