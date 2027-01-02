@@ -150,6 +150,18 @@ class ClientOutputTest {
         assertThat(ClientOutput.lfSearch(golden("lf-search-nothing"))).isEqualTo(nothing)
     }
 
+    /** Seen with a MIFARE Classic on the antenna, and nothing for 125 kHz. */
+    @Test
+    fun anIndalaThatTheClientDoubtsIsNoTag() {
+        val lines = golden("lf-search-indala").takeWhile { "Indala" !in it } + listOf(
+            "[=] Odd size,  false positive?",
+            "[+] Indala (len 96)  Raw: 800000000000000000000000000000000000000000000000",
+            "", "[+] Valid Indala ID found!",
+        )
+        assertThat(ClientOutput.lfSearch(lines)).isEqualTo(SearchResult(emptyList(), complete = true))
+        assertThat(ClientOutput.lfSearch(lines + "[+] Chipset... T55xx").tags).containsExactly(Tag(Family.T55XX, "T55xx"))
+    }
+
     @Test
     fun aSearchThatStoppedEarlyDoesNotSayThatThereIsNoCard() {
         assertThat(ClientOutput.hfSearch(golden("hf-search-none").dropLast(1)).complete).isFalse()

@@ -121,17 +121,20 @@ object ClientOutput {
     fun lfSearch(output: List<String>): SearchResult {
         val lines = clean(output)
         val chip = lines.value("""Chipset\.+ (.+)""")
-        val tags = groups(lines).mapNotNull { (name, group) ->
+        val (doubtful, found) = groups(lines).filter { it.first != null }.partition { (_, group) -> group.any { LF_DOUBT in it } }
+        val tags = found.mapNotNull { (name, group) ->
             name?.let { lfTag(it.removeSuffix(" ID"), group.dropWhile { line -> !line.startsWith("Checking for known tags") }.drop(1)) }
         }
         return when {
             // The chip imitates the tag that the client named.
             tags.isNotEmpty() -> SearchResult(tags.map { if (chip == null) it else it.with(listOf(Detail(Field.CHIP, chip))) }, true)
             chip != null -> SearchResult(listOf(Tag(if (chip.startsWith("T55")) Family.T55XX else Family.LF_OTHER, chip)), true)
-            else -> SearchResult(emptyList(), lines.any { LF_NOTHING.containsMatchIn(it) })
+            else -> SearchResult(emptyList(), doubtful.isNotEmpty() || lines.any { LF_NOTHING.containsMatchIn(it) })
         }
     }
 
+    /** The client prints this before a tag that it found in noise, but still calls the tag valid. */
+    private const val LF_DOUBT = "false positive?"
     private val LF_NOTHING = Regex("""^No known (125/134 kHz|LF) tags found|^Hint: try `hf search`""")
 
     private fun lfTag(name: String, lines: List<String>): Tag {
