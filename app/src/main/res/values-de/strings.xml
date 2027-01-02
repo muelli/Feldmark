@@ -121,6 +121,7 @@
     <string name="image_connect">Verbinde einen Proxmark, um diese Karte zu schreiben oder zu emulieren.</string>
     <string name="image_discard_question">Änderungen verwerfen?</string>
     <string name="image_discard">Verwerfen</string>
+    <string name="image_hint">Tippe auf einen Block, um ihn zu ändern.</string>
     <string name="image_sector">Sektor %d</string>
     <string name="image_was">Vorher: %s</string>
     <string name="image_block">Block %d, 32 Hex-Ziffern</string>

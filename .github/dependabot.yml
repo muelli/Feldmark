@@ -13,6 +13,10 @@ updates:
         patterns: ["androidx.*"]
       kotlin-compose:
         patterns: ["org.jetbrains.kotlin*", "androidx.compose*"]
+    ignore:
+      # CodeQL 4.39.7 supports Kotlin below 2.4.30. Remove this when it supports more.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">=2.4.30"]
 
   # GitHub Actions (keeps the SHA-pinned actions up to date; comments carry the tag).
   - package-ecosystem: github-actions

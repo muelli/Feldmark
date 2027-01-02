@@ -5,19 +5,27 @@ package io.github.muelli.feldmark
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import com.google.common.truth.Truth.assertThat
 import io.github.muelli.feldmark.engine.FakeHost
 import io.github.muelli.feldmark.parser.Family
@@ -51,6 +59,7 @@ class ImageScreenTest {
     private val dump = (listOf("9A3B5C7D8008040046656C646D61726B") + (1..63).map { if (it % 4 == 3) trailer else "%02X".format(it).repeat(16) })
         .joinToString("").hexToByteArray()
     private lateinit var library: LibraryViewModel
+    private var insets by mutableStateOf(WindowInsetsCompat.CONSUMED)
 
     @Before
     fun openTheDump() {
@@ -59,7 +68,9 @@ class ImageScreenTest {
         compose.setContent {
             MaterialTheme {
                 val engine by host.session.state.collectAsState()
-                CardScreen(library, engine, host.session::stop)
+                DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(insets)) {
+                    CardScreen(library, engine, host.session::stop)
+                }
             }
         }
         library.save(Tag(Family.MIFARE_CLASSIC, "MIFARE Classic 1K", "9A 3B 5C 7D"))
@@ -119,10 +130,11 @@ class ImageScreenTest {
     @Test
     fun undoAndDiscard() {
         edit("01010101 01010101 01010101 01010101", "AB".repeat(16))
+        compose.onNodeWithText("Undo").assertDoesNotExist()
         tap("Apply")
-        tap("ABABABAB ABABABAB ABABABAB ABABABAB")
         tap("Undo")
         compose.onNodeWithText("1 block changed").assertDoesNotExist()
+        compose.onNodeWithText("01010101 01010101 01010101 01010101").assertIsDisplayed()
 
         edit("01010101 01010101 01010101 01010101", "AB".repeat(16))
         tap("Apply")
@@ -133,6 +145,26 @@ class ImageScreenTest {
         tap("Discard")
         compose.onNodeWithText("Import dump").assertExists()
         assertThat(cards.dumps(id)).hasSize(1)
+    }
+
+    @Test
+    fun theScreenSaysThatBlocksCanBeChanged() {
+        compose.onNodeWithText("Tap a block to change it.").assertIsDisplayed()
+    }
+
+    @Test
+    fun theKeyboardDoesNotHideApply() {
+        val keyboard = 900
+        val last = "3E".repeat(4).let { "$it $it $it $it" }
+        scrollTo(last)
+        tap(last)
+        insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard)).build()
+        compose.waitForIdle()
+        // The handle of the cursor is another root.
+        val screen = compose.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().boundsInRoot
+        val apply = compose.onNodeWithText("Apply").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertThat(apply.height).isGreaterThan(100f)
+        assertThat(apply.bottom).isAtMost(screen.bottom - keyboard)
     }
 
     @Test
@@ -180,6 +212,11 @@ class ImageScreenTest {
         compose.onNodeWithText("Card written").assertIsDisplayed()
         compose.onNodeWithText("64 of 64 blocks written").assertIsDisplayed()
         assertThat(image.exists()).isFalse()
+
+        // That was about the old contents.
+        library.editBlock(1, "AB".repeat(16))
+        compose.waitForIdle()
+        compose.onNodeWithText("Card written").assertDoesNotExist()
     }
 
     @Test

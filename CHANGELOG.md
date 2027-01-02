@@ -9,6 +9,13 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+- The dump editor says that a tap on a block changes it. Undo is next to the changed block.
+
+### Fixed
+- The keyboard no longer hides Apply in the dump editor.
+- "Card written" goes away when you change the dump.
+
 ## [117] - 2027-01-02
 
 First release. Tested with a real Proxmark 5: the connections, and MIFARE Classic cards, with finding keys, reading, writing to a Gen 1a magic card, and emulating. Everything else has run only against simulated cards.
