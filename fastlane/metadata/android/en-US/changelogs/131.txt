@@ -1,0 +1,7 @@
+Replaces version 117, which crashed at every start. Sorry.
+
+- The dump editor says that a tap on a block changes it. Undo is next to the changed block.
+- The keyboard no longer hides Apply in the dump editor.
+- "Card written" goes away when you change the dump.
+
+Tested with real cards: MIFARE Classic, with writing to a Gen 1a magic card. Everything else has run only against simulated cards. Write only to cards that you can spare.

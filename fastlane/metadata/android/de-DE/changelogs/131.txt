@@ -1,0 +1,7 @@
+Ersetzt Version 117, die bei jedem Start abstürzte. Entschuldigung.
+
+- Der Dump-Editor sagt, dass man einen Block durch Tippen ändert. Rückgängig steht beim geänderten Block.
+- Die Tastatur verdeckt im Dump-Editor nicht mehr den Knopf zum Übernehmen.
+- „Karte geschrieben“ verschwindet, wenn du den Dump änderst.
+
+Mit echten Karten getestet: MIFARE Classic, Schreiben auf eine magische Gen 1a. Alles andere lief nur mit simulierten Karten. Beschreibe nur Karten, die du entbehren kannst.

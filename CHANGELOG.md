@@ -9,6 +9,10 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ## [Unreleased]
 
+## [131] - 2027-01-02
+
+Replaces version 117.
+
 ### Changed
 - The dump editor says that a tap on a block changes it. Undo is next to the changed block.
 
