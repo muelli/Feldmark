@@ -9,6 +9,13 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ## [Unreleased]
 
+## [117] - 2027-01-02
+
+First release. Tested with a real Proxmark 5: the connections, and MIFARE Classic cards, with finding keys, reading, writing to a Gen 1a magic card, and emulating. Everything else has run only against simulated cards.
+
+### Known problems
+- An emulated MIFARE Classic sends zeros for a block that the reader's key may not read. A real card refuses, so the reader would try the other key. This is in the firmware of the Proxmark.
+
 ### Added
 - Project skeleton: an empty app with a Material 3 Expressive theme, CI, emulator tests, reproducible-build check, and the release and F-Droid workflows.
 - Log viewer with level filter, search and export. Exports leave out keys and dumps unless you choose otherwise.

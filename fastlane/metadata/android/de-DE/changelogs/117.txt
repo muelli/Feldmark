@@ -1,0 +1,10 @@
+Erste Version. Feldmark steuert einen Proxmark 5 über Bluetooth, WLAN oder USB.
+
+- Karten mit 13,56 MHz und 125 kHz erkennen
+- Schlüssel einer MIFARE Classic finden, Karte lesen
+- Karten schreiben und emulieren
+- Karte und Leser belauschen
+- Karten, Dumps und Schlüssel sammeln
+- Jeden Proxmark-Befehl eingeben
+
+Mit echten Karten getestet: MIFARE Classic, Schreiben auf eine magische Gen 1a. Alles andere lief nur mit simulierten Karten. Beschreibe nur Karten, die du entbehren kannst.

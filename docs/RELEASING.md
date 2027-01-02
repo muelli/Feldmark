@@ -5,12 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Releasing
 
-**Nothing is released yet.** Every commit on `main` is published in the project's own F-Droid repository as `<versionCode>-rc`. F-Droid does not install these on its own: the metadata names the latest release as the current version. Releases start by hand, as below.
+Every commit on `main` is published in the project's own F-Droid repository as `<versionCode>-rc`. F-Droid does not install these on its own: the metadata names the latest release as the current version. Releases start by hand, as below.
 
 ## Before the first release
 
 1. Keep a copy of the signing seed outside GitHub. GitHub never shows a secret again, and without the seed, nobody can publish an update that installs over the old version.
-2. Do the tests in [HARDWARE.md](HARDWARE.md). None of the features has been released to anyone before.
+2. Do the tests in [HARDWARE.md](HARDWARE.md), and say in the release notes what has not been tested with real cards.
 3. In the repository settings under Pages, the source is "GitHub Actions". "Deploy Pages" serves the branch `fdroid-repo` after each run of "Publish F-Droid repo".
 
 ## A release

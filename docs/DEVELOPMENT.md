@@ -30,7 +30,7 @@ All debug builds are signed with `app/debug.p12`, so each installs over the one 
 
 `versionCode` is the total number of commits (`git rev-list --count HEAD`). Untagged builds are named `<code>-rc`; tagged builds `<code>`.
 
-Every commit on `main` goes to the project's own F-Droid repository as `-rc`, and F-Droid does not install those on its own. Releases go there too, and later to f-droid.org. There is no release yet, see [releasing](RELEASING.md).
+Every commit on `main` goes to the project's own F-Droid repository as `-rc`, and F-Droid does not install those on its own. Releases go there too, and later to f-droid.org, see [releasing](RELEASING.md).
 
 ## Continuous integration
 

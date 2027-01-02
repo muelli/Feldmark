@@ -1,0 +1,10 @@
+First release. Feldmark drives a Proxmark 5 over Bluetooth, Wi-Fi, or USB.
+
+- Identify cards at 13.56 MHz and 125 kHz.
+- Find the keys of a MIFARE Classic, and read it.
+- Write and emulate cards.
+- Listen to a card and its reader.
+- Keep cards, dumps, and keys on the phone.
+- Type any command of the Proxmark client.
+
+Tested with real cards: MIFARE Classic, with writing to a Gen 1a magic card. Everything else has run only against simulated cards. Write only to cards that you can spare.
