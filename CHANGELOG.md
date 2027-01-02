@@ -9,6 +9,9 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+- The dump editor opens in full view for a block at the lower edge of the screen.
+
 ## [131] - 2027-01-02
 
 Replaces version 117.

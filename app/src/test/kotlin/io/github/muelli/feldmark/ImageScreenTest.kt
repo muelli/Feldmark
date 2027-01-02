@@ -152,6 +152,18 @@ class ImageScreenTest {
         compose.onNodeWithText("Tap a block to change it.").assertIsDisplayed()
     }
 
+    /** The editor is higher than the row, so at the lower edge it opened behind the buttons. */
+    @Test
+    fun theEditorOfTheLowestBlockIsInView() {
+        val last = "3E".repeat(4).let { "$it $it $it $it" }
+        scrollTo(last)
+        tap(last)
+        val buttons = compose.onNodeWithText("Write to card").fetchSemanticsNode().boundsInRoot
+        val apply = compose.onNodeWithText("Apply").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertThat(apply.height).isGreaterThan(100f)
+        assertThat(apply.bottom).isAtMost(buttons.top)
+    }
+
     @Test
     fun theKeyboardDoesNotHideApply() {
         val keyboard = 900
