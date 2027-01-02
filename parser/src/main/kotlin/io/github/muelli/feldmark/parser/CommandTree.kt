@@ -53,12 +53,14 @@ class CommandTree(commands: List<Command>) {
     }
 
     companion object {
+        /** The whole path, because R8 moves the class to another package, but not the file. */
+        private const val LIST = "/io/github/muelli/feldmark/parser/commands.txt"
         private val SPACES = Regex(" +")
         private val VALUE = Regex("""^(.*?)(?: (<.*))?$""")
 
         /** The list that `scripts/make-commands.py` made. Reads a file, so not on the main thread. */
         fun load(): CommandTree =
-            checkNotNull(CommandTree::class.java.getResourceAsStream("commands.txt")).bufferedReader().useLines(::parse)
+            checkNotNull(CommandTree::class.java.getResourceAsStream(LIST)).bufferedReader().useLines(::parse)
 
         fun parse(lines: Sequence<String>) = CommandTree(
             lines.filter { !it.startsWith("#") }.map { line ->

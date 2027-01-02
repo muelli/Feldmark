@@ -13,6 +13,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 - The dump editor says that a tap on a block changes it. Undo is next to the changed block.
 
 ### Fixed
+- The app no longer crashes at every start. Version 117 and the test version 126 do.
 - The keyboard no longer hides Apply in the dump editor.
 - "Card written" goes away when you change the dump.
 
@@ -21,6 +22,7 @@ All notable changes to Feldmark are documented here, following [Keep a Changelog
 First release. Tested with a real Proxmark 5: the connections, and MIFARE Classic cards, with finding keys, reading, writing to a Gen 1a magic card, and emulating. Everything else has run only against simulated cards.
 
 ### Known problems
+- This version crashes at every start. Use a newer one.
 - An emulated MIFARE Classic sends zeros for a block that the reader's key may not read. A real card refuses, so the reader would try the other key. This is in the firmware of the Proxmark.
 
 ### Added
